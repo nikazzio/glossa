@@ -273,6 +273,7 @@ pub fn run() {
             iiif::viewer::iiif_viewer_manifest,
             httpcache::commands::cached_image,
             httpcache::commands::local_cached_image,
+            httpcache::commands::has_local_page,
             httpcache::commands::keep_viewer_page,
             httpcache::commands::cache_usage,
             httpcache::commands::apply_cache_cap,

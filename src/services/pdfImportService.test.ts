@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   execute: vi.fn().mockResolvedValue(undefined),
   select: vi.fn().mockResolvedValue([]),
   runInTransaction: vi.fn(),
-  setSourceFieldOverride: vi.fn().mockResolvedValue(undefined),
+  deleteVersionFiles: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
@@ -15,7 +15,7 @@ vi.mock('./dbService', () => ({
   select: mocks.select,
   runInTransaction: mocks.runInTransaction,
 }));
-vi.mock('./libraryService', () => ({ setSourceFieldOverride: mocks.setSourceFieldOverride }));
+vi.mock('./vaultService', () => ({ deleteVersionFiles: mocks.deleteVersionFiles }));
 
 const {
   importPdfAsNewWork,
@@ -81,13 +81,12 @@ describe('importazione di un PDF come opera nuova', () => {
   it('senza manifesto usa la cartella delle importazioni, il nome del file come titolo di base e salva il titolo scritto come correzione', async () => {
     invokeAnswers({ import_pdf_document: { pages: 3, bytes: 10 }, enqueue_pdf_extraction: { id: 'extract:x' } });
 
-    const sourceId = await importPdfAsNewWork({
+    const { sourceId } = await importPdfAsNewWork({
       pdfPath: '/scaricati/Diarii XIX.pdf',
       manifestPath: null,
       manifest: null,
       fields: { ...fields, title: 'I diarii, tomo XIX' },
       workspaceId: null,
-      extractNow: true,
     });
 
     const importCall = mocks.invoke.mock.calls.find(([command]) => command === 'import_pdf_document');
@@ -97,20 +96,18 @@ describe('importazione di un PDF come opera nuova', () => {
     expect(versionInsert[1]?.[3]).toBe('pdf');
     expect(String(versionInsert[1]?.[4])).toMatch(/^glossa-import:/);
     expect(versionInsert[1]?.[6]).toBe(1);
-    expect(mocks.setSourceFieldOverride).toHaveBeenCalledWith(sourceId, 'title', 'I diarii, tomo XIX');
-    expect(mocks.invoke).toHaveBeenCalledWith('enqueue_pdf_extraction', expect.anything());
+    expect(recorded[2][1]).toEqual([sourceId, 'title', 'I diarii, tomo XIX']);
   });
 
-  it('con il manifesto prende biblioteca e titolo di base dal manifesto e non estrae se la scelta è spenta', async () => {
+  it('con il manifesto prende biblioteca e titolo di base dal manifesto', async () => {
     invokeAnswers({ import_pdf_document: { pages: 3, bytes: 10 } });
 
     await importPdfAsNewWork({
       pdfPath: '/scaricati/opera.pdf',
       manifestPath: '/scaricati/manifest.json',
       manifest,
-      fields: { ...fields, title: manifest.preview.title, creator: manifest.preview.creator },
+      fields: { ...fields, title: manifest.preview.title, creator: manifest.preview.creator, pageUrl: 'https://example.org/corrected' },
       workspaceId: 'ws-1',
-      extractNow: false,
     });
 
     expect(mocks.invoke).toHaveBeenCalledWith('import_pdf_document', expect.objectContaining({
@@ -120,9 +117,18 @@ describe('importazione di un PDF come opera nuova', () => {
     expect(recorded[0][1]?.[1]).toBe('Opera della biblioteca');
     const metadata = JSON.parse(String(recorded[1][1]?.[5])) as { creator: string; pageUrl: string };
     expect(metadata.creator).toBe('Autore della biblioteca');
-    expect(metadata.pageUrl).toBe('https://gallica.bnf.fr/ark:/12148/x');
+    expect(metadata.pageUrl).toBe('https://example.org/corrected');
     expect(recorded).toHaveLength(3);
     expect(mocks.invoke).not.toHaveBeenCalledWith('enqueue_pdf_extraction', expect.anything());
+  });
+
+  it('rimuove la copia dal deposito se il catalogo non riesce a salvarla', async () => {
+    invokeAnswers({ import_pdf_document: { pages: 3, bytes: 10 } });
+    mocks.runInTransaction.mockRejectedValueOnce(new Error('database full'));
+    await expect(importPdfAsNewWork({
+      pdfPath: '/scaricati/opera.pdf', manifestPath: null, manifest: null, fields, workspaceId: null,
+    })).rejects.toThrow('database full');
+    expect(mocks.deleteVersionFiles).toHaveBeenCalledWith(LOCAL_IMPORT_PROVIDER, expect.any(String));
   });
 
   it('un file non valido non crea nessuna opera', async () => {
@@ -134,7 +140,6 @@ describe('importazione di un PDF come opera nuova', () => {
       manifest: null,
       fields: { ...fields, title: 'Foto' },
       workspaceId: null,
-      extractNow: true,
     })).rejects.toThrow('pdf_invalid');
 
     expect(mocks.runInTransaction).not.toHaveBeenCalled();

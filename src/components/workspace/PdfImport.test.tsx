@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImportPdfDialog } from './PdfImport';
 import {
+  enqueuePdfExtraction,
   importPdfAsNewWork,
   inspectPdfFile,
   pickManifestFile,
@@ -15,7 +16,8 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('../../hooks/useLanguageCatalog', () => ({ useLanguageCatalog: () => null }));
 vi.mock('../../services/pdfImportService', () => ({
   fileStem: (path: string) => path.split('/').pop()?.replace(/\.pdf$/i, '') ?? path,
-  importPdfAsNewWork: vi.fn().mockResolvedValue('source-1'),
+  enqueuePdfExtraction: vi.fn(),
+  importPdfAsNewWork: vi.fn().mockResolvedValue({ sourceId: 'source-1', versionId: 'v-1' }),
   importSourceManifest: vi.fn(),
   inspectPdfFile: vi.fn(),
   pickManifestFile: vi.fn(),
@@ -54,9 +56,18 @@ describe('finestra di importazione di un PDF', () => {
     await waitFor(() => expect(importPdfAsNewWork).toHaveBeenCalledWith(expect.objectContaining({
       pdfPath: '/scaricati/Diarii XIX.pdf',
       manifest: null,
-      extractNow: true,
     })));
+    expect(enqueuePdfExtraction).toHaveBeenCalledWith('v-1');
     expect(onImported).toHaveBeenCalledWith('source-1');
+  });
+
+  it('apre comunque la nuova opera se la coda di estrazione fallisce', async () => {
+    vi.mocked(enqueuePdfExtraction).mockRejectedValueOnce(new Error('queue unavailable'));
+    const onImported = renderDialog();
+    await userEvent.click(screen.getByRole('button', { name: 'areas.library.importPdfPick' }));
+    await waitFor(() => expect(confirmButton()).toBeEnabled());
+    await userEvent.click(confirmButton());
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith('source-1'));
   });
 
   it('un file che non è un PDF leggibile lo dice e lascia spento il comando', async () => {

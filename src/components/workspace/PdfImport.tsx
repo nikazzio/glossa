@@ -18,6 +18,7 @@ import { SECTION_SETTING_LIST_CLASSNAME } from '../ui/panelStyles';
 import { useLanguageCatalog } from '../../hooks/useLanguageCatalog';
 import { languageName, languageNameOf, searchLanguages, type LanguageEntry } from '../../languages/catalog';
 import {
+  enqueuePdfExtraction,
   fileStem,
   importPdfAsNewWork,
   importSourceManifest,
@@ -139,15 +140,22 @@ export function ImportPdfDialog({
     if (!pdfPath || !canImport) return;
     setBusy(true);
     try {
-      const sourceId = await importPdfAsNewWork({
+      const { sourceId, versionId } = await importPdfAsNewWork({
         pdfPath,
         manifestPath,
         manifest,
         fields,
         workspaceId,
-        extractNow,
       });
       toast.success(t('areas.library.importPdfDone'));
+      if (extractNow) {
+        try {
+          await enqueuePdfExtraction(versionId);
+        } catch (error: unknown) {
+          logger.warn('library.document.extractFailed', { reason: errorMessage(error) });
+          toast.error(t('areas.library.extractFailed'));
+        }
+      }
       onOpenChange(false);
       onImported(sourceId);
     } catch (error: unknown) {

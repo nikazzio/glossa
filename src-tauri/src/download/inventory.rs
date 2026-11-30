@@ -55,6 +55,7 @@ pub struct DocumentCopy {
     pub pages: Option<u32>,
     /// Da quale indirizzo è arrivato.
     pub source_url: Option<String>,
+    pub imported_from: Option<String>,
     /// Quando è arrivato, in secondi.
     pub downloaded_at: Option<i64>,
 }
@@ -225,6 +226,7 @@ fn read_document(folder: &Path) -> Option<DocumentCopy> {
         pages: record.as_ref().and_then(|record| record.pages),
         source_url: record.as_ref().map(|record| record.source_url.clone()),
         downloaded_at: record.as_ref().map(|record| record.downloaded_at),
+        imported_from: record.and_then(|record| record.imported_from),
     })
 }
 

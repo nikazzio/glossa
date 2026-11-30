@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { Download, Eraser, ExternalLink, Eye, FileUp, Images, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -162,11 +162,12 @@ export function DocumentBlock({
         ? 'incomplete'
         : 'todo';
   const extractionFinished = extractJob && isTerminal(extractJob) ? extractJob.id + extractJob.status : null;
+  const refreshAfterExtraction = useEffectEvent(onChanged);
   useEffect(() => {
     if (!extractionFinished) return;
     setReloadTick((tick) => tick + 1);
-    onChanged();
-  }, [extractionFinished, onChanged]);
+    refreshAfterExtraction();
+  }, [extractionFinished]);
   const missingPages = failedPages(extractJob?.error);
 
   const extract = async () => {
@@ -281,7 +282,7 @@ export function DocumentBlock({
           done: parseJobDetail(extractJob?.detail ?? null).units?.done ?? 0,
           total: local.pages ?? 0,
         })
-        : t(isImportUrl(documentVersion.sourceUrl) ? 'areas.library.documentImported' : 'areas.library.documentDownloaded')
+        : t(local.importedFrom === 'local_file' || isImportUrl(documentVersion.sourceUrl) ? 'areas.library.documentImported' : 'areas.library.documentDownloaded')
       : downloading
         ? t('areas.library.documentDownloading')
         : t('areas.library.documentNotDownloaded')

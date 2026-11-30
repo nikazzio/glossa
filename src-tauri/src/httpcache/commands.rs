@@ -334,6 +334,12 @@ pub async fn local_cached_image(
     }
 }
 
+/// Controlla la disponibilità per l'OCR senza trasferire l'immagine alla finestra.
+#[tauri::command]
+pub async fn has_local_page(app: tauri::AppHandle, request: CacheRequest) -> Result<bool, String> {
+    Ok(resolve_local_off_thread(&app, &request).await?.is_some())
+}
+
 /// `resolve_local` su un thread per il lavoro bloccante: legge file e, per una
 /// miniatura da ricavare, riduce una pagina intera. Fatto sul thread delle
 /// richieste fermerebbe tutte le altre in attesa.

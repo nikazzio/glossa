@@ -15,7 +15,7 @@ import {
   type TranscriptionSegment,
 } from './transcriptionService';
 import type { ViewerVersionRef } from './libraryService';
-import { hasLocalPage, THUMB_SIZE, type CacheRequest } from './cacheService';
+import { hasLocalPage, type CacheRequest } from './cacheService';
 import { isImportUrl, PAGE_NOT_EXTRACTED } from './importedCopies';
 import type { Workspace } from '../types';
 import { useConfigStore } from '../stores/configStore';
@@ -121,14 +121,20 @@ async function buildPageInput(params: BuildPageInputParams): Promise<OcrPageJobI
   const settings = resolveOcrSettings(document, workspace);
   if (!settings.provider || !settings.model) throw new Error('noModelConfigured');
   const { page, presentation2 } = await manifestPageOf(viewerRef, segment.position);
-  // Una copia importata non ha biblioteca dietro: se la pagina non è stata
-  // estratta ci si ferma qui, prima di mettere in coda e di spendere.
-  if (isImportUrl(viewerRef.sourceUrl) && !(await hasLocalPage(pageRequest(viewerRef, page, THUMB_SIZE, null)))) {
-    throw new Error(PAGE_NOT_EXTRACTED);
-  }
   const size = String(image.edge);
   const cacheRequest = pageRequest(viewerRef, page, size, pageSourceUrl(page.imageService, size, presentation2));
   const localRequests = image.mode === 'local' ? await localRequestsFor(viewerRef, page) : [];
+  if (isImportUrl(viewerRef.sourceUrl)) {
+    const candidates = [...localRequests, cacheRequest];
+    let available = false;
+    for (const request of candidates) {
+      if (await hasLocalPage(request)) {
+        available = true;
+        break;
+      }
+    }
+    if (!available) throw new Error(PAGE_NOT_EXTRACTED);
+  }
   return {
     segmentId: segment.id,
     documentId: document.id,

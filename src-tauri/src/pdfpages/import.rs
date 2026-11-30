@@ -87,7 +87,9 @@ fn inspect(path: &Path) -> Result<ImportedDocument, String> {
     let bytes = std::fs::metadata(path)
         .map_err(|_| "pdf_unreadable".to_string())?
         .len();
-    let pages = count_pages(path, bytes).ok_or("pdf_pages_unreadable")?;
+    let pages = count_pages(path, bytes)
+        .filter(|pages| *pages > 0)
+        .ok_or("pdf_pages_unreadable")?;
     Ok(ImportedDocument { pages, bytes })
 }
 
@@ -172,7 +174,9 @@ pub(crate) fn import_into(
         };
         // Senza pagine contate (protetto, malformato, oltre 512 MB) le pagine
         // non si potrebbero nemmeno estrarre: meglio dirlo subito.
-        let pages = count_pages(&staged, bytes).ok_or("pdf_pages_unreadable")?;
+        let pages = count_pages(&staged, bytes)
+            .filter(|pages| *pages > 0)
+            .ok_or("pdf_pages_unreadable")?;
 
         if let Some(manifest) = manifest {
             store_manifest(root, &staging, version_id, provider_key, manifest)?;
@@ -180,7 +184,6 @@ pub(crate) fn import_into(
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
-        std::fs::rename(&staged, &target).map_err(|error| error.to_string())?;
         let file_name = pdf
             .file_name()
             .map(|name| name.to_string_lossy().to_string())
@@ -197,6 +200,7 @@ pub(crate) fn import_into(
             },
         )
         .map_err(|error| error.message)?;
+        std::fs::rename(&staged, &target).map_err(|error| error.to_string())?;
         Ok(ImportedDocument { pages, bytes })
     })();
     discard(&staging);

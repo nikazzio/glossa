@@ -245,8 +245,7 @@ export async function imageSource(request: CacheRequest): Promise<ImageSource | 
 /** Vero se l'immagine è già sul computer (deposito o cache), senza rete. */
 export async function hasLocalPage(request: CacheRequest): Promise<boolean> {
   try {
-    await invoke<ArrayBuffer>('local_cached_image', { request });
-    return true;
+    return await invoke<boolean>('has_local_page', { request });
   } catch {
     return false;
   }

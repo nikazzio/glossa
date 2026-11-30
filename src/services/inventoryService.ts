@@ -25,6 +25,7 @@ export interface SizeFolder {
  *  pagine. Sta accanto alle misure perché è un'altra copia dell'opera, non una
  *  misura della stessa. */
 export interface DocumentCopy {
+  importedFrom?: string | null;
   bytes: number;
   /** Le pagine contate dal file all'arrivo; assenti se non si è potuto aprire. */
   pages: number | null;

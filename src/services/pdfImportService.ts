@@ -1,9 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { execute, runInTransaction, select } from './dbService';
-import { setSourceFieldOverride } from './libraryService';
+import { deleteVersionFiles } from './vaultService';
 import { generateId } from '../utils';
-import { logger } from '../utils/logger';
+import { errorMessage, logger } from '../utils/logger';
 import type { IIIFManifestPreview, SourceField } from '../types';
 import type { Job } from './jobsService';
 import { IMPORT_SCHEME, LOCAL_IMPORT_PROVIDER } from './importedCopies';
@@ -81,7 +81,7 @@ export function fileStem(path: string): string {
 
 /** I dati della biblioteca scritti nel blob della copia, come per un'opera
  *  aggiunta dalla Ricerca. */
-function manifestMetadata(manifest: ManifestFile | null, providerKey: string, pageUrl: string | null) {
+function manifestMetadata(manifest: ManifestFile | null, providerKey: string, pageUrlOverride: string | null) {
   const preview = manifest?.preview;
   return {
     creator: preview?.creator ?? null,
@@ -102,24 +102,11 @@ function manifestMetadata(manifest: ManifestFile | null, providerKey: string, pa
     physicalDescription: preview?.physicalDescription ?? null,
     holdingInstitution: preview?.holdingInstitution ?? null,
     catalogUrl: null,
-    pageUrl: preview?.pageUrl ?? pageUrl,
+    pageUrl: pageUrlOverride ?? preview?.pageUrl ?? null,
+    pageUrlOverride,
     manifestUrl: preview?.manifestUrl || null,
     raw: {},
   };
-}
-
-/** Le correzioni a mano: un campo uguale al dato della biblioteca non diventa
- *  correzione (lo scarta già `setSourceFieldOverride`). */
-async function saveCorrections(sourceId: string, fields: ImportFields): Promise<void> {
-  const typed: [SourceField, string | null][] = [
-    ['title', fields.title],
-    ['creator', fields.creator],
-    ['date', fields.date],
-    ['primary_language', fields.language],
-  ];
-  for (const [field, value] of typed) {
-    if (value !== null && value.trim() !== '') await setSourceFieldOverride(sourceId, field, value);
-  }
 }
 
 export async function enqueuePdfExtraction(pdfVersionId: string): Promise<Job> {
@@ -132,12 +119,16 @@ export interface ImportAsNewWorkInput {
   manifest: ManifestFile | null;
   fields: ImportFields;
   workspaceId: string | null;
-  extractNow: boolean;
+}
+
+async function discardUnregisteredCopy(providerKey: string, versionId: string): Promise<void> {
+  await deleteVersionFiles(providerKey, versionId).catch((cleanupError: unknown) =>
+    logger.warn('library.import.cleanupFailed', { reason: errorMessage(cleanupError) }));
 }
 
 /** Crea un'opera nuova dal PDF scelto. I file entrano nel deposito per primi:
  *  se il PDF non è valido non nasce nessuna riga. */
-export async function importPdfAsNewWork(input: ImportAsNewWorkInput): Promise<string> {
+export async function importPdfAsNewWork(input: ImportAsNewWorkInput): Promise<{ sourceId: string; versionId: string }> {
   const sourceId = generateId('source');
   const versionId = generateId('sver');
   const providerKey = input.manifest?.providerKey ?? LOCAL_IMPORT_PROVIDER;
@@ -151,27 +142,42 @@ export async function importPdfAsNewWork(input: ImportAsNewWorkInput): Promise<s
   const preview = input.manifest?.preview;
   const baseTitle = preview?.title || fileStem(input.pdfPath);
   const pageUrl = input.fields.pageUrl.trim() || null;
-  const metadata = JSON.stringify(manifestMetadata(input.manifest, providerKey, pageUrl));
-  await runInTransaction(async (run) => {
-    await run(
-      'INSERT INTO sources (id, title, kind, primary_language, description, external_ref, status) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-      [sourceId, baseTitle, 'other', preview?.language ?? null, preview?.description ?? null, providerKey, 'active'],
-    );
-    await run(
-      'INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, is_primary) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-      [versionId, sourceId, 'primary', 'pdf', `${IMPORT_SCHEME}${versionId}`, metadata, 1],
-    );
-    if (input.workspaceId) {
+  const metadata = JSON.stringify(manifestMetadata(input.manifest, providerKey, pageUrl === preview?.pageUrl ? null : pageUrl));
+  try {
+    await runInTransaction(async (run) => {
       await run(
-        `INSERT INTO workspace_items (workspace_id, item_type, item_id) VALUES ($1, 'source', $2)`,
-        [input.workspaceId, sourceId],
+        'INSERT INTO sources (id, title, kind, primary_language, description, external_ref, status) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [sourceId, baseTitle, 'other', preview?.language ?? null, preview?.description ?? null, providerKey, 'active'],
       );
-    }
-  });
-  await saveCorrections(sourceId, input.fields);
+      await run(
+        'INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, is_primary) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [versionId, sourceId, 'primary', 'pdf', `${IMPORT_SCHEME}${versionId}`, metadata, 1],
+      );
+      if (input.workspaceId) {
+        await run(
+          `INSERT INTO workspace_items (workspace_id, item_type, item_id) VALUES ($1, 'source', $2)`,
+          [input.workspaceId, sourceId],
+        );
+      }
+      const corrections: [SourceField, string | null, string | null][] = [
+        ['title', input.fields.title, baseTitle],
+        ['creator', input.fields.creator, preview?.creator ?? null],
+        ['date', input.fields.date, preview?.date ?? null],
+        ['primary_language', input.fields.language, preview?.language ?? null],
+      ];
+      for (const [field, value, original] of corrections) {
+        const trimmed = value?.trim();
+        if (trimmed && trimmed !== original) {
+          await run('INSERT INTO source_field_overrides (source_id, field, value) VALUES ($1, $2, $3)', [sourceId, field, trimmed]);
+        }
+      }
+    });
+  } catch (error) {
+    await discardUnregisteredCopy(providerKey, versionId);
+    throw error;
+  }
   logger.info('library.source.imported', { sourceId, providerKey, withManifest: Boolean(input.manifest) });
-  if (input.extractNow) await enqueuePdfExtraction(versionId);
-  return sourceId;
+  return { sourceId, versionId };
 }
 
 interface VersionRow {
@@ -209,10 +215,15 @@ export async function importPdfIntoWork(sourceId: string, pdfPath: string): Prom
   const versionId = declared?.id ?? generateId('sver');
   await invoke('import_pdf_document', { versionId, providerKey, path: pdfPath, manifestPath: null });
   if (!declared) {
-    await execute(
-      'INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, is_primary) VALUES ($1, $2, $3, $4, $5, $6, 0)',
-      [versionId, sourceId, 'document', 'pdf', `${IMPORT_SCHEME}${versionId}`, JSON.stringify({ providerKey })],
-    );
+    try {
+      await execute(
+        'INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, is_primary) VALUES ($1, $2, $3, $4, $5, $6, 0)',
+        [versionId, sourceId, 'document', 'pdf', `${IMPORT_SCHEME}${versionId}`, JSON.stringify({ providerKey })],
+      );
+    } catch (error) {
+      await discardUnregisteredCopy(providerKey, versionId);
+      throw error;
+    }
   }
   logger.info('library.source.pdfImported', { sourceId, versionId });
   return versionId;
@@ -233,7 +244,9 @@ export async function importSourceManifest(sourceId: string, manifestPath: strin
     path: manifestPath,
   });
   if (!isManifestFile(file)) throw new Error('manifest_unreadable');
-  const metadata = manifestMetadata(file, providerKey, metadataText(pdf.metadata, 'pageUrl'));
+  const previousOverride = metadataText(pdf.metadata, 'pageUrlOverride')
+    ?? (metadataText(pdf.metadata, 'manifestUrl') ? null : metadataText(pdf.metadata, 'pageUrl'));
+  const metadata = manifestMetadata(file, providerKey, previousOverride);
   await runInTransaction(async (run) => {
     await run(
       `UPDATE sources SET title = COALESCE(NULLIF($2, ''), title), primary_language = COALESCE($3, primary_language),

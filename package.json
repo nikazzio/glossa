@@ -47,7 +47,7 @@
     "@tauri-apps/plugin-sql": "^2.4.0",
     "class-variance-authority": "^0.7.1",
     "diff": "^9.0.0",
-    "i18next": "^25.1.0",
+    "i18next": "^26.7.2",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "openseadragon": "6.1.0",

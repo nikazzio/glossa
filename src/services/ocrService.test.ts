@@ -1,3 +1,4 @@
+import { hasLocalPage } from './cacheService';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { ocrUnavailableReason, startOcrForPage } from './ocrService';
 import { fetchViewerManifestWithRetry } from './iiifViewerService';
@@ -14,7 +15,7 @@ vi.mock('./iiifViewerService', () => ({
 }));
 vi.mock('./inventoryService', () => ({ versionInventory: vi.fn(), readableLocalSize: vi.fn() }));
 vi.mock('./jobsService', () => ({ enqueueOcrPages: vi.fn() }));
-vi.mock('./cacheService', () => ({ THUMB_SIZE: 'thumb', hasLocalPage: vi.fn().mockResolvedValue(false) }));
+vi.mock('./cacheService', () => ({ hasLocalPage: vi.fn().mockResolvedValue(false) }));
 
 const manifestMock = vi.mocked(fetchViewerManifestWithRetry);
 const enqueueMock = vi.mocked(enqueueOcrPages);
@@ -111,6 +112,7 @@ describe('pagina inviata al modello', () => {
       pageLabel: '1',
       image: { edge: 2000, mode: 'optimized' },
     })).rejects.toThrow('pageNotExtracted');
+    expect(hasLocalPage).toHaveBeenCalledWith(expect.objectContaining({ size: '2000' }));
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 

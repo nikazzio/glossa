@@ -77,8 +77,10 @@ pub fn render_page(pdf: &Pdf, index: usize, quality: u8) -> Result<RenderedPage,
     // e il canale alpha si può lasciare cadere.
     let rgb: Vec<u8> = pixmap
         .data_as_u8_slice()
-        .chunks_exact(4)
-        .flat_map(|pixel| [pixel[0], pixel[1], pixel[2]])
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|&[r, g, b, _]| [r, g, b])
         .collect();
     let jpeg = images::encode_rgb_jpeg(width, height, &rgb, quality)
         .map_err(|error| RenderError::Encode(error.to_string()))?;
