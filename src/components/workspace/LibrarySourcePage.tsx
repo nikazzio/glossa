@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
@@ -6,6 +6,8 @@ import {
   BookOpenText,
   Check,
   ExternalLink,
+  FileText,
+  Image,
   Images,
   Info,
   Library,
@@ -21,6 +23,9 @@ import { Group, Panel, usePanelCallbackRef } from 'react-resizable-panels';
 import { useTranslation } from 'react-i18next';
 import { ProviderSiteLink } from '../library/ProviderSiteLink';
 import { libraryItemUrl } from '../../services/libraryLinks';
+import { isTerminal } from '../../services/jobsService';
+import { useJobsStore } from '../../stores/jobsStore';
+import { versionInventory } from '../../services/inventoryService';
 import { CopyProvenance } from './CopyProvenance';
 import { SOURCE_KINDS } from '../../utils/libraryCatalogFilters';
 import { type ShownPage } from './OpenPageSection';
@@ -34,11 +39,10 @@ import {
   LinkChip,
   MenuActionRow,
   PageHeader,
-  PanelSection,
   PopoverItem,
   ResizeHandle,
-  Select,
   StatBlock,
+  SectionLabel,
   Tooltip,
 } from '../ui';
 import { FIELD_CLASSNAME } from '../ui/fieldStyles';
@@ -47,6 +51,7 @@ import { useResizeDragging } from '../layout/shell-next/useResizeDragging';
 import { useUiStore } from '../../stores/uiStore';
 import { confirm } from '../../stores/confirmStore';
 import { useSourceActions } from './useSourceActions';
+import { InspectorSection } from './InspectorSection';
 import { CopiesSection } from './CopiesSection';
 import { SourceFieldRow } from './SourceFieldRow';
 import { MarkdownEditor, WorkIdentity } from '../common';
@@ -115,16 +120,44 @@ export function LibrarySourcePage({
   // Si legge quello che ha un indirizzo e una forma che Glossa sa aprire: la
   // sequenza di immagini della biblioteca e il documento unico. Sono due
   // letture distinte della stessa opera, e restano due voci separate.
-  const readableVersions = detail.versions.filter(
-    (version) =>
-      (version.versionKind === 'iiif_manifest' || version.versionKind === 'pdf')
-      && version.sourceUrl,
-  );
-  const initialManifestVersion =
-    readableVersions.find((version) => version.isPrimary) ?? readableVersions[0];
-  const [selectedVersionId, setSelectedVersionId] = useState(initialManifestVersion?.id ?? '');
-  const manifestVersion =
-    readableVersions.find((version) => version.id === selectedVersionId) ?? initialManifestVersion;
+  const pdfId = detail.versions.find((version) => version.versionKind === 'pdf')?.id;
+  const pdfJob = useJobsStore((state) => state.jobs.find((job) => job.id === `pdf:${pdfId}`));
+  const extraction = useJobsStore((state) => state.jobs.find((job) => job.id === `extract:${pdfId}`));
+  const refresh = useEffectEvent(onRefresh);
+  const completedJob = extraction && isTerminal(extraction) ? extraction : undefined;
+  const previousJob = useRef(extraction);
+  useEffect(() => {
+    if (completedJob && previousJob.current !== completedJob) refresh();
+    previousJob.current = extraction;
+  }, [completedJob, extraction]);
+  const [availableFiles, setAvailableFiles] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let current = true;
+    const local = detail.versions.filter((v) => v.versionKind === 'pdf' || isImportUrl(v.sourceUrl));
+    void Promise.all(local.map(async (version) => {
+      try {
+        const inventory = await versionInventory(version.id);
+        const ready = version.versionKind === 'pdf' ? Boolean(inventory?.document)
+          : Boolean(inventory?.hasManifest && inventory.sizes.some((size) => size.pages > 0));
+        return { id: version.id, ready };
+      } catch {
+        return { id: version.id, ready: null };
+      }
+    })).then((files) => {
+      if (!current) return;
+      setAvailableFiles((previous) => new Set(files.filter((file) =>
+        file.ready ?? previous.has(file.id)).map((file) => file.id)));
+    });
+    return () => { current = false; };
+  }, [detail, extraction?.status, pdfJob?.status]);
+  const readableVersions = detail.versions.filter((version) =>
+    availableFiles.has(version.id) || (version.versionKind === 'iiif_manifest'
+      && version.sourceUrl && !isImportUrl(version.sourceUrl)));
+  const imageVersions = readableVersions.filter((version) => version.versionKind === 'iiif_manifest');
+  const initialManifestVersion = imageVersions.find((version) => version.isPrimary)
+    ?? imageVersions[0] ?? readableVersions[0];
+  const [selectedVersionId, setSelectedVersionId] = useState('');
+  const manifestVersion = readableVersions.find((version) => version.id === selectedVersionId) ?? initialManifestVersion;
   const readingDocument = manifestVersion?.versionKind === 'pdf';
   // Un'opera nata da un PDF del computer: nessuna biblioteca da interrogare.
   const importedWork = detail.versions.some(
@@ -139,6 +172,7 @@ export function LibrarySourcePage({
     ?? detail.catalogUrl
     ?? libraryItemUrl(manifestVersion?.providerKey ?? null, manifestVersion?.sourceUrl ?? '');
   /** La pagina aperta nel visore: i dati tecnici ne mostrano gli indirizzi. */
+  const [pdfPosition, setPdfPosition] = useState<{ index: number; total: number } | null>(null);
   const [shownPage, setShownPage] = useState<ShownPage | null>(null);
   /** La pagina che il visore sta aprendo o ha appena fallito, quando è
    *  diversa da `shownPage`: senza, i pannelli a destra continuerebbero a
@@ -173,11 +207,11 @@ export function LibrarySourcePage({
   // Un'altra opera: la posizione di quella precedente non va lasciata a
   // schermo finché il nuovo manifesto non è arrivato.
   useEffect(() => {
-    setSelectedVersionId(initialManifestVersion?.id ?? '');
+    setSelectedVersionId('');
     setChosenLocalSize(null);
     setReadingLocalSize(null);
     countRefreshedFor.current = null;
-  }, [detail.source.id, initialManifestVersion?.id]);
+  }, [detail.source.id]);
 
   // Cambiata la copia mostrata (un'altra digitalizzazione, oppure PDF↔immagini):
   // la posizione della copia precedente non deve restare in mano ai comandi
@@ -185,10 +219,44 @@ export function LibrarySourcePage({
   // questo, un comando premuto in quella finestra breve agirebbe sulla pagina
   // sbagliata della copia appena scelta.
   useEffect(() => {
+    setPdfPosition(null);
     setShownPage(null);
     setPageStatus(null);
-  }, [selectedVersionId]);
+  }, [manifestVersion?.id]);
 
+  const copyName = (version: LibrarySourceDetail['versions'][number]) => {
+    if (version.versionKind === 'pdf') return 'PDF';
+    if (isImportUrl(version.sourceUrl)) return t('areas.library.extractedImages');
+    return detail.versions.filter((v) => v.versionKind === 'iiif_manifest' && !isImportUrl(v.sourceUrl)).length > 1
+      ? t('areas.library.namedLibraryImages', { name: version.label })
+      : t('areas.library.libraryImages');
+  };
+
+  const libraryImages = detail.versions.filter((version) =>
+    version.versionKind === 'iiif_manifest' && !isImportUrl(version.sourceUrl));
+  const extractedImages = detail.versions.find((version) =>
+    version.versionKind === 'iiif_manifest' && isImportUrl(version.sourceUrl));
+  const viewChoices = [
+    ...(libraryImages.length ? libraryImages : [undefined]).map((version) => ({
+      id: version?.id, icon: Images, unavailable: 'areas.library.viewLibraryImagesUnavailable', name: version ? copyName(version) : t('areas.library.libraryImages'),
+    })),
+    { id: extractedImages?.id, icon: Image, unavailable: 'areas.library.viewExtractedUnavailable', name: t('areas.library.extractedImages') },
+    { id: pdfId, icon: FileText, unavailable: 'areas.library.pdfNotOnComputer', name: 'PDF' },
+  ];
+  const viewSelector = (
+    <div role="group" aria-label={t('areas.library.viewCopy')} className="flex flex-wrap items-center gap-1">
+      {viewChoices.map(({ id, icon: Icon, name, unavailable }) => {
+        const available = readableVersions.some((version) => version.id === id);
+        return <IconButton key={id ?? name} size="sm" ariaLabel={name}
+          ariaPressed={Boolean(id && id === manifestVersion?.id)}
+          tone={id && id === manifestVersion?.id ? 'accent' : 'default'}
+          disabled={!available} title={available ? name : name + ' · ' + t(unavailable)}
+          onClick={() => { if (id) { setSelectedVersionId(id); setChosenLocalSize(null); } }}>
+          <Icon size={14} />
+        </IconButton>;
+      })}
+    </div>
+  );
   const persistLayout = () => {
     if (!inspectorPanel || inspectorPanel.isCollapsed()) return;
     const px = Math.round(inspectorPanel.getSize().inPixels);
@@ -237,26 +305,12 @@ export function LibrarySourcePage({
           // Biblioteca e uscite stanno con i comandi, a destra: al centro
           // rubavano larghezza al titolo, che è la cosa che si legge.
           <>
-            {manifestVersion && (readableVersions.length > 1 ? (
-              <Select
-                value={manifestVersion.id}
-                onChange={setSelectedVersionId}
-                ariaLabel={t('areas.library.digitalizationLabel')}
-                // Il tipo si scrive accanto al nome: con due copie della stessa
-                // opera — le immagini e il documento — il solo nome non dice
-                // quale delle due si sta per aprire.
-                options={readableVersions.map((version) => ({
-                  value: version.id,
-                  label: `${t(`areas.library.versionKindLabels.${version.versionKind}`)} · ${version.label}`,
-                }))}
-                className="min-w-0 max-w-[12rem]"
-              />
-            ) : (
-              <CopyProvenance
-                providerLabel={providerLabel}
-                className="mr-1 max-w-[12rem] truncate text-xs text-editorial-ink"
-              />
-            ))}
+            {(activeTab !== 'copies' || inspectorCollapsed) && (
+              <div className="min-w-0 max-w-48">{viewSelector}</div>
+            )}
+            {importedWork && !providerLabel ? (
+              <span className="text-xs text-editorial-muted">{t('areas.library.localPdfOrigin')}</span>
+            ) : manifestVersion && <CopyProvenance providerLabel={providerLabel} />}
             {libraryPageUrl && (
               <IconLink
                 size="sm"
@@ -292,6 +346,8 @@ export function LibrarySourcePage({
             dimensione minima predisposta prima che esistesse. */}
         {readingDocument && manifestVersion ? (
           <DocumentViewer
+            onPageChange={(index, total) => setPdfPosition({ index, total })}
+            onPageStatusChange={setPageStatus}
             key={manifestVersion.id}
             versionId={manifestVersion.id}
             providerKey={manifestVersion.providerKey ?? 'generic'}
@@ -376,11 +432,13 @@ export function LibrarySourcePage({
         >
           {activeTab === 'notes' ? (
             <div className="flex h-full min-h-0 flex-1 flex-col p-4">
-              <NotesTab
-                sourceId={detail.source.id}
-                notes={detail.notes}
-                onCorrectField={onCorrectField}
-              />
+              <InspectorSection label={t('areas.library.notesTab')} icon={NotebookText} fillHeight>
+                <NotesTab
+                  sourceId={detail.source.id}
+                  notes={detail.notes}
+                  onCorrectField={onCorrectField}
+                />
+              </InspectorSection>
             </div>
           ) : (
             <div className="flex flex-col gap-6 px-4 py-5">
@@ -397,37 +455,51 @@ export function LibrarySourcePage({
                   <DataSection detail={detail} onCorrectField={onCorrectField} />
                 </>
               ) : activeTab === 'copies' ? (
-                <CopiesSection
-                  detail={detail}
-                  entry={entry}
-                  onRefresh={onRefresh}
-                  openVersionId={manifestVersion?.id ?? null}
-                  viewedLocalSize={readingLocalSize}
-                  onViewLocalSize={setChosenLocalSize}
-                  provider={provider}
-                  shownPage={shownPage}
-                  pageStatus={pageStatus}
-                  shownVersionId={manifestVersion?.id ?? null}
-                  onShowVersion={setSelectedVersionId}
-                />
+                <>
+                  <div className="space-y-2">
+                    <SectionLabel icon={Images} label={t('areas.library.viewCopy')} />
+                    {viewSelector}
+                    <span className="text-xs text-editorial-muted">{manifestVersion ? copyName(manifestVersion) : t('areas.library.noReadableCopy')}</span>
+                  </div>
+                  {readingDocument && <section className="space-y-2">
+                    <SectionLabel icon={BookOpenText} label={t('areas.library.openPageSectionIdle')} />
+                    {pageStatus ? <span role="status" className="text-xs text-editorial-muted">
+                      {t(pageStatus.state === 'error' ? 'areas.library.viewerLoadError' : 'areas.library.viewerOpeningPage',
+                        { index: pageStatus.index + 1 })}
+                    </span> : pdfPosition && <StatBlock label="PDF" value={t('areas.library.resolutionPages',
+                      { done: pdfPosition.index + 1, total: pdfPosition.total })} />}
+                  </section>}
+                  <CopiesSection
+                    detail={detail}
+                    entry={entry}
+                    onRefresh={onRefresh}
+                    openVersionId={manifestVersion?.id ?? null}
+                    viewedLocalSize={readingLocalSize}
+                    onViewLocalSize={(id, size) => { setSelectedVersionId(id); setChosenLocalSize(size); }}
+                    provider={provider}
+                    shownPage={readingDocument && pdfPosition ? { index: pdfPosition.index, imageUrl: null, imageService: '', presentation2: false } : shownPage}
+                    pageStatus={pageStatus}
+                    pdfLocal={Boolean(pdfId && availableFiles.has(pdfId))}
+                  />
+                </>
               ) : (
                 <>
-                  <PanelSection icon={Link2} label={t('areas.library.linkedWorkspaces')}>
+                  <InspectorSection icon={Link2} label={t('areas.library.linkedWorkspaces')}>
                     <WorkspaceLinkPicker
                       workspaces={workspaces}
                       linkedIds={detail.linkedWorkspaceIds}
                       onToggleLink={onToggleLink}
                     />
-                  </PanelSection>
+                  </InspectorSection>
 
-                  <PanelSection icon={Tags} label={t('areas.library.collectionsSection')}>
+                  <InspectorSection icon={Tags} label={t('areas.library.collectionsSection')}>
                     <CollectionPicker
                       collections={collections}
                       memberIds={detail.collections.map((collection) => collection.id)}
                       onSetCollection={onSetCollection}
                       onCreateCollection={onCreateCollection}
                     />
-                  </PanelSection>
+                  </InspectorSection>
                 </>
               )}
             </div>
@@ -592,34 +664,12 @@ function DataSection({
     },
   ];
 
-  const [first, ...rest] = groups;
-
   return (
-    <PanelSection>
-      <dl className="space-y-2.5">
-        {first.fields.map((spec) => (
-          <SourceFieldRow
-            key={spec.field}
-            label={spec.label}
-            value={spec.value}
-            editableValue={spec.editableValue}
-            original={spec.original}
-            options={spec.options}
-            onSave={(value) => onCorrectField(spec.field, value)}
-          />
-        ))}
-      </dl>
-
-      {rest.map((group) => (
-        <details
-          key={group.id}
-          open={openGroups[group.id] ?? false}
-          onToggle={(event) => setGroupOpen(group.id, event.currentTarget.open)}
-          className="mt-2 border-t border-rule pt-2"
-        >
-          <summary className="cursor-pointer text-xs font-semibold text-editorial-muted">
-            {t(`areas.library.fieldGroups.${group.id}`)}
-          </summary>
+    <div className="space-y-5">
+      {groups.map((group) => (
+        <InspectorSection key={group.id} label={t(`areas.library.fieldGroups.${group.id}`)} icon={BookOpenText}
+          expanded={openGroups[group.id] ?? (group.id === 'identity')}
+          onExpandedChange={(open) => setGroupOpen(group.id, open)}>
           <dl className="mt-3 space-y-2.5">
             {group.fields.map((spec) => (
               <SourceFieldRow
@@ -633,9 +683,9 @@ function DataSection({
               />
             ))}
           </dl>
-        </details>
+        </InspectorSection>
       ))}
-    </PanelSection>
+    </div>
   );
 }
 
@@ -710,7 +760,7 @@ function SourceInfoSection({
   ];
 
   return (
-    <PanelSection
+    <InspectorSection
       icon={Library}
       label={t('areas.library.sourceSection')}
       actions={
@@ -736,7 +786,7 @@ function SourceInfoSection({
           />
         ))}
       </dl>
-    </PanelSection>
+    </InspectorSection>
   );
 }
 

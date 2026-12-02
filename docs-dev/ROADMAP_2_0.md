@@ -22,15 +22,10 @@ con controllo a vista. Si parte dalle issue esistenti; ogni intervento si
 definisce e si approva in OpenSpec prima di implementarlo. Pulizia del codice,
 UI/UX, design system e guide accompagnano ciascun intervento.
 
-1. **Importare PDF e metadati acquisiti fuori da Glossa: priorità alta.**
-   Portare in Biblioteca un PDF scaricato dal browser, anche quando la
-   biblioteca blocca le richieste automatiche. Associare il manifest, quando
-   disponibile; in sua assenza, definire come collegare la scheda della
-   biblioteca o recuperare autore e altri metadati da fonti alternative,
-   rendendo visibili provenienza e dati da confermare. Il download diretto
-   del PDF dentro Glossa esiste già ed è distinto da questa importazione.
-   Includere il percorso di OCR delle pagine PDF, già richiesto da #502.
-   Il dettaglio dell'importazione va definito in OpenSpec.
+1. **Importazione PDF e copie digitali (PR #509).** Il ramo implementa
+   importazione da computer, manifesto facoltativo, estrazione delle pagine
+   e gestione separata delle immagini della biblioteca. Resta la prova
+   nell’app sui materiali reali, prima della chiusura del lavoro.
 2. **Metodo editoriale: solo l'indispensabile per il tag (#502).** Le note
    separate dal testo sono già fatte. Scegliere singolarmente, fra minuta e
    trascrizione pulita, passaggi fra fasi, dubbi dell'intero documento,

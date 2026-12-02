@@ -648,6 +648,65 @@ describe('LibraryCatalogArea', () => {
     await waitFor(() => expect(useUiStore.getState().location).toEqual({ area: 'library' }));
   });
 
+  it.each([true, false])('una sola riga PDF insieme a immagini online ed estratte, PDF locale: %s', async (pdfLocal) => {
+    const base = { sourceId: 's1', label: 'primary', createdAt: '2026-01-01', expectedPages: 101, providerKey: 'gallica' };
+    useSourceLibraryStore.setState({
+      catalog: [entry()],
+      detail: {
+        ...EMPTY_DETAIL_METADATA, source: entry().source, linkedWorkspaceIds: [], creator: null,
+        date: null, original: {}, collections: [],
+        catalogUrl: 'https://x.test/catalog',
+        versions: [
+          { ...base, id: 'v1', isPrimary: false, versionKind: 'iiif_manifest', sourceUrl: 'https://x.test/manifest' },
+          { ...base, id: 'doc', isPrimary: true, versionKind: 'pdf', sourceUrl: 'https://x.test/document.pdf' },
+          { ...base, id: 'doc-img', isPrimary: false, versionKind: 'iiif_manifest', sourceUrl: 'glossa-import:doc-img' },
+        ],
+      },
+    });
+    vi.mocked(versionInventory).mockImplementation(async (id) => ({
+      versionId: id, providerKey: 'gallica', principal: id === 'doc-img' ? 'max' : null,
+      hasManifest: id === 'doc-img',
+      sizes: id === 'doc-img' ? [{ sizeTag: 'max', pages: 101, bytes: 100, missing: 0, derived: false }] : [],
+      document: pdfLocal && id === 'doc' ? { pages: 101, bytes: 27, importedFrom: 'local_file', sourceUrl: null, downloadedAt: null } : null,
+    }));
+    render(<LibraryCatalogArea itemId="s1" />);
+    expect(await screen.findByRole('group', { name: 'areas.library.viewCopy' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'areas.library.copiesTab' }));
+    const view = await screen.findByRole('group', { name: 'areas.library.viewCopy' });
+    expect(within(view).getAllByRole('button')).toHaveLength(3);
+    expect(within(view).getByRole('button', { name: 'areas.library.libraryImages' })).toHaveAttribute('aria-pressed', 'true');
+    const pdfButton = within(view).getByRole('button', { name: 'PDF' });
+    if (pdfLocal) {
+      await userEvent.click(pdfButton);
+      expect(pdfButton).toHaveAttribute('aria-pressed', 'true');
+    } else {
+      expect(pdfButton).toBeDisabled();
+    }
+    expect(screen.getAllByRole('button', { name: 'areas.library.downloadWholeBook' })).toHaveLength(1);
+    const pdf = screen.getByRole('region', { name: 'PDF' });
+    const extracted = screen.getByRole('region', { name: 'areas.library.extractedImages' });
+    const library = screen.getByRole('region', { name: 'areas.library.libraryImages' });
+    const links = screen.getByRole('region', { name: 'areas.library.workLinks' });
+    expect(pdf.nextElementSibling).toBe(extracted);
+    expect(extracted.nextElementSibling).toBe(library);
+    expect(library.nextElementSibling).toBe(links);
+    expect(within(extracted).getByRole('button', { name: 'areas.library.extractAction' })).toBeDisabled();
+    for (const section of [extracted, library]) {
+      await userEvent.click(within(section).getByText('areas.library.technicalData'));
+      expect(within(section).getByText(section === extracted ? 'areas.library.localManifestContent' : 'areas.library.manifestContent')).toBeVisible();
+      expect(within(section).queryByText('https://x.test/catalog')).toBeNull();
+    }
+    expect(within(extracted).getByText('glossa-import:doc-img')).toBeVisible();
+    expect(extracted.querySelector('a[href^="glossa-import:"]')).toBeNull();
+    expect(within(library).getByText('https://x.test/manifest')).toBeVisible();
+    await userEvent.click(within(links).getByRole('button'));
+    expect(within(links).getByText('https://x.test/catalog')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'areas.library.verify' })).toBeInTheDocument();
+    expect(await screen.findByText('areas.library.localVersionComplete')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'areas.library.extractAction' })).toBeDisabled();
+    expect(screen.getAllByRole('button', { name: pdfLocal ? 'areas.library.documentFreeAction' : 'areas.library.documentDownload' })).toHaveLength(1);
+  });
+
   it('la scheda mostra la fonte con identificativo pulito e link veri', async () => {
     const iiifService = await import('../../services/iiifProviderService');
     vi.mocked(iiifService.listIIIFProviders).mockResolvedValueOnce([
@@ -740,8 +799,7 @@ describe('LibraryCatalogArea', () => {
     render(<LibraryCatalogArea itemId="s1" />);
     await user.click(screen.getByRole('tab', { name: 'areas.library.copiesTab' }));
 
-    const resolutionsList = screen.getByText('areas.library.bookSection')
-      .closest('section') as HTMLElement;
+    const resolutionsList = screen.getByRole('region', { name: 'areas.library.libraryImages' });
     // "1500" è numerica: l'etichetta aggiunge l'unità di misura tramite una
     // chiave tradotta (il mock i18n dei test non interpola i placeholder,
     // quindi qui si legge la chiave, non "1500 pixel"). "full" non è
@@ -871,6 +929,8 @@ describe('LibraryCatalogArea', () => {
       target: { value: 'Legatura settecentesca rifatta.' },
     });
 
+    fireEvent.click(screen.getByRole('button', { name: 'areas.library.notesTab' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
     await waitFor(
       () =>
         expect(service.setSourceFieldOverride).toHaveBeenCalledWith(

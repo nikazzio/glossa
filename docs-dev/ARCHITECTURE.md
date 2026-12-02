@@ -1795,12 +1795,7 @@ disponibile», «disponibilità non verificata»): un'assenza va detta, non taci
 Lo stesso vale nei risultati di ricerca, dove lo stato è sempre una delle tre
 parole, mai il silenzio.
 
-**Dove sta il PDF nell'interfaccia.** Non è una voce dell'elenco delle copie: è
-una riga dentro la sezione del libro della copia a immagini (`DocumentBlock`
-dentro `CopiesSection`), sotto le misure locali, perché è lì che si sceglie se
-visualizzare le immagini o il PDF. La scelta arriva al visore con
-`onShowVersion`, che cambia la copia selezionata in `LibrarySourcePage`; i
-comandi di visualizzazione delle misure fanno la stessa cosa al contrario.
+**Scelta della copia.** In Copie digitali i pulsanti del visore precedono i comandi della pagina aperta. All’apertura hanno precedenza le immagini leggibili; una scelta manuale prevale. Una versione IIIF con indirizzo remoto è selezionabile senza verifica preventiva della rete. Il manifesto acquisito per i metadati di un PDF importato non registra una versione IIIF remota. Le copie locali richiedono il documento oppure manifesto locale e almeno una pagina. Il PDF compare una volta per opera, con i comandi sul file. La sezione successiva raccoglie immagini estratte, comando e avanzamento dell’estrazione. Ogni digitalizzazione remota gestisce il download alla risoluzione richiesta; la sequenza estratta dal PDF gestisce il recupero dal file locale.
 
 Rimozione dell'opera: `delete_source_files` cancella le cartelle di **tutte** le
 copie del lavoro (le legge da `source_versions`), perché `delete_version_files`
@@ -1839,6 +1834,9 @@ disegno ancora attivo. La rimozione precedente del `cleanup` non aveva
 risolto le pagine bianche: la causa era il decoder WASM descritto sopra.
 
 ### PDF importati dal computer ed estrazione delle pagine
+
+La scheda distingue il PDF locale, le immagini remote e la sequenza estratta. Il visore propone il PDF quando è sul disco e la sequenza estratta quando ha un manifesto locale. Il recupero in coda rispetta le esclusioni; il ripristino esplicito di una pagina rimuove la sua esclusione dopo la scrittura riuscita.
+
 
 Un'opera può nascere da un PDF sul computer invece che da un manifesto remoto
 (change OpenSpec `pdf-import`). `ImportPdfDialog` chiama

@@ -160,6 +160,25 @@ SHALL essere segnalata con il suo numero, senza fermare le altre.
 - **THEN** il lavoro termina con l'elenco delle pagine non estratte
 - **AND** le altre pagine sono disponibili
 
+#### Scenario: Recupero con pagine escluse
+
+- **WHEN** lo studioso recupera le pagine mancanti dal PDF
+- **THEN** Glossa conserva le esclusioni volontarie e le spiega nel suggerimento del comando
+- **AND** il ripristino esplicito di una pagina riammette solo quella pagina dopo l’estrazione riuscita
+
+### Requirement: Gestione delle copie nella scheda dell’opera
+
+La scheda SHALL offrire una sola scelta per la lettura delle copie disponibili.
+Il PDF SHALL comparire una sola volta, con i comandi di verifica, acquisizione o gestione applicabili.
+Ogni sequenza di immagini SHALL distinguere disponibilità online, pagine sul disco ed esclusioni.
+La risoluzione di download SHALL riguardare esclusivamente le immagini della biblioteca.
+
+#### Scenario: Opera con immagini della biblioteca, PDF locale e pagine estratte
+
+- **WHEN** le tre copie sono leggibili
+- **THEN** lo studioso può scegliere ciascuna nel visore
+- **AND** le immagini estratte complete mostrano il conteggio e il comando di estrazione disabilitato
+
 ### Requirement: Copia a immagini dell'opera importata
 
 A estrazione completata la copia a immagini SHALL comportarsi come quella di

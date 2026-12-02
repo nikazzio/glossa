@@ -29,6 +29,7 @@ fn config() -> ExtractConfig {
         provider_key: PROVIDER.to_string(),
         pdf_version_id: PDF_VERSION.to_string(),
         image_version_id: IMAGE_VERSION.to_string(),
+        restore_page: None,
     }
 }
 
@@ -190,6 +191,50 @@ async fn run_until_terminal(engine: &Arc<JobEngine>) -> JobRecord {
 fn size_dir(root: &Path) -> PathBuf {
     root.join(layout::pages_dir(PROVIDER, IMAGE_VERSION).expect("percorso"))
         .join(SIZE_TAG)
+}
+
+#[tokio::test]
+async fn recovery_preserves_exclusions_and_restores_only_the_requested_page() {
+    let root = vault_with_pdf("excluded", 3);
+    let db = temp_db("excluded");
+    let conn = Connection::open(&db).expect("database");
+    conn.execute(
+        "INSERT INTO excluded_pages(version_id, page_index) VALUES (?1, 1), (?1, 3)",
+        [IMAGE_VERSION],
+    )
+    .expect("exclude pages");
+    let engine = engine_with(db, root.clone());
+    let job = extraction_job();
+    engine.submit(&job).await.expect("submit");
+    assert_eq!(
+        run_until_terminal(&engine).await.status,
+        JobStatus::Completed
+    );
+    let page = |index| {
+        size_dir(&root)
+            .join(layout::page_file_name(index))
+            .is_file()
+    };
+    assert!(!page(1) && page(2) && !page(3));
+    let mut config: serde_json::Value = serde_json::from_str(&job.config).expect("config");
+    config["restorePage"] = 3.into();
+    engine
+        .relaunch_with_config(&job.id, &config.to_string())
+        .await
+        .expect("restore");
+    assert_eq!(
+        run_until_terminal(&engine).await.status,
+        JobStatus::Completed
+    );
+    assert!(!page(1) && page(2) && page(3));
+    let remaining: Vec<u32> = conn
+        .prepare("SELECT page_index FROM excluded_pages WHERE version_id=?1")
+        .expect("statement")
+        .query_map([IMAGE_VERSION], |row| row.get(0))
+        .expect("query")
+        .collect::<Result<_, _>>()
+        .expect("pages");
+    assert_eq!(remaining, [1]);
 }
 
 #[tokio::test]

@@ -359,7 +359,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
             onBack={openCatalogue}
             onRemoved={() => removeAndLeave(itemId)}
             onSetArchived={(archived) => archive(itemId, archived)}
-            onRefresh={() => void loadCatalog()}
+            onRefresh={() => { void loadDetail(itemId); void loadCatalog(); }}
             onToggleLink={(workspaceId, linked) => void toggleLink(itemId, workspaceId, linked)}
             onCorrectField={(field, value) => correct(itemId, field, value)}
             collections={collections}

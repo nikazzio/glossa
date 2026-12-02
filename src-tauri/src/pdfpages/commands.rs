@@ -43,7 +43,7 @@ fn ensure_image_version(
     .to_string();
     conn.execute(
         "INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, is_primary) \
-         VALUES (?1, ?2, 'PDF', 'iiif_manifest', ?3, ?4, 0) \
+         VALUES (?1, ?2, ?1, 'iiif_manifest', ?3, ?4, 0) \
          ON CONFLICT(id) DO NOTHING",
         rusqlite::params![
             image_id,
@@ -62,6 +62,7 @@ pub async fn enqueue_pdf_extraction(
     app: tauri::AppHandle,
     writes: tauri::State<'_, crate::db::DbWriteCoordinator>,
     pdf_version_id: String,
+    restore_page: Option<u32>,
 ) -> Result<JobRecord, String> {
     let root = crate::vault::commands::root_of(&app)?;
     let inventory = inventory::of_version(&root, &pdf_version_id)
@@ -87,6 +88,7 @@ pub async fn enqueue_pdf_extraction(
         "providerKey": provider_key,
         "pdfVersionId": pdf_version_id,
         "imageVersionId": image_id,
+        "restorePage": restore_page,
     })
     .to_string();
     let jobs = app.state::<JobsState>();
@@ -98,7 +100,11 @@ pub async fn enqueue_pdf_extraction(
         drop(conn);
         if let Some(job) = existing {
             if !job.status.is_terminal() {
-                return Ok(job);
+                return if restore_page.is_some() {
+                    Err("version_work_in_progress".into())
+                } else {
+                    Ok(job)
+                };
             }
             jobs.0.relaunch_with_config(&id, &config).await?;
             let conn = jobs.0.connection()?;
@@ -131,8 +137,8 @@ mod tests {
         conn.execute_batch(
             "CREATE TABLE source_versions (id TEXT PRIMARY KEY, source_id TEXT NOT NULL, \
              label TEXT NOT NULL, version_kind TEXT NOT NULL, source_url TEXT, metadata TEXT, \
-             is_primary INTEGER NOT NULL DEFAULT 0); \
-             INSERT INTO source_versions VALUES ('sver-a', 'source-1', 'primary', 'pdf', NULL, NULL, 1);",
+             is_primary INTEGER NOT NULL DEFAULT 0, UNIQUE(source_id, label)); \
+             INSERT INTO source_versions VALUES ('sver-a', 'source-1', 'PDF', 'pdf', NULL, NULL, 1);",
         )
         .expect("schema");
         conn

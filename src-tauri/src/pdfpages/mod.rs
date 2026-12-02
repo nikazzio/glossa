@@ -51,6 +51,7 @@ pub struct ExtractConfig {
     pub provider_key: String,
     pub pdf_version_id: String,
     pub image_version_id: String,
+    pub restore_page: Option<u32>,
 }
 
 mod phase {
@@ -97,6 +98,14 @@ impl JobHandler for PdfPageExtractionJob {
             ));
         }
 
+        if config
+            .restore_page
+            .is_some_and(|page| page == 0 || page > total)
+        {
+            return Err(internal("invalid_page".into()));
+        }
+        let excluded =
+            crate::download::catalog::excluded_pages(&ctx, &config.image_version_id).await?;
         for dir in [&paths.staging, &paths.size_dir] {
             std::fs::create_dir_all(dir)
                 .map_err(|error| JobError::new(ErrorKind::Storage, error.to_string()))?;
@@ -112,7 +121,11 @@ impl JobHandler for PdfPageExtractionJob {
                 return Ok(stopped_outcome(ctx.cancel_requested(), &paths.staging));
             }
             let target = paths.size_dir.join(layout::page_file_name(index));
-            if !(target.is_file() && known.contains_key(&index)) {
+            let wanted = match config.restore_page {
+                Some(page) => index == page,
+                None => !excluded.contains(&index),
+            };
+            if wanted && !(target.is_file() && known.contains_key(&index)) {
                 let pdf = Arc::clone(&pdf);
                 let page = Page {
                     index,
@@ -148,7 +161,15 @@ impl JobHandler for PdfPageExtractionJob {
         )?;
         discard(&paths.staging);
         let image_version_id = config.image_version_id.clone();
+        let restored = config.restore_page.filter(|page| !failed.contains(page));
         ctx.with_database(move |conn| {
+            if let Some(page) = restored {
+                conn.execute(
+                    "DELETE FROM excluded_pages WHERE version_id = ?1 AND page_index = ?2",
+                    rusqlite::params![image_version_id, page],
+                )
+                .map_err(|error| error.to_string())?;
+            }
             conn.execute(
                 "UPDATE source_versions SET expected_asset_count = ?2 WHERE id = ?1",
                 rusqlite::params![image_version_id, i64::from(total)],

@@ -155,8 +155,7 @@ effettive sono indicate nel suggerimento. Durante la lettura di una versione
 scaricata parzialmente, le pagine mancanti acquisite possono completarla.
 
 Lo scaricamento dell’intera digitalizzazione crea un lavoro in background.
-Una risoluzione diversa produce una versione locale distinta. Ogni versione
-ha comandi propri per aprirla, ridurla o eliminarla. Le regole di dimensionamento
+Prima di scaricare a una risoluzione diversa si conferma la sostituzione. Le altre risoluzioni scaricate vengono eliminate dopo il successo. Le regole di dimensionamento
 sono descritte in [Archiviazione e lavori](./storage-and-jobs).
 
 ## Il PDF dell'opera
@@ -176,18 +175,9 @@ per opera, solo per le righe che stanno sotto gli occhi, due letture alla volta
 al massimo, e mai per un risultato che il catalogo dichiara già senza
 riproduzione.
 
-Nella **scheda dell'opera** il PDF è una riga della sezione del libro, sotto le
-copie a immagini. Dichiara disponibilità e stato locale; un comando verifica di
-nuovo presso la biblioteca — serve quando il PDF è stato pubblicato dopo — e lo
-stesso controllo lo fa il riallineamento. Quando il PDF è disponibile, dalla
-stessa riga si scarica; quando è sul disco, la riga ne dichiara pagine e spazio
-e offre i comandi per visualizzarlo, aprirlo con l'applicazione di sistema o
-eliminarlo. Eliminarlo non tocca le immagini della stessa opera.
+Nella scheda Copie digitali la voce PDF indica la disponibilità in biblioteca. Se hai il file sul computer, indica anche come è arrivato, quante pagine contiene e quanto occupa. Da qui puoi importare il PDF o scaricarlo, aprirlo esternamente o rimuoverlo.
 
-Dalla stessa riga si sceglie **cosa visualizzare**: il PDF o le immagini. Il
-visore dichiara sempre quale delle due copie è a schermo, perché le pagine del
-PDF e quelle della sequenza di immagini non corrispondono e non vengono fuse in
-un unico sfoglio.
+Con «Visualizza» scegli tra PDF locale, immagini della biblioteca e immagini estratte. La numerazione delle immagini estratte segue il PDF. Le scansioni della biblioteca possono avere una numerazione diversa. Per i PDF molto grandi usa il lettore di sistema.
 
 Limiti dichiarati: un PDF oltre i 256 MB non si apre nel visore integrato e va
 letto con l'applicazione di sistema; di un PDF protetto da password o malformato
@@ -219,12 +209,16 @@ risoluzione della scansione originale. È un lavoro in coda, con avanzamento,
 pausa e annullamento; rilanciato dopo un'interruzione riparte dalla prima pagina
 mancante, e una pagina che non si riesce a disegnare viene elencata senza fermare
 le altre. La finestra di importazione lo avvia subito, se la scelta resta
-accesa; altrimenti si avvia dalla riga del PDF nella scheda.
+accesa; altrimenti si avvia dalla sezione «Immagini estratte dal PDF» nella scheda.
 
 A estrazione completata l'opera ha una copia a immagini che si comporta come una
 copia scaricata: visore, miniature, riduzione e lettura automatica. La
 numerazione coincide con quella del PDF. Il PDF resta sul computer finché non
 lo si toglie.
+
+Nella scheda dell’opera puoi richiudere le sezioni con la freccia accanto al titolo. Dentro ogni copia, «Dati tecnici» raccoglie gli indirizzi e il manifesto. I collegamenti comuni sono in fondo a «Copie digitali». «Immagini della biblioteca» si attiva quando l’opera ha una sequenza online registrata. Un manifesto importato insieme al PDF fornisce i metadati dell’opera. La disponibilità del sito si verifica quando apri la copia online.
+
+Glossa apre le immagini quando disponibili. I pulsanti «Visualizza» indicano le copie leggibili. «Immagini estratte dal PDF» mostra lo stato e il numero di pagine elaborate, anche a sezione chiusa durante il lavoro. A estrazione completa il pulsante resta visibile e disabilitato. Con «Visualizza» scegli cosa leggere dalla scheda Copie digitali o, mentre usi un’altra scheda, dall’intestazione. Quando leggi il PDF, la scheda mostra la pagina aperta e la sua immagine estratta, se presente. La risoluzione di download riguarda le immagini della biblioteca. Il recupero dal PDF rispetta le pagine escluse a mano, che puoi ripristinare singolarmente.
 
 Un PDF si può importare anche in un'opera già presente che non ne ha uno sul
 computer, dalla riga del PDF della sua scheda.

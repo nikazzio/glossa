@@ -109,8 +109,8 @@ function manifestMetadata(manifest: ManifestFile | null, providerKey: string, pa
   };
 }
 
-export async function enqueuePdfExtraction(pdfVersionId: string): Promise<Job> {
-  return invoke<Job>('enqueue_pdf_extraction', { pdfVersionId });
+export async function enqueuePdfExtraction(pdfVersionId: string, restorePage?: number): Promise<Job> {
+  return invoke<Job>('enqueue_pdf_extraction', { pdfVersionId, restorePage });
 }
 
 export interface ImportAsNewWorkInput {
@@ -210,15 +210,15 @@ export async function importPdfIntoWork(sourceId: string, pdfPath: string): Prom
     [sourceId],
   );
   const primary = versions.find((row) => row.is_primary === 1) ?? versions[0];
-  const providerKey = providerKeyOf(primary?.metadata ?? null) ?? LOCAL_IMPORT_PROVIDER;
   const declared = versions.find((row) => row.version_kind === 'pdf');
+  const providerKey = providerKeyOf(declared?.metadata ?? null) ?? providerKeyOf(primary?.metadata ?? null) ?? LOCAL_IMPORT_PROVIDER;
   const versionId = declared?.id ?? generateId('sver');
   await invoke('import_pdf_document', { versionId, providerKey, path: pdfPath, manifestPath: null });
   if (!declared) {
     try {
       await execute(
-        'INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, is_primary) VALUES ($1, $2, $3, $4, $5, $6, 0)',
-        [versionId, sourceId, 'document', 'pdf', `${IMPORT_SCHEME}${versionId}`, JSON.stringify({ providerKey })],
+        'INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, is_primary) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [versionId, sourceId, 'document', 'pdf', `${IMPORT_SCHEME}${versionId}`, JSON.stringify({ providerKey }), versions.length === 0 ? 1 : 0],
       );
     } catch (error) {
       await discardUnregisteredCopy(providerKey, versionId);

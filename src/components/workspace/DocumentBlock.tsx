@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
-import { Download, Eraser, ExternalLink, Eye, FileUp, Images, Loader2, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { Download, Eraser, ExternalLink, FileUp, HardDrive, Images, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { IconButton, StatRow } from '../ui';
+import { InspectorSection } from './InspectorSection';
+import { CompletionBar, IconButton, StatBlock, StatRow } from '../ui';
 import { useJobsStore } from '../../stores/jobsStore';
 import { enqueuePdfDownload, isTerminal, parseJobDetail } from '../../services/jobsService';
 import { registerDeclaredDocument } from '../../services/libraryService';
 import { openDocumentExternally } from '../../services/documentService';
 import { freeVersionDocument } from '../../services/vaultService';
 import { versionInventory, type DocumentCopy } from '../../services/inventoryService';
+import { excludedPages } from '../../services/excludedPagesService';
 import { readManifestFacts } from '../../hooks/useManifestFacts';
 import { enqueuePdfExtraction, importPdfIntoWork, isImportUrl, pickPdfFile } from '../../services/pdfImportService';
 import { errorMessage, logger } from '../../utils/logger';
@@ -19,36 +21,18 @@ import type { LibrarySourceVersion } from '../../types';
 /** Esito della verifica presso la biblioteca. */
 type Availability = 'unverified' | 'checking' | 'available' | 'unavailable';
 
-/** A che punto è l'estrazione delle pagine del PDF. */
-type Extraction = 'todo' | 'running' | 'done' | 'incomplete';
-
-/** Le pagine non estratte, dall'errore del lavoro (`extraction_incomplete:3,7`). */
-function failedPages(error: string | null | undefined): string | null {
-  const match = /extraction_incomplete:([\d,]+)/.exec(error ?? '');
-  return match ? match[1].split(',').join(', ') : null;
-}
-
-/**
- * Il PDF dell'opera: disponibilità, scaricamento, stato locale, comandi.
- *
- * Sta **dentro la sezione del libro**, sotto le copie a immagini, perché è la
- * stessa opera in un'altra forma: è lì che si sceglie se visualizzare le
- * immagini o il PDF, e tenerlo in un blocco separato lo rendeva invisibile.
- *
- * Nei dati il PDF resta una copia distinta — le sue pagine non corrispondono a
- * quelle della sequenza di immagini — ma per chi guarda è una riga di questa
- * sezione, non un'altra scheda.
- */
+/** Disponibilità del documento unico e operazioni sul file PDF. */
 export function DocumentBlock({
+  children,
   sourceId,
   imagesVersion,
   documentVersion,
   extractedVersionId = null,
-  shownVersionId,
-  onShowVersion,
+  otherImages,
   onChanged,
   reloadToken = 0,
 }: {
+  children?: ReactNode;
   sourceId: string;
   /** La copia a immagini: da qui si legge il manifesto per la verifica. */
   imagesVersion: LibrarySourceVersion | null;
@@ -56,10 +40,7 @@ export function DocumentBlock({
   documentVersion: LibrarySourceVersion | null;
   /** La copia a immagini nata dall'estrazione delle pagine del PDF, se c'è. */
   extractedVersionId?: string | null;
-  /** La copia che il visore sta mostrando. */
-  shownVersionId?: string | null;
-  /** Cambia la copia mostrata dal visore: immagini o PDF. */
-  onShowVersion?: (versionId: string) => void;
+  otherImages?: LibrarySourceVersion[];
   onChanged: () => void;
   reloadToken?: number;
 }) {
@@ -68,7 +49,9 @@ export function DocumentBlock({
   const applyChange = useJobsStore((state) => state.applyChange);
   const [busy, setBusy] = useState(false);
   const [availability, setAvailability] = useState<Availability>('unverified');
+  const [readFailed, setReadFailed] = useState(false);
   const [local, setLocal] = useState<DocumentCopy | null>(null);
+  const [inspected, setInspected] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
 
   const providerKey = documentVersion?.providerKey ?? imagesVersion?.providerKey ?? 'generic';
@@ -78,15 +61,20 @@ export function DocumentBlock({
   useEffect(() => {
     if (!documentVersionId) {
       setLocal(null);
+      setReadFailed(false);
       return;
     }
     let cancelled = false;
     void versionInventory(documentVersionId)
       .then((inventory) => {
-        if (!cancelled) setLocal(inventory?.document ?? null);
+        if (!cancelled) {
+          setLocal(inventory?.document ?? null);
+          setInspected(documentVersionId);
+          setReadFailed(false);
+        }
       })
       .catch(() => {
-        if (!cancelled) setLocal(null);
+        if (!cancelled) setReadFailed(true);
       });
     return () => {
       cancelled = true;
@@ -98,78 +86,71 @@ export function DocumentBlock({
       if (!imagesVersion?.sourceUrl) return;
       setAvailability('checking');
       try {
-        const facts = await readManifestFacts(
-          imagesVersion.providerKey ?? 'generic',
-          imagesVersion.sourceUrl,
-          { fresh },
-        );
-        if (!facts.document) {
-          // Manifesto letto e nessun PDF dichiarato è una risposta; manifesto
-          // non letto non lo è, e le due non vanno confuse.
-          setAvailability(facts.openable === null ? 'unverified' : 'unavailable');
+        let allRead = true;
+        for (const version of [imagesVersion, ...(otherImages ?? [])]) {
+          if (!version.sourceUrl) continue;
+          const facts = await readManifestFacts(version.providerKey ?? 'generic', version.sourceUrl, { fresh });
+          if (!facts.document) {
+            if (facts.openable === null) allRead = false;
+            continue;
+          }
+          setAvailability('available');
+          const added = await registerDeclaredDocument(sourceId, {
+            url: facts.document.url, label: facts.document.label, providerKey: version.providerKey ?? null,
+          });
+          if (added) onChanged();
           return;
         }
-        setAvailability('available');
-        const added = await registerDeclaredDocument(sourceId, {
-          url: facts.document.url,
-          label: facts.document.label,
-          providerKey: imagesVersion.providerKey ?? null,
-        });
-        if (added) onChanged();
+        setAvailability(allRead ? 'unavailable' : 'unverified');
       } catch (error: unknown) {
         logger.debug('library.document.checkFailed', { reason: errorMessage(error) });
         setAvailability('unverified');
       }
     },
-    [imagesVersion?.providerKey, imagesVersion?.sourceUrl, sourceId, onChanged],
+    [imagesVersion, otherImages, sourceId, onChanged],
   );
 
   // All'apertura vale quello che si sa già: se la verifica è stata fatta in
   // questa sessione non si richiede niente alla biblioteca.
+  const verifyOnOpen = useEffectEvent(() => { void verify(false); });
+  const manifestAddresses = [imagesVersion, ...(otherImages ?? [])].map((v) => v?.sourceUrl).join(' ');
   useEffect(() => {
-    if (documentVersionId) return;
-    void verify(false);
-  }, [documentVersionId, verify]);
+    if (!documentVersionId) verifyOnOpen();
+  }, [sourceId, documentVersionId, manifestAddresses]);
 
-  // Quante pagine estratte ci sono sul computer: con tutte le pagine del PDF
-  // l'estrazione è fatta, anche senza il lavoro in elenco.
-  const [extractedPages, setExtractedPages] = useState(0);
+  const extractJob = jobs.find((entry) => entry.id === `extract:${documentVersionId}`);
+  const extracting = Boolean(extractJob && !isTerminal(extractJob));
+  const [imageCounts, setImageCounts] = useState<{ pages: number; excluded: number; hasManifest: boolean } | null>(null);
+  const [countsFailed, setCountsFailed] = useState(false);
   useEffect(() => {
-    if (!extractedVersionId) {
-      setExtractedPages(0);
-      return;
+    if (!extractedVersionId) { setImageCounts(null); setCountsFailed(false); return; }
+    let current = true;
+    void Promise.all([versionInventory(extractedVersionId), excludedPages(extractedVersionId)])
+      .then(([inventory, excluded]) => {
+        if (!current) return;
+        const pages = Math.max(0, ...(inventory?.sizes.map((size) => size.pages) ?? []));
+        setImageCounts({ pages, excluded: excluded.size, hasManifest: Boolean(inventory?.hasManifest) });
+        setCountsFailed(false);
+      }).catch(() => { if (current) setCountsFailed(true); });
+    return () => { current = false; };
+  }, [extractedVersionId, documentVersion, extractJob?.status, reloadTick, reloadToken]);
+
+  const units = parseJobDetail(extractJob?.detail ?? null).units;
+  const total = local?.pages ?? units?.total;
+  const complete = Boolean(imageCounts?.hasManifest && total && imageCounts.pages + imageCounts.excluded >= total);
+  const extractionStatus = () => {
+    if (extracting && extractJob) {
+      const state = t(`jobs.status.${extractJob.status}`);
+      if (units) return `${state} · ${units.done}/${units.total}`;
+      return state;
     }
-    let cancelled = false;
-    void versionInventory(extractedVersionId)
-      .then((inventory) => {
-        const pages = inventory?.sizes.reduce((most, size) => Math.max(most, size.pages), 0) ?? 0;
-        if (!cancelled) setExtractedPages(pages);
-      })
-      .catch(() => {
-        if (!cancelled) setExtractedPages(0);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [extractedVersionId, reloadTick, reloadToken]);
-
-  const extractJob = documentVersionId ? jobs.find((entry) => entry.id === `extract:${documentVersionId}`) : null;
-  const extraction: Extraction = extractJob && !isTerminal(extractJob)
-    ? 'running'
-    : local?.pages && extractedPages >= local.pages
-      ? 'done'
-      : extractJob?.status === 'error' || extractedPages > 0
-        ? 'incomplete'
-        : 'todo';
-  const extractionFinished = extractJob && isTerminal(extractJob) ? extractJob.id + extractJob.status : null;
-  const refreshAfterExtraction = useEffectEvent(onChanged);
-  useEffect(() => {
-    if (!extractionFinished) return;
-    setReloadTick((tick) => tick + 1);
-    refreshAfterExtraction();
-  }, [extractionFinished]);
-  const missingPages = failedPages(extractJob?.error);
-
+    if (countsFailed) return t('areas.library.inventoryFailed');
+    if (complete && imageCounts) return `${t('areas.library.extractDone')} · ${imageCounts.pages}/${total}`;
+    if (extractJob?.status === 'error' || extractJob?.status === 'cancelled') return t(`jobs.status.${extractJob.status}`);
+    if (extractedVersionId && !imageCounts) return t('areas.library.inventoryLoading');
+    if (imageCounts) return t('areas.library.extractPartialCount', { count: imageCounts.pages, total: total ?? '—' });
+    return t(local ? 'areas.library.extractNotStarted' : 'areas.library.recoverNeedsPdf');
+  };
   const extract = async () => {
     if (!documentVersion) return;
     setBusy(true);
@@ -240,7 +221,7 @@ export function DocumentBlock({
     if (!documentVersion) return;
     const confirmed = await confirm({
       title: t('areas.library.documentFreeTitle', { size: humanSize(local?.bytes ?? 0) }),
-      message: t('areas.library.documentFreeMessage'),
+      message: t(isImportUrl(documentVersion.sourceUrl) ? 'areas.library.removeImportedPdf' : 'areas.library.documentFreeMessage'),
       confirmLabel: t('areas.library.freeSpaceConfirm'),
       danger: true,
     });
@@ -277,15 +258,10 @@ export function DocumentBlock({
   // Uno stato solo, con le parole che descrivono la situazione vera.
   const status = documentVersion
     ? local
-      ? extraction === 'running'
-        ? t('areas.library.extractProgress', {
-          done: parseJobDetail(extractJob?.detail ?? null).units?.done ?? 0,
-          total: local.pages ?? 0,
-        })
-        : t(local.importedFrom === 'local_file' || isImportUrl(documentVersion.sourceUrl) ? 'areas.library.documentImported' : 'areas.library.documentDownloaded')
+      ? t(local.importedFrom === 'local_file' || isImportUrl(documentVersion.sourceUrl) ? 'areas.library.documentImported' : 'areas.library.documentDownloaded')
       : downloading
         ? t('areas.library.documentDownloading')
-        : t('areas.library.documentNotDownloaded')
+        : t(isImportUrl(documentVersion.sourceUrl) ? 'areas.library.pdfNotOnComputer' : 'areas.library.documentNotDownloaded')
     : availability === 'checking'
       ? t('areas.library.documentChecking')
       : availability === 'unavailable'
@@ -294,132 +270,61 @@ export function DocumentBlock({
           ? t('areas.library.documentUnverified')
           : t('areas.library.documentNoManifest');
 
-  const showing = Boolean(documentVersionId && shownVersionId === documentVersionId);
-
+  const checkingDisk = Boolean(documentVersionId && inspected !== documentVersionId && !readFailed);
+  const blocked = busy || downloading || readFailed || checkingDisk;
+  const remotePdf = Boolean(documentVersion?.sourceUrl && !isImportUrl(documentVersion.sourceUrl));
+  const progress = extractionStatus();
+  const fraction = extracting && extractJob
+    ? units?.total ? units.done / units.total : extractJob.progress
+    : complete ? 1 : imageCounts && total ? imageCounts.pages / total : 0;
+  const percent = Math.round(Math.min(1, Math.max(0, fraction || 0)) * 100);
+  const canExtract = Boolean(local && !blocked && !extracting && !complete && !countsFailed
+    && (!extractedVersionId || imageCounts));
+  const reason = (action: string, unavailable: string) => [t(action), unavailable].filter(Boolean).join(' · ');
+  const diskStatus = readFailed ? t('areas.library.inventoryFailed') : checkingDisk ? t('areas.library.inventoryLoading') : status;
+  const needsPdf = local ? '' : t('areas.library.pdfNotOnComputer');
+  const alreadyLocal = local ? t('areas.library.alreadyLocal') : '';
   return (
-    <div className="space-y-2 pt-1">
-      <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 flex-1 truncate text-xs text-editorial-muted">
-          {t('areas.library.documentField')} · {status}
-        </span>
-        <span className="flex shrink-0 items-center gap-1">
-          {documentVersion ? (
-            <>
-              {local && onShowVersion && (
-                <IconButton
-                  size="sm"
-                  tone={showing ? 'accent' : 'default'}
-                  ariaPressed={showing}
-                  disabled={showing}
-                  onClick={() => onShowVersion(documentVersion.id)}
-                  title={t(showing ? 'areas.library.documentShown' : 'areas.library.documentShow')}
-                >
-                  <Eye size={13} />
-                </IconButton>
-              )}
-              {local && (
-                <IconButton
-                  size="sm"
-                  onClick={() => void openOutside()}
-                  title={t('areas.library.documentOpenOutside')}
-                >
-                  <ExternalLink size={13} />
-                </IconButton>
-              )}
-              {local && (
-                <IconButton
-                  size="sm"
-                  tone={extraction === 'running' ? 'running' : extraction === 'done' ? 'success' : extraction === 'incomplete' ? 'warning' : 'default'}
-                  disabled={busy || extraction === 'running'}
-                  onClick={() => void extract()}
-                  title={extraction === 'running'
-                    ? t('areas.library.extractRunning')
-                    : extraction === 'done'
-                      ? t('areas.library.extractDone')
-                      : missingPages
-                        ? t('areas.library.extractIncomplete', { pages: missingPages })
-                        : t('areas.library.extractAction')}
-                >
-                  {extraction === 'running' ? <Loader2 size={13} className="animate-spin" /> : <Images size={13} />}
-                </IconButton>
-              )}
-              {local ? (
-                <IconButton
-                  size="sm"
-                  tone="danger"
-                  disabled={busy}
-                  onClick={() => void remove()}
-                  title={t('areas.library.documentFreeAction')}
-                >
-                  <Eraser size={13} />
-                </IconButton>
-              ) : (
-                <>
-                <IconButton
-                  size="sm"
-                  disabled={busy || downloading}
-                  onClick={() => void importLocal()}
-                  title={t('areas.library.importPdfAction')}
-                >
-                  <FileUp size={13} />
-                </IconButton>
-                {!isImportUrl(documentVersion.sourceUrl) && (
-                <IconButton
-                  size="sm"
-                  disabled={busy || downloading || !documentVersion.sourceUrl}
-                  onClick={() => void download()}
-                  title={t('areas.library.documentDownload')}
-                >
-                  {busy || downloading ? (
-                    <Loader2 size={13} className="animate-spin" />
-                  ) : (
-                    <Download size={13} />
-                  )}
-                </IconButton>
-                )}
-                </>
-              )}
-            </>
-          ) : (
-            <>
-            <IconButton
-              size="sm"
-              disabled={busy}
-              onClick={() => void importLocal()}
-              title={t('areas.library.importPdfAction')}
-            >
-              <FileUp size={13} />
-            </IconButton>
-            <IconButton
-              size="sm"
-              disabled={availability === 'checking' || !imagesVersion?.sourceUrl}
-              onClick={() => void verify(true)}
-              title={t('areas.library.documentVerify')}
-            >
-              {availability === 'checking' ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <RefreshCw size={13} />
-              )}
-            </IconButton>
-            </>
-          )}
-        </span>
-      </div>
-
-      {local && (
-        <dl className="space-y-1 pl-0.5">
-          <StatRow
-            label={t('areas.library.pagesField')}
-            value={
-              local.pages === null
-                ? t('areas.library.documentPagesUnknown')
-                : t('areas.library.pageCount', { count: local.pages })
-            }
-          />
-          <StatRow label={t('areas.library.localVersionSpace')} value={humanSize(local.bytes)} />
-        </dl>
-      )}
-    </div>
+    <>
+      <InspectorSection label="PDF" icon={HardDrive}>
+        <div className="flex flex-wrap items-center gap-1">
+          <IconButton size="sm" disabled={!readFailed && !countsFailed && (Boolean(documentVersion) || !imagesVersion?.sourceUrl || availability === 'checking')}
+            ariaLabel={t(readFailed || countsFailed ? 'common.retry' : 'areas.library.documentVerify')}
+            title={readFailed || countsFailed ? t('common.retry') : reason('areas.library.documentVerify', documentVersion || !imagesVersion?.sourceUrl ? diskStatus : '')}
+            onClick={() => {
+              if (readFailed || countsFailed) { setReloadTick((tick) => tick + 1); onChanged(); }
+              else void verify(true);
+            }}><RefreshCw size={13} /></IconButton>
+          <IconButton size="sm" disabled={blocked || Boolean(local)} ariaLabel={t('areas.library.importPdfAction')}
+            title={reason('areas.library.importPdfAction', alreadyLocal)} onClick={() => void importLocal()}><FileUp size={13} /></IconButton>
+          <IconButton size="sm" disabled={blocked || Boolean(local) || !remotePdf} ariaLabel={t('areas.library.documentDownload')}
+            title={reason('areas.library.documentDownload', alreadyLocal || (!remotePdf ? diskStatus : ''))} onClick={() => void download()}>
+            {downloading ? <Loader2 className="animate-spin" size={13} /> : <Download size={13} />}
+          </IconButton>
+          <IconButton size="sm" disabled={!local || readFailed} ariaLabel={t('areas.library.documentOpenOutside')}
+            title={reason('areas.library.documentOpenOutside', needsPdf)} onClick={() => void openOutside()}><ExternalLink size={13} /></IconButton>
+          <IconButton size="sm" disabled={!local || blocked || extracting} tone="danger" ariaLabel={t('areas.library.documentFreeAction')}
+            title={reason('areas.library.documentFreeAction', extracting ? progress : needsPdf)} onClick={() => void remove()}><Eraser size={13} /></IconButton>
+        </div>
+        <div className="space-y-1">
+          <StatBlock label={t('areas.library.statusField')} value={diskStatus} />
+          <StatRow label={t('areas.library.pagesField')} value={local?.pages != null ? t('areas.library.pageCount', { count: local.pages }) : '—'} />
+          <StatRow label={t('areas.library.localVersionSpace')} value={local ? humanSize(local.bytes) : '—'} />
+        </div>
+      </InspectorSection>
+      <InspectorSection label={t('areas.library.extractedImages')} icon={Images} collapsedStatus={extracting ? progress : undefined}>
+        <IconButton size="sm" disabled={!canExtract} tone={extracting ? 'running' : complete ? 'success' : 'default'}
+          ariaLabel={t('areas.library.extractAction')} title={reason(extractedVersionId && canExtract ? 'areas.library.recoverImages' : 'areas.library.extractAction', progress)}
+          onClick={() => void extract()}>
+          {extractJob?.status === 'running' ? <Loader2 className="animate-spin" size={13} /> : <Images size={13} />}
+        </IconButton>
+        <StatBlock label={t('areas.library.extractionLabel')} value={progress} />
+        <div className="flex items-center gap-2 text-xs text-editorial-muted">
+          <CompletionBar ratio={percent / 100} complete={complete && !extracting} label={local || extracting ? `${percent}%` : '—'}
+            ariaLabel={t('areas.library.extractionLabel')} />
+        </div>
+        {children}
+      </InspectorSection>
+    </>
   );
 }
