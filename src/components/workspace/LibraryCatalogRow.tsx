@@ -1,10 +1,11 @@
 import type { DragEvent, MouseEvent } from 'react';
-import { BookOpenText, Check, FilePen, Link2, Tags } from 'lucide-react';
+import { BookOpenText, Check, FilePen, Files, Link2, Tags } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CompletionBar, IconButton, LinkChip, Tooltip } from '../ui';
 import { ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
 import { CachedThumbnail } from '../common/CachedThumbnail';
-import { WorkIdentity } from '../common/WorkIdentity';
+import { imprint } from '../common/WorkIdentity';
+import { InspectorSection } from './InspectorSection';
 import { SourceActionBar } from './SourceActionBar';
 import { useSourceActions } from './useSourceActions';
 import { ListPicker } from './ListPicker';
@@ -79,16 +80,6 @@ export function LibraryCatalogRow({
    * La riga piccola sotto il titolo: biblioteca, pagine, misure presenti,
    * spazio, e a che punto è il lavoro. Numeri e unità, niente frasi.
    */
-  const facts = [
-    providerLabel,
-    entry.expectedPages ? t('areas.library.pageCountShort', { count: entry.expectedPages }) : null,
-    entry.localPages > 0 && entry.sizes.some((size) => size.pages > 0)
-      ? t('areas.library.sizesShort', { sizes: entry.sizes.filter((size) => size.pages > 0).map((size) => size.sizeTag).join('+') })
-      : null,
-    entry.localBytes > 0 ? humanSize(entry.localBytes) : null,
-    entry.localPages === 0 ? t('areas.library.availabilityRemoteShort') : null,
-    entry.stage !== 'none' ? t(`areas.library.stage.${entry.stage}`) : null,
-  ].filter(Boolean).join(' · ');
   // La barra c'è solo quando qualcosa è sul computer: su un libro tutto online
   // sarebbe una barra vuota su ogni riga, cioè rumore.
   const total = summary.expectedPages > 0 ? summary.expectedPages : entry.expectedPages ?? 0;
@@ -137,8 +128,8 @@ export function LibraryCatalogRow({
       onDragStart={onDragStart}
       className={`group/row ${
         view === 'grid'
-          ? 'flex h-full flex-col justify-between gap-2 rounded-2xl border bg-surface-elevated p-3'
-          : 'flex items-start gap-3 rounded px-1 py-2.5'
+          ? 'relative flex w-full max-w-[21rem] flex-col gap-3 rounded-lg border p-3'
+          : 'grid grid-cols-1 items-start gap-3 rounded-md border px-3 py-4 @2xl:grid-cols-[minmax(0,1fr)_auto]'
       } ${selected ? 'border-editorial-accent bg-editorial-accent/5' : 'border-editorial-border'}${actions.archived ? ' opacity-60' : ''}`}
     >
       <div className={isGrid ? 'flex min-w-0 flex-col gap-2' : 'flex min-w-0 flex-1 items-start gap-2'}>
@@ -148,7 +139,7 @@ export function LibraryCatalogRow({
           ariaPressed={selected}
           title={selected ? t('areas.library.selection.deselect') : t('areas.library.selection.select')}
           onClick={() => onPick('toggle')}
-          className={`mt-5 ${selected || selecting ? '' : revealed}`}
+          className={`${isGrid ? 'absolute left-4 top-4 z-[1] bg-surface-panel' : 'mt-4'} ${selected || selecting ? '' : revealed}`}
         >
           <Check size={12} />
         </IconButton>
@@ -156,37 +147,26 @@ export function LibraryCatalogRow({
           <button
             type="button"
             onClick={open}
-            className="flex w-full min-w-0 items-center gap-3 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent"
+            className={`flex w-full min-w-0 gap-3 rounded text-left focus-visible:ring-2 focus-visible:ring-editorial-accent ${isGrid ? 'flex-col' : 'items-start'}`}
           >
-            <span className="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-editorial-border bg-editorial-textbox">
+            <span className={`flex shrink-0 items-center justify-center rounded bg-editorial-textbox ${isGrid ? 'h-40 w-full p-3' : 'h-20 w-16'}`}>
               <CachedThumbnail
                 url={entry.thumbnailUrl}
                 versionId={entry.versionId}
                 providerKey={entry.providerKey}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
                 fallback={<BookOpenText size={16} className="text-editorial-muted" aria-hidden="true" />}
               />
             </span>
             <span className="min-w-0 flex-1">
-              <WorkIdentity
-                work={{
-                  title: entry.source.title,
-                  creator: entry.fields.creator,
-                  date: entry.fields.date,
-                  place: entry.fields.origin_place,
-                  publisher: entry.fields.publisher,
-                }}
-                details={
-                  <>
-                    <span className="min-w-0 truncate">{facts}</span>
-                    {entry.localPages > 0 && (
-                      <CompletionBar ratio={progress ?? 1} label={progressLabel}
-                        ariaLabel={t('areas.library.filters.facet.availability')}
-                        complete={summary.availability === 'complete'} />
-                    )}
-                  </>
-                }
-              />
+              <span className="flex items-baseline gap-2 text-base text-editorial-ink">
+                <strong className="min-w-0 truncate" title={entry.fields.creator ?? undefined}>{entry.fields.creator}</strong>
+                <span className="shrink-0 tabular-nums">{entry.fields.date}</span>
+              </span>
+              <Tooltip label={entry.source.title} variant="panel">
+                <span className="line-clamp-2 font-display text-lg italic leading-snug text-editorial-ink">{entry.source.title}</span>
+              </Tooltip>
+              <span className="block text-sm text-editorial-muted">{[imprint(entry.fields.origin_place, entry.fields.publisher), providerLabel].filter(Boolean).join(' · ')}</span>
             </span>
           </button>
 
@@ -216,11 +196,60 @@ export function LibraryCatalogRow({
         </div>
       </div>
 
-      <div className={actions.runningJob ? '' : revealed}>
+      <div className={isGrid
+        ? 'absolute right-4 top-4 z-[1] rounded bg-surface-panel'
+        : `min-w-0 @2xl:col-start-2 @2xl:row-start-1 ${actions.activityJob ? '' : revealed}`}>
         {isGrid
           ? <SourceActionBar entry={entry} actions={actions} />
           : <SourceActionBar entry={entry} actions={actions} variant="inline" leading={transcriptionButton} />}
       </div>
+      {(Boolean(entry.copies?.length || entry.sizes.length || entry.localPages) ||
+        entry.expectedPages != null || entry.stage !== 'none') && (
+        <div className={isGrid ? 'min-w-0' : 'col-span-full min-w-0'}>
+          <InspectorSection label={t('areas.library.catalogDetails')} icon={Files} initiallyOpen={false}>
+            {entry.stage !== 'none' && <p className="text-sm">{t(`areas.library.stage.${entry.stage}`)}</p>}
+            {entry.localPages > 0 && (
+              <div className="flex items-center gap-2 text-sm text-editorial-muted">
+                <span>{t('areas.library.filters.facet.availability')}</span>
+                <CompletionBar ratio={progress ?? 1} label={progressLabel}
+                  ariaLabel={t('areas.library.filters.facet.availability')} complete={summary.availability === 'complete'} />
+              </div>
+            )}
+            {entry.copies?.length ? (
+              <ul className={isGrid ? 'space-y-2' : 'grid gap-3 @2xl:grid-cols-2 @4xl:grid-cols-3'}>
+                {entry.copies.map((copy) => {
+                  const type = copy.versionKind === 'pdf' ? 'PDF' : t(copy.sourceUrl?.startsWith('glossa-import:')
+                    ? 'areas.library.extractedImages' : 'areas.library.libraryImages');
+                  return (
+                    <li key={copy.id} className="min-w-0 border-l border-rule pl-3 text-sm">
+                      <p className="font-medium text-editorial-ink [overflow-wrap:anywhere]">{type}</p>
+                      <p className="flex flex-wrap gap-x-3 text-editorial-muted">
+                        {copy.pages !== null && <span>{t('areas.library.pageCountShort', { count: copy.pages })}</span>}
+                        <span>{copy.bytes ? humanSize(copy.bytes) : t('areas.library.availabilityRemoteShort')}</span>
+                      </p>
+                      {copy.sizes.length > 0 && (
+                        <dl className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-editorial-muted">
+                          {copy.sizes.map((size) => (
+                            <div key={size.sizeTag + size.derived} className="contents">
+                              <dt className="break-words">{size.sizeTag}</dt>
+                              <dd>{t('areas.library.pageCountShort', { count: size.pages })}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="flex flex-wrap gap-x-4 text-sm text-editorial-muted">
+                {entry.expectedPages != null && <span>{t('areas.library.pageCountShort', { count: entry.expectedPages })}</span>}
+                {entry.sizes.length > 0 && <span>{t('areas.library.sizesShort', { sizes: entry.sizes.map(s => s.sizeTag).join('+') })}</span>}
+              </div>
+            )}
+          </InspectorSection>
+        </div>
+      )}
     </article>
   );
 }

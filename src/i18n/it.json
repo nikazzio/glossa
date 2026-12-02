@@ -1192,8 +1192,8 @@
     "removeDocument": "Rimuovi trascrizione",
     "sourceImages": "Immagini",
     "sourcePdf": "PDF",
-    "sourceImagesUnaligned": "Immagini (numerazione diversa dal PDF)",
-    "sourcePdfUnaligned": "PDF (numerazione diversa dalle immagini)",
+    "sourceImagesUnaligned": "Immagini · numerazione indipendente",
+    "sourcePdfUnaligned": "PDF · numerazione indipendente",
     "unlink": "Stacca testo e visore",
     "relink": "Riaggancia testo e visore",
     "textPrevPage": "Pagina precedente del testo",
@@ -1600,7 +1600,12 @@
           "creator": "Per autore",
           "year": "Per anno",
           "added": "Aggiunte di recente",
-          "opened": "Aperte di recente"
+          "opened": "Aperte di recente",
+          "imprint": "Luogo e tipografo",
+          "provider": "Biblioteca",
+          "pages": "Pagine",
+          "availability": "Disponibilità",
+          "stage": "Fase"
         },
         "centuryValue": "{{century}} sec.",
         "all": {
@@ -1723,6 +1728,7 @@
       "sourceHoldingField": "Fondo e segnatura",
       "sourcePageUrlField": "Pagina web",
       "sourceCatalogUrlField": "Scheda del catalogo",
+      "catalogDetails": "Dettagli",
       "moreActions": "Altri comandi",
       "inspectorLabel": "Informazioni sull'opera",
       "inspectorPanelTitle": "Scheda dell'opera",
@@ -1904,7 +1910,9 @@
         "imprint": "Luogo e tipografo",
         "provider": "Biblioteca",
         "pages": "Pagine",
-        "state": "Stato"
+        "state": "Stato",
+        "availability": "Disponibilità",
+        "stage": "Fase"
       },
       "viewTable": "Tabella",
       "importPdfAction": "Importa un PDF dal computer",
@@ -1985,7 +1993,9 @@
       "extractFailed": "Estrazione non avviata",
       "extractProgress": "estrazione {{done}} di {{total}}",
       "documentImported": "importato dal computer",
-      "extractedPagesCopy": "Pagine estratte dal PDF importato: stanno solo sul computer."
+      "extractedPagesCopy": "Pagine estratte dal PDF importato: stanno solo sul computer.",
+      "primaryCopy": "Copia principale",
+      "reverseOrder": "Inverti ordinamento"
     },
     "transcriptions": {
       "title": "Trascrizioni",
@@ -2645,7 +2655,7 @@
           {
             "title": "Cambiare fonte, immagini o PDF",
             "paragraphs": [
-              "Se l'opera ha entrambe le copie, nella barra del visore compaiono due comandi per passare dall'una all'altra. Se dichiarano lo stesso numero di pagine il cambio è fluido, stessa numerazione. Se il numero non combacia, sulla copia secondaria il visore si stacca dal testo: si sfoglia liberamente, mentre il testo si sfoglia con le proprie frecce, che compaiono accanto al titolo della pagina solo quando testo e visore sono sganciati. Tornando sulla copia principale l'aggancio si ripristina da solo. Con la finestra stretta i comandi secondari del visore (cambio di copia, sgancio, solo file locali, apertura della pagina nel sito) passano nel menu con i tre puntini.",
+              "Quando consulti il PDF o le immagini estratte da quel PDF, il testo segue la pagina se i conteggi concordano. Su una sequenza indipendente sfogli il visore e il testo separatamente. Tornando alla copia originaria riprendi la pagina della trascrizione.",
               "Un terzo comando stacca il collegamento a prescindere dal numero di pagine, anche restando sulla copia principale: comodo per guardare una pagina diversa senza spostare il punto in cui si sta scrivendo."
             ]
           },
@@ -3274,6 +3284,13 @@
               "Archivia nasconde l’opera dall’elenco attivo e conserva i file. La successiva proposta di liberare spazio è facoltativa.",
               "Libera spazio elimina le pagine scaricate e conserva la scheda. Eliminare una versione locale rimuove solo quella versione. Eliminare l’opera rimuove invece scheda, collegamenti e file, senza cestino.",
               "Prima di eliminare file, completa o annulla i lavori che li stanno usando. Metterli in pausa non basta."
+            ]
+          },
+          {
+            "title": "Confronta e unisci",
+            "paragraphs": [
+              "Seleziona due opere e apri Confronta e unisci. Confronta le fonti e scegli i valori da mostrare. Tieni entrambe chiude senza scrivere. Conferma unione conserva le copie, i PDF, le estrazioni e le trascrizioni. Uno stesso manifesto indica una provenienza dichiarata. Le pagine restano legate alla sequenza originaria.",
+              "Clicca una colonna per ordinare, poi cliccala ancora per invertire la freccia. I valori mancanti restano in fondo. Nelle tre viste la selezione resta disponibile."
             ]
           }
         ]
@@ -4290,5 +4307,65 @@
     "resetDraft": "Riporta il testo a quello di partenza",
     "save": "Salva il prompt (Ctrl+Invio): non crea un template",
     "discard": "Scarta le modifiche (Esc)"
+  },
+  "merge": {
+    "title": "Confronta e unisci",
+    "keep": "Tieni entrambe",
+    "confirm": "Conferma unione",
+    "pair": "Hai selezionato {{count}} opere. Selezionane esattamente due per confrontarle.",
+    "loading": "Lettura delle schede e del deposito…",
+    "failed": "Conferma interrotta. Riprova per recuperare il risultato.",
+    "readFailed": "Non è stato possibile leggere i dati collegati.",
+    "changed": "I dati sono cambiati. Controlla la nuova anteprima e conferma le scelte.",
+    "job": "Il lavoro {{job}} usa una delle copie. In Lavori puoi attenderne la fine o annullarlo, poi riprovare.",
+    "evidence": "Fonti del giudizio",
+    "fields": "Dati a confronto",
+    "original": "Originale della biblioteca",
+    "copies": "Copie e lavori",
+    "pages": "Pagine · {{pages}}",
+    "preview": "Scheda risultante",
+    "base": "Scheda di base",
+    "baseReason": "È proposta la scheda con sequenza online, poi quella con più collegamenti. A parità vale la prima del confronto.",
+    "summary": "{{copies}} copie conservate · {{works}} trascrizioni",
+    "status": "Stato del risultato",
+    "active": "Attiva",
+    "archived": "Archiviata",
+    "missing": "Dato mancante",
+    "same": "Concorda",
+    "diff": "Differisce",
+    "history": "Schede prima dell’unione",
+    "transcriptions": "Trascrizioni collegate",
+    "chooseConflicts": "Scegli il valore da mostrare per ogni coppia di correzioni manuali diverse.",
+    "judgments": {
+      "scan": "Stessa digitalizzazione dichiarata",
+      "different": "Differenze rilevanti",
+      "probable": "Probabile stessa opera o edizione",
+      "insufficient": "Dati insufficienti"
+    },
+    "reasons": {
+      "scan": "Le fonti indicano lo stesso identificativo della scansione o lo stesso manifesto. L’ordine delle pagine resta quello di ciascuna copia.",
+      "different": "Le schede riportano anni o volumi differenti. Puoi comunque riunire le copie.",
+      "probable": "Coincidono la notizia di catalogo oppure titolo, autore e data. Le scansioni restano distinte.",
+      "insufficient": "Le fonti disponibili non permettono di identificare con certezza la scansione o l’edizione."
+    },
+    "origin": {
+      "manifest": "Manifesto conservato",
+      "metadata": "Metadati della copia",
+      "catalog": "Catalogo",
+      "sequence": "Indirizzo della sequenza"
+    },
+    "fact": {
+      "scan": "Scansione",
+      "edition": "Notizia di catalogo",
+      "shelf": "Segnatura",
+      "failed": "Verifica fallita"
+    },
+    "pick": {
+      "base": "Dalla scheda di base",
+      "corrected": "Correzione manuale",
+      "available": "Unico valore disponibile",
+      "chosen": "Scelta manuale"
+    },
+    "pagination": "Il manifesto descrive le viste della biblioteca. Il conteggio del PDF viene dal file. Anche con lo stesso manifesto, l’ordine delle pagine può differire."
   }
 }

@@ -134,6 +134,7 @@ describe('DocumentBlock', () => {
 
     await waitFor(() =>
       expect(registerDeclaredDocument).toHaveBeenCalledWith('s1', {
+        manifestVersionId: imagesVersion.id, manifestUrl: imagesVersion.sourceUrl,
         url: 'https://example.test/opera.pdf',
         label: 'PDF',
         providerKey: 'gallica',
@@ -259,7 +260,7 @@ describe('DocumentBlock', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'areas.library.importPdfAction' }));
 
-    await waitFor(() => expect(importPdfIntoWork).toHaveBeenCalledWith('s1', '/scaricati/opera.pdf'));
+    await waitFor(() => expect(importPdfIntoWork).toHaveBeenCalledWith('s1', '/scaricati/opera.pdf', 'v-pdf'));
     expect(onChanged).toHaveBeenCalled();
   });
 });

@@ -735,7 +735,7 @@ stessa numerazione di pagina, quindi il calcolo in
 `transcriptionSync.test.ts`) decide se restano agganciate:
 
 - sulla principale, sempre agganciate;
-- sulla secondaria, solo se dichiarano lo stesso numero di pagine — per le
+- sulla secondaria, solo per il PDF e la sequenza estratta da quel PDF se dichiarano lo stesso numero di pagine — per le
   immagini è `expectedPages` (già in `LibrarySourceVersion`, nessuna lettura
   in più), per il PDF è `versionInventory(...).document.pages`, il conteggio
   vero letto al momento dello scaricamento;
@@ -2415,3 +2415,9 @@ L’eccezione non deve estendersi a funzioni che aprano database ricevuti da ter
 verificare se ammettono `libsqlite3-sys` ≥ 0.39; allora aggiornare `sqlx`,
 `rusqlite` e il plugin insieme, togliere il `--ignore` dalla CI e rieseguire
 l’audit. Tutti gli altri controlli restano attivi.
+
+### Identità delle copie e unione di opere
+
+La lettura del confronto acquisisce nello stesso snapshot SQLite le due opere, le correzioni, le versioni, i documenti, le esclusioni e le appartenenze. Completa le prove con l’inventario e i manifesti presenti nel deposito. Le identità sono qualificate per biblioteca. L’ARK di Gallica si confronta anche quando è presente soltanto nel manifesto del PDF. Titolo, autore e anno concordanti o una notizia comune suggeriscono la stessa edizione. Date o volumi discordanti restano espliciti. Un identificativo della scansione concorde prevale nel giudizio di provenienza, mantenendo visibili le differenze bibliografiche. Negli altri casi Glossa indica dati insufficienti.
+
+La base proposta privilegia la sequenza online, poi le appartenenze già registrate. La transazione immediata ricontrolla i due snapshot e i lavori attivi. Il risultato mantiene gli identificativi delle versioni e delle pagine. Le correzioni del risultato si esprimono rispetto alla base scelta. Il registro conserva gli originali, le scelte, il rimando dall’opera ritirata e la chiave di idempotenza. Un nuovo tentativo dopo il commit ritrova il risultato. I percorsi del deposito restano ancorati a biblioteca e versione. Ogni PDF dichiarato è associato alla sequenza che lo dichiara e le estrazioni mantengono il proprio PDF. La navigazione sincronizzata in Studio richiede la copia originaria o la relazione PDF–estrazione con conteggi concordanti.

@@ -75,7 +75,8 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
           providerLabel: providers.find((provider) => provider.key === viewerRef.providerKey)?.label,
         });
 
-        const sibling = sourceDetail.versions.find(
+        const related = sourceDetail.versions.find((v) => v.id === viewerRef.versionId + '-img' || v.id + '-img' === viewerRef.versionId);
+        const sibling = related ?? sourceDetail.versions.find(
           (version) =>
             version.versionKind !== viewerRef.versionKind &&
             (version.versionKind === 'iiif_manifest' || version.versionKind === 'pdf') &&
@@ -89,6 +90,7 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
             logger.error('transcription.siblingVersion.loadFailed', { versionId: sibling.id, error });
             if (!cancelled) setSiblingVersion(null);
           });
+        if (!related) return;
         if (sibling.versionKind === 'iiif_manifest') {
           setSiblingPageCount(sibling.expectedPages);
         } else {

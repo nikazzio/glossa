@@ -316,7 +316,7 @@ export function ImportPdfDialog({
 
 /** «Carica il manifesto» per un'opera importata: riempie i dati della
  *  biblioteca, le correzioni a mano restano. */
-export function ImportManifestButton({ sourceId, onDone }: { sourceId: string; onDone: () => void }) {
+export function ImportManifestButton({ sourceId, targetId, onDone }: { sourceId: string; targetId?: string; onDone: () => void }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const load = async () => {
@@ -324,7 +324,7 @@ export function ImportManifestButton({ sourceId, onDone }: { sourceId: string; o
     if (!path) return;
     setBusy(true);
     try {
-      await importSourceManifest(sourceId, path);
+      await importSourceManifest(sourceId, path, targetId);
       toast.success(t('areas.library.importManifestDone'));
       onDone();
     } catch (error: unknown) {

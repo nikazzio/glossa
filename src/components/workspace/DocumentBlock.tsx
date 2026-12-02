@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from
 import { Download, Eraser, ExternalLink, FileUp, HardDrive, Images, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { ImportManifestButton } from './PdfImport';
 import { InspectorSection } from './InspectorSection';
 import { CompletionBar, IconButton, StatBlock, StatRow } from '../ui';
 import { useJobsStore } from '../../stores/jobsStore';
@@ -24,6 +25,7 @@ type Availability = 'unverified' | 'checking' | 'available' | 'unavailable';
 /** Disponibilità del documento unico e operazioni sul file PDF. */
 export function DocumentBlock({
   children,
+  name = 'PDF',
   sourceId,
   imagesVersion,
   documentVersion,
@@ -33,6 +35,7 @@ export function DocumentBlock({
   reloadToken = 0,
 }: {
   children?: ReactNode;
+  name?: string;
   sourceId: string;
   /** La copia a immagini: da qui si legge il manifesto per la verifica. */
   imagesVersion: LibrarySourceVersion | null;
@@ -96,7 +99,7 @@ export function DocumentBlock({
           }
           setAvailability('available');
           const added = await registerDeclaredDocument(sourceId, {
-            url: facts.document.url, label: facts.document.label, providerKey: version.providerKey ?? null,
+            manifestVersionId: version.id, manifestUrl: version.sourceUrl, url: facts.document.url, label: facts.document.label, providerKey: version.providerKey ?? null,
           });
           if (added) onChanged();
           return;
@@ -170,7 +173,7 @@ export function DocumentBlock({
     if (!path) return;
     setBusy(true);
     try {
-      await importPdfIntoWork(sourceId, path);
+      await importPdfIntoWork(sourceId, path, documentVersion?.id);
       toast.success(t('areas.library.importPdfDone'));
       setReloadTick((tick) => tick + 1);
       onChanged();
@@ -286,7 +289,7 @@ export function DocumentBlock({
   const alreadyLocal = local ? t('areas.library.alreadyLocal') : '';
   return (
     <>
-      <InspectorSection label="PDF" icon={HardDrive}>
+      <InspectorSection label={name} icon={HardDrive}>
         <div className="flex flex-wrap items-center gap-1">
           <IconButton size="sm" disabled={!readFailed && !countsFailed && (Boolean(documentVersion) || !imagesVersion?.sourceUrl || availability === 'checking')}
             ariaLabel={t(readFailed || countsFailed ? 'common.retry' : 'areas.library.documentVerify')}
@@ -295,6 +298,8 @@ export function DocumentBlock({
               if (readFailed || countsFailed) { setReloadTick((tick) => tick + 1); onChanged(); }
               else void verify(true);
             }}><RefreshCw size={13} /></IconButton>
+          {documentVersion?.providerKey === 'local_import' && isImportUrl(documentVersion.sourceUrl) &&
+            <ImportManifestButton sourceId={sourceId} targetId={documentVersion.id} onDone={onChanged}/>}
           <IconButton size="sm" disabled={blocked || Boolean(local)} ariaLabel={t('areas.library.importPdfAction')}
             title={reason('areas.library.importPdfAction', alreadyLocal)} onClick={() => void importLocal()}><FileUp size={13} /></IconButton>
           <IconButton size="sm" disabled={blocked || Boolean(local) || !remotePdf} ariaLabel={t('areas.library.documentDownload')}

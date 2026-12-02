@@ -1192,8 +1192,8 @@
     "removeDocument": "Remove transcription",
     "sourceImages": "Images",
     "sourcePdf": "PDF",
-    "sourceImagesUnaligned": "Images (page numbers differ from the PDF)",
-    "sourcePdfUnaligned": "PDF (page numbers differ from the images)",
+    "sourceImagesUnaligned": "Images · independent pagination",
+    "sourcePdfUnaligned": "PDF · independent pagination",
     "unlink": "Detach text from viewer",
     "relink": "Reattach text to viewer",
     "textPrevPage": "Previous text page",
@@ -1600,7 +1600,12 @@
           "creator": "By author",
           "year": "By year",
           "added": "Recently added",
-          "opened": "Recently opened"
+          "opened": "Recently opened",
+          "imprint": "Place and printer",
+          "provider": "Library",
+          "pages": "Pages",
+          "availability": "Availability",
+          "stage": "Stage"
         },
         "centuryValue": "{{century}} c.",
         "all": {
@@ -1723,6 +1728,7 @@
       "sourceHoldingField": "Holding institution",
       "sourcePageUrlField": "Web page",
       "sourceCatalogUrlField": "Catalog record",
+      "catalogDetails": "Details",
       "moreActions": "More actions",
       "inspectorLabel": "Work information",
       "inspectorPanelTitle": "Work details",
@@ -1904,7 +1910,9 @@
         "imprint": "Place and printer",
         "provider": "Library",
         "pages": "Pages",
-        "state": "State"
+        "state": "State",
+        "availability": "Availability",
+        "stage": "Stage"
       },
       "viewTable": "Table",
       "importPdfAction": "Import a PDF from the computer",
@@ -1985,7 +1993,9 @@
       "extractFailed": "Extraction not started",
       "extractProgress": "extracting {{done}} of {{total}}",
       "documentImported": "imported from the computer",
-      "extractedPagesCopy": "Pages extracted from the imported PDF: they are only on the computer."
+      "extractedPagesCopy": "Pages extracted from the imported PDF: they are only on the computer.",
+      "primaryCopy": "Primary copy",
+      "reverseOrder": "Reverse sort order"
     },
     "transcriptions": {
       "title": "Transcriptions",
@@ -2645,7 +2655,7 @@
           {
             "title": "Switching source, images or PDF",
             "paragraphs": [
-              "If the work has both copies, two commands in the viewer's bar switch between them. If they declare the same number of pages the switch is smooth, same numbering. If the number doesn't match, on the secondary copy the viewer detaches from the text: browse it freely, while the text pages through its own arrows, which appear next to the page title only when text and viewer are detached. Switching back to the main copy restores the link on its own. In a narrow window the viewer's secondary commands (copy switch, detach, local files only, open the page on the site) move into the three-dots menu.",
+              "On a PDF and its own extracted images the text follows the page when the counts match. On an independent sequence, browse the viewer and text separately. Returning to the original copy restores the transcription page.",
               "A third command detaches the link regardless of page counts, even while staying on the main copy: handy for glancing at a different page without moving where you're writing."
             ]
           },
@@ -3274,6 +3284,13 @@
               "Archive hides the work from the active list and keeps its files. The subsequent offer to free space is optional.",
               "Free space removes downloaded pages while keeping the record. Deleting a local version removes only that version. Deleting the work removes its record, links and files without a recycle bin.",
               "Before deleting files, finish or cancel jobs that use them. Pausing is not enough."
+            ]
+          },
+          {
+            "title": "Compare and merge",
+            "paragraphs": [
+              "Select two works and open Compare and merge. Inspect the sources and choose which values to display. Keep both closes without saving. Confirm merge keeps copies, PDFs, extracted images and transcriptions. A shared manifest identifies a declared origin. Pages stay linked to their original sequence.",
+              "Click a column to sort, then click again to reverse the arrow. Missing values stay last. Selection follows you across views."
             ]
           }
         ]
@@ -4290,5 +4307,65 @@
     "resetDraft": "Bring the text back to the starting one",
     "save": "Save the prompt (Ctrl+Enter): it does not create a template",
     "discard": "Discard changes (Esc)"
+  },
+  "merge": {
+    "title": "Compare and merge",
+    "keep": "Keep both",
+    "confirm": "Confirm merge",
+    "pair": "You selected {{count}} works. Select exactly two to compare them.",
+    "loading": "Reading records and local copies…",
+    "failed": "Confirmation interrupted. Retry to recover the result.",
+    "readFailed": "Could not read the linked data.",
+    "changed": "The data changed. Review the refreshed preview and confirm your choices.",
+    "job": "Job {{job}} uses one of these copies. Wait for it to finish or cancel it in Jobs, then retry.",
+    "evidence": "Evidence",
+    "fields": "Record comparison",
+    "original": "Library original",
+    "copies": "Copies and work",
+    "pages": "Pages · {{pages}}",
+    "preview": "Resulting record",
+    "base": "Base record",
+    "baseReason": "Preference goes to a record with an online sequence, then to the one with more links. A tie uses the first record.",
+    "summary": "{{copies}} copies retained · {{works}} transcriptions",
+    "status": "Result status",
+    "active": "Active",
+    "archived": "Archived",
+    "missing": "Missing value",
+    "same": "Match",
+    "diff": "Difference",
+    "history": "Records before merging",
+    "transcriptions": "Linked transcriptions",
+    "chooseConflicts": "Choose the displayed value for each pair of conflicting manual corrections.",
+    "judgments": {
+      "scan": "Same declared digitisation",
+      "different": "Significant differences",
+      "probable": "Probably the same work or edition",
+      "insufficient": "Insufficient information"
+    },
+    "reasons": {
+      "scan": "The sources share a scan identifier or manifest. Each copy keeps its own page order.",
+      "different": "The records give different dates or volumes. You can still merge them.",
+      "probable": "The catalogue reference or the title, author and date match. Scans stay separate.",
+      "insufficient": "The available sources do not identify the scan or edition with certainty."
+    },
+    "origin": {
+      "manifest": "Saved manifest",
+      "metadata": "Copy metadata",
+      "catalog": "Catalogue",
+      "sequence": "Sequence address"
+    },
+    "fact": {
+      "scan": "Scan",
+      "edition": "Catalogue record",
+      "shelf": "Shelfmark",
+      "failed": "Verification failed"
+    },
+    "pick": {
+      "base": "From the base record",
+      "corrected": "Manual correction",
+      "available": "Only available value",
+      "chosen": "Your choice"
+    },
+    "pagination": "The manifest describes library views. The PDF count comes from the file. Page order may differ even with a shared manifest."
   }
 }

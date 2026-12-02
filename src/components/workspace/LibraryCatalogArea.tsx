@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { EASE_EDITORIAL, MOTION_DURATION, MOTION_SHIFT } from '../layout/motion';
 import { AREA_PAPER_CLASSNAME, AreaHeading, CatalogViewSwitch, EmptyState, IconButton, ListReveal, Spinner } from '../ui';
-import { CATALOG_GRID_CLASSNAME, CATALOG_GROUP_HEADER_CLASSNAME, CATALOG_LIST_CLASSNAME } from '../ui/catalogStyles';
+import { CATALOG_GROUP_HEADER_CLASSNAME } from '../ui/catalogStyles';
 import { useSourceLibraryStore } from '../../stores/sourceLibraryStore';
 import { useLibrarySavedViewsStore } from '../../stores/librarySavedViewsStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
@@ -20,6 +20,7 @@ import { LibraryCatalogRow, DRAGGED_SOURCES, type RowPick } from './LibraryCatal
 import { LibraryCatalogTable } from './LibraryCatalogTable';
 import { groupCatalog } from '../../utils/libraryGrouping';
 import { romanNumeral } from '../../utils/workYear';
+import { LibraryMergeDialog } from './LibraryMergeDialog';
 import { LibrarySelectionBar } from './LibrarySelectionBar';
 import { ImportPdfDialog } from './PdfImport';
 import { useCatalogSelection } from './useCatalogSelection';
@@ -102,8 +103,13 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
   }, [loadCatalog, finishedDownloads]);
 
   useEffect(() => {
-    if (itemId) void loadDetail(itemId);
-  }, [itemId, loadDetail]);
+    let active = true;
+    if (itemId) void loadDetail(itemId).then(() => {
+      const loaded = useSourceLibraryStore.getState().detail;
+      if (active && loaded && loaded.source.id !== itemId) navigate(libraryLocation({itemId:loaded.source.id, workspaceFilter}));
+    });
+    return () => {active = false;};
+  }, [itemId, loadDetail, navigate, workspaceFilter]);
 
   useEffect(() => {
     void loadCollections();
@@ -134,11 +140,11 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
   // Un catalogo personale sono centinaia di opere, non milioni: filtri e
   // conteggi si rifanno a ogni disegno senza costare niente di visibile.
   const clock = { now: Date.now(), openedAt };
-  const filteredCatalog = orderLibraryCatalog(filterLibraryCatalog(catalog, filters, clock), filters.sort, openedAt);
+  const providerLabel = (key: string) => providers.find((provider) => provider.key === key)?.label ?? key;
+  const filteredCatalog = orderLibraryCatalog(filterLibraryCatalog(catalog, filters, clock), filters.sort, openedAt, filters.reversed, providerLabel);
   const counts = Object.fromEntries(LIBRARY_FACETS.map((facet) => [facet, facetCounts(catalog, filters, clock, facet)])) as
     Record<(typeof LIBRARY_FACETS)[number], Map<string, number>>;
 
-  const providerLabel = (key: string) => providers.find((provider) => provider.key === key)?.label ?? key;
   const workspaceName = (id: string) => workspaces.find((workspace) => workspace.id === id)?.name ?? id;
   const groupLabel = (key: string): string => {
     if (key === '') return t(`areas.library.grouping.missing.${grouping}`);
@@ -180,6 +186,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
     navigate(libraryLocation({ itemId: sourceId, workspaceFilter }));
   };
   const openCatalogue = () => navigate(libraryLocation({ workspaceFilter }));
+  const [compareIds,setCompareIds] = useState<[string,string] | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
   /** Si torna al catalogo **dopo** che l'opera è sparita davvero: navigare
@@ -401,6 +408,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
             )}
             {selectedEntries.length > 0 && (
               <LibrarySelectionBar
+                onCompare={() => {if(selectedEntries.length===2)setCompareIds([selectedEntries[0].source.id,selectedEntries[1].source.id]);}}
                 count={selectedEntries.length}
                 allArchived={selectedEntries.every((entry) => entry.source.status === 'archived')}
                 collections={collections}
@@ -450,17 +458,19 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                         <LibraryCatalogTable
                           entries={group.entries}
                           sort={filters.sort}
-                          onSort={(sort) => changeFilters({ ...filters, sort })}
+                          reversed={filters.reversed}
+                          grouped={grouping !== 'none'}
+                          onSort={(sort) => changeFilters({ ...filters, sort, reversed: sort === filters.sort && !filters.reversed })}
                           providerLabel={(entry) => (entry.providerKey ? providerLabel(entry.providerKey) : undefined)}
                           isSelected={(entry) => selection.selected.has(entry.source.id)}
                           selecting={selection.selected.size > 0}
                           handlersFor={rowHandlers}
                         />
                       ) : (
-                        <div className={view === 'grid' ? CATALOG_GRID_CLASSNAME : CATALOG_LIST_CLASSNAME}>
+                        <div className={view === 'grid' ? 'grid items-start grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 py-4' : '@container flex flex-col gap-2 py-2'}>
                           {group.entries.map((entry, index) => (
                             <ListReveal key={entry.source.id} index={index} stagger={firstReveal}
-                              className={view === 'grid' ? 'h-full' : undefined}>
+                              className="min-w-0">
                               <LibraryCatalogRow
                                 entry={entry}
                                 view={view}
@@ -504,6 +514,9 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
           </aside>
         </motion.div>
       )}
+    {compareIds && <LibraryMergeDialog ids={compareIds} onClose={()=>setCompareIds(null)} onMerged={id=>{
+      setCompareIds(null); selection.clear(); void loadCatalog(); openSource(id);
+    }}/>}
     <CreateTranscriptionDialog
       open={transcriptionTarget !== null}
       onClose={() => setTranscriptionTarget(null)}

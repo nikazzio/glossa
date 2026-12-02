@@ -29,7 +29,7 @@ import {
  * Versione 5: include annotazioni, provider personalizzati, storico delle
  * operazioni ed elenco degli artefatti prodotti (i file restano fuori).
  */
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 export type BackupOptions =
   | { privacy: 'glossaOnly' }
@@ -145,6 +145,8 @@ const DELETE_ORDER = [
   'source_collection_items',
   'source_collections',
   'source_field_overrides',
+  'source_merges',
+  'excluded_pages',
   'source_versions',
   'sources',
   'glossary_entries',
@@ -311,7 +313,7 @@ export async function restoreBackup(
         const placeholders = cols.map((_, i) => `$${i + 1}`).join(', ');
         // Testi e revisioni devono entrare tutti: ignorare una collisione
         // lascerebbe una pagina apparentemente presente ma con storia tronca.
-        const insert = (table.startsWith('transcription_') || table.startsWith('text_') || table === 'phrase_memory') ? 'INSERT' : 'INSERT OR IGNORE';
+        const insert = (table.startsWith('transcription_') || table.startsWith('text_') || table === 'phrase_memory' || table === 'source_merges' || table === 'excluded_pages' || table === 'source_versions') ? 'INSERT' : 'INSERT OR IGNORE';
         await run(
           `${insert} INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`,
           cols.map((c) => {
@@ -322,6 +324,14 @@ export async function restoreBackup(
           }),
         );
       }
+    }
+
+    if (payload.schema_version === 5) {
+      // I backup precedenti potevano avere un solo PDF e non indicavano il manifesto dichiarante.
+      await run(`UPDATE source_versions SET declaration_origin=(SELECT i.id FROM source_versions i
+        WHERE i.source_id=source_versions.source_id AND i.version_kind='iiif_manifest'
+          AND i.source_url NOT LIKE 'glossa-import:%' ORDER BY i.is_primary DESC,i.id LIMIT 1)
+        WHERE version_kind='pdf' AND source_url NOT LIKE 'glossa-import:%' AND declaration_origin IS NULL`);
     }
 
     // I puntatori lasciati vuoti tornano al loro posto, ora che le righe a cui
@@ -352,7 +362,7 @@ export async function restoreBackup(
 function validateBackup(json: unknown): BackupPayload {
   // Private beta: unsupported formats are rejected explicitly, before any write.
   if (json && typeof json === 'object' && 'schema_version' in json &&
-      typeof json.schema_version === 'number' && json.schema_version !== SCHEMA_VERSION) {
+      typeof json.schema_version === 'number' && ![5, SCHEMA_VERSION].includes(json.schema_version)) {
     throw new Error('incompatible_schema_version');
   }
   const parsed = backupPayloadSchema.safeParse(json);

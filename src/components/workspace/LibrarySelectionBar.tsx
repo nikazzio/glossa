@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Download, Link2, Tags, X } from 'lucide-react';
+import { GitMerge, Archive, ArchiveRestore, Download, Link2, Tags, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '../ui';
 import { ListPicker } from './ListPicker';
@@ -20,6 +20,7 @@ export function LibrarySelectionBar({
   onDownload,
   onSetArchived,
   onClear,
+  onCompare,
 }: {
   count: number;
   allArchived: boolean;
@@ -30,6 +31,7 @@ export function LibrarySelectionBar({
   onLinkWorkspace: (workspaceId: string) => void;
   onDownload: () => void;
   onSetArchived: (archived: boolean) => void;
+  onCompare: () => void;
   onClear: () => void;
 }) {
   const { t } = useTranslation();
@@ -39,6 +41,8 @@ export function LibrarySelectionBar({
       <span className="mr-2 text-xs font-semibold text-editorial-accent">
         {t('areas.library.selection.count', { count })}
       </span>
+      <IconButton size="sm" aria-disabled={count !== 2} title={count === 2 ? t('merge.title') : t('merge.pair',{count})}
+        onClick={() => {if(count === 2) onCompare();}}><GitMerge size={15}/></IconButton>
       <ListPicker size="sm" icon={<Tags size={14} />} title={t('areas.library.selection.addToCollection')}
         items={collections.map((collection) => ({ id: collection.id, label: collection.name }))}
         onPick={onAddToCollection}

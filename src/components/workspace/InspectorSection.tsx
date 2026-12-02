@@ -32,7 +32,12 @@ export function InspectorSection({ label, icon, children, initiallyOpen = true, 
         {actions}
       </div>
       {!open && collapsedStatus && <p role="status" className="text-xs text-editorial-muted">{collapsedStatus}</p>}
-      <div id={bodyId} hidden={!open} className={fillHeight && open ? 'flex min-h-0 flex-1 flex-col pt-2' : 'space-y-2 pt-2'}>{children}</div>
+      <div id={bodyId} inert={!open} aria-hidden={!open}
+        className={`grid transition-[grid-template-rows,opacity,visibility] duration-[180ms] ease-out motion-reduce:transition-none ${open ? 'visible grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0'} ${fillHeight && open ? 'min-h-0 flex-1' : ''}`}>
+        <div className={`min-h-0 ${open ? 'overflow-clip' : 'overflow-hidden'} ${fillHeight ? 'flex flex-col' : ''}`}>
+          <div className={fillHeight ? 'flex min-h-0 flex-1 flex-col pt-2' : 'space-y-2 pt-2'}>{children}</div>
+        </div>
+      </div>
     </section>
   );
 }

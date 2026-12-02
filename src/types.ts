@@ -267,7 +267,17 @@ export interface LibrarySource {
 
 /** Una riga del catalogo della Biblioteca: la fonte più ciò che serve a
  *  mostrarla senza aprirla. */
+export interface CatalogCopy extends LibrarySourceVersion {
+  pages: number | null;
+  localPages: number;
+  bytes: number;
+  sizes: LibraryCatalogEntry['sizes'];
+  hasDocument: boolean;
+  principalSize: string | null;
+}
+
 export interface LibraryCatalogEntry {
+  copies?: CatalogCopy[];
   source: LibrarySource;
   versionId: string | null;
   manifestUrl: string | null;

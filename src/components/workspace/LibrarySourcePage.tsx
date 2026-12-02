@@ -26,6 +26,7 @@ import { libraryItemUrl } from '../../services/libraryLinks';
 import { isTerminal } from '../../services/jobsService';
 import { useJobsStore } from '../../stores/jobsStore';
 import { versionInventory } from '../../services/inventoryService';
+import { MergeWorkLinks } from './MergeWorkLinks';
 import { CopyProvenance } from './CopyProvenance';
 import { SOURCE_KINDS } from '../../utils/libraryCatalogFilters';
 import { type ShownPage } from './OpenPageSection';
@@ -57,8 +58,7 @@ import { SourceFieldRow } from './SourceFieldRow';
 import { MarkdownEditor, WorkIdentity } from '../common';
 import { PageViewer, type PageStatus } from '../viewer/PageViewer';
 import { DocumentViewer } from '../viewer/DocumentViewer';
-import { ImportManifestButton } from './PdfImport';
-import { isImportUrl, LOCAL_IMPORT_PROVIDER } from '../../services/importedCopies';
+import { isImportUrl } from '../../services/importedCopies';
 import { useDebounce } from '../../hooks/useDebounce';
 import { MULTI_VALUE_SEPARATOR } from '../../types';
 import type {
@@ -120,16 +120,17 @@ export function LibrarySourcePage({
   // Si legge quello che ha un indirizzo e una forma che Glossa sa aprire: la
   // sequenza di immagini della biblioteca e il documento unico. Sono due
   // letture distinte della stessa opera, e restano due voci separate.
-  const pdfId = detail.versions.find((version) => version.versionKind === 'pdf')?.id;
-  const pdfJob = useJobsStore((state) => state.jobs.find((job) => job.id === `pdf:${pdfId}`));
-  const extraction = useJobsStore((state) => state.jobs.find((job) => job.id === `extract:${pdfId}`));
+  const documents = detail.versions.filter((version) => version.versionKind === 'pdf');
+  const [selectedVersionId, setSelectedVersionId] = useState('');
+  const finishedCopyJobs = useJobsStore(state => state.jobs
+    .filter(job => isTerminal(job) && documents.some(v => job.id === 'pdf:' + v.id || job.id === 'extract:' + v.id))
+    .map(job => [job.id, job.status, job.updatedAt].join('/')).join('|'));
   const refresh = useEffectEvent(onRefresh);
-  const completedJob = extraction && isTerminal(extraction) ? extraction : undefined;
-  const previousJob = useRef(extraction);
+  const previousJobs = useRef(finishedCopyJobs);
   useEffect(() => {
-    if (completedJob && previousJob.current !== completedJob) refresh();
-    previousJob.current = extraction;
-  }, [completedJob, extraction]);
+    if (previousJobs.current !== finishedCopyJobs && finishedCopyJobs) refresh();
+    previousJobs.current = finishedCopyJobs;
+  }, [finishedCopyJobs]);
   const [fileChecks, setFileChecks] = useState<Map<string, { ready: boolean; failed: boolean }>>(new Map());
   useEffect(() => {
     let current = true;
@@ -150,14 +151,13 @@ export function LibrarySourcePage({
       ])));
     });
     return () => { current = false; };
-  }, [detail, extraction?.status, pdfJob?.status]);
+  }, [detail, finishedCopyJobs]);
   const readableVersions = detail.versions.filter((version) =>
     fileChecks.get(version.id)?.ready || (version.versionKind === 'iiif_manifest'
       && version.sourceUrl && !isImportUrl(version.sourceUrl)));
   const imageVersions = readableVersions.filter((version) => version.versionKind === 'iiif_manifest');
   const initialManifestVersion = imageVersions.find((version) => version.isPrimary)
     ?? imageVersions[0] ?? readableVersions[0];
-  const [selectedVersionId, setSelectedVersionId] = useState('');
   const manifestVersion = readableVersions.find((version) => version.id === selectedVersionId) ?? initialManifestVersion;
   const readingDocument = manifestVersion?.versionKind === 'pdf';
   // Un'opera nata da un PDF del computer: nessuna biblioteca da interrogare.
@@ -226,8 +226,8 @@ export function LibrarySourcePage({
   }, [manifestVersion?.id]);
 
   const copyName = (version: LibrarySourceDetail['versions'][number]) => {
-    if (version.versionKind === 'pdf') return 'PDF';
-    if (isImportUrl(version.sourceUrl)) return t('areas.library.extractedImages');
+    if (version.versionKind === 'pdf') return documents.length > 1 ? 'PDF ' + (documents.findIndex((v) => v.id === version.id) + 1) : 'PDF';
+    if (isImportUrl(version.sourceUrl)) return t('areas.library.extractedImages') + (documents.length > 1 ? ' · PDF ' + (documents.findIndex(v => v.id + '-img' === version.id) + 1) : '');
     return detail.versions.filter((v) => v.versionKind === 'iiif_manifest' && !isImportUrl(v.sourceUrl)).length > 1
       ? t('areas.library.namedLibraryImages', { name: version.label })
       : t('areas.library.libraryImages');
@@ -235,14 +235,14 @@ export function LibrarySourcePage({
 
   const libraryImages = detail.versions.filter((version) =>
     version.versionKind === 'iiif_manifest' && !isImportUrl(version.sourceUrl));
-  const extractedImages = detail.versions.find((version) =>
+  const extractedImages = detail.versions.filter((version) =>
     version.versionKind === 'iiif_manifest' && isImportUrl(version.sourceUrl));
   const viewChoices = [
     ...(libraryImages.length ? libraryImages : [undefined]).map((version) => ({
       id: version?.id, local: false, icon: Images, readable: 'areas.library.viewLibraryImagesReady', unavailable: 'areas.library.viewLibraryImagesUnavailable', name: version ? copyName(version) : t('areas.library.libraryImages'),
     })),
-    { id: extractedImages?.id, local: true, icon: Image, readable: 'areas.library.viewExtractedReady', unavailable: 'areas.library.viewExtractedUnavailable', name: t('areas.library.extractedImages') },
-    { id: pdfId, local: true, icon: FileText, readable: 'areas.library.viewPdfReady', unavailable: 'areas.library.pdfNotOnComputer', name: 'PDF' },
+    ...(extractedImages.length ? extractedImages : [undefined]).map(version => ({ id: version?.id, local: true, icon: Image, readable: 'areas.library.viewExtractedReady', unavailable: 'areas.library.viewExtractedUnavailable', name: version ? copyName(version) : t('areas.library.extractedImages') })),
+    ...(documents.length ? documents : [undefined]).map(version => ({ id: version?.id, local: true, icon: FileText, readable: 'areas.library.viewPdfReady', unavailable: 'areas.library.pdfNotOnComputer', name: version ? copyName(version) : 'PDF' })),
   ];
   const viewSelector = (
     <div role="group" aria-label={t('areas.library.viewCopy')} className="flex flex-wrap items-center gap-1">
@@ -332,9 +332,6 @@ export function LibrarySourcePage({
             {/* Senza l'indirizzo dell'opera resta la porta della biblioteca:
                 si cerca lì e si torna con l'indirizzo giusto. */}
             {!libraryPageUrl && <ProviderSiteLink provider={provider} tooltipSide="bottom" />}
-            {importedWork && detail.providerKey === LOCAL_IMPORT_PROVIDER && (
-              <ImportManifestButton sourceId={detail.source.id} onDone={onRefresh} />
-            )}
             {entry && (
               <SourceHeaderActions
                 entry={entry}
@@ -439,7 +436,7 @@ export function LibrarySourcePage({
           onCollapsedChange={toggleInspectorCollapsed}
         >
           {activeTab === 'notes' ? (
-            <div className="flex h-full min-h-0 flex-1 flex-col p-4">
+            <div key={activeTab} className="library-tab-content flex h-full min-h-0 flex-1 flex-col p-4">
               <InspectorSection label={t('areas.library.notesTab')} icon={NotebookText} fillHeight>
                 <NotesTab
                   sourceId={detail.source.id}
@@ -449,7 +446,7 @@ export function LibrarySourcePage({
               </InspectorSection>
             </div>
           ) : (
-            <div className="flex flex-col gap-6 px-4 py-5">
+            <div key={activeTab} className="library-tab-content flex flex-col gap-6 px-4 py-5">
               {activeTab === 'info' ? (
                 <>
                   {/* Prima da dove viene l'opera, poi cosa dice di sé: chi
@@ -477,6 +474,7 @@ export function LibrarySourcePage({
                     </span> : pdfPosition && <StatBlock label="PDF" value={t('areas.library.resolutionPages',
                       { done: pdfPosition.index + 1, total: pdfPosition.total })} />}
                   </section>}
+                  <MergeWorkLinks sourceId={detail.source.id} />
                   <CopiesSection
                     detail={detail}
                     entry={entry}
@@ -487,7 +485,7 @@ export function LibrarySourcePage({
                     provider={provider}
                     shownPage={readingDocument && pdfPosition ? { index: pdfPosition.index, imageUrl: null, imageService: '', presentation2: false } : shownPage}
                     pageStatus={pageStatus}
-                    pdfLocal={Boolean(pdfId && fileChecks.get(pdfId)?.ready)}
+                    localPdfIds={documents.filter((v) => fileChecks.get(v.id)?.ready).map((v) => v.id)}
                   />
                 </>
               ) : (

@@ -1471,4 +1471,43 @@ describe('LibraryCatalogArea', () => {
       ),
     );
   });
+
+  it('apre e richiude solo i dettagli del libro scelto in griglia e in elenco', () => {
+    const books = [entry(), entry({ source: { ...entry().source, id: 's2', title: 'Secondo libro' } })];
+    useSourceLibraryStore.setState({ catalog: books });
+    render(<LibraryCatalogArea />);
+
+    for (const view of ['Grid', 'List']) {
+      fireEvent.click(screen.getByRole('button', { name: 'areas.library.view' + view }));
+      const [first, second] = screen.getAllByRole('button', { name: 'areas.library.catalogDetails' });
+      const body = document.getElementById(first.getAttribute('aria-controls')!);
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(first);
+      expect(first).toHaveAttribute('aria-expanded', 'true');
+      expect(body).toHaveAttribute('aria-hidden', 'false');
+      expect(second).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(first);
+      expect(body).toHaveAttribute('inert');
+    }
+  });
+
+  it('mantiene due opere scelte passando da griglia a tabella e chiude il confronto senza unire', async () => {
+    const { act } = await import('@testing-library/react');
+    const books = [entry(), entry({ source: { ...entry().source, id: 's2', title: 'Seconda edizione' } })];
+    useSourceLibraryStore.setState({ catalog: books });
+    useUiStore.setState({ libraryView: 'grid' });
+    render(<LibraryCatalogArea />);
+
+    fireEvent.click(screen.getByText('Book of Hours'), { ctrlKey: true });
+    fireEvent.click(screen.getByText('Seconda edizione'), { ctrlKey: true });
+    act(() => useUiStore.setState({ libraryView: 'table' }));
+
+    const command = screen.getByRole('button', { name: 'merge.title' });
+    expect(command).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.click(command);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'merge.keep' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'merge.title' })).toBeInTheDocument();
+  });
 });

@@ -152,3 +152,10 @@ describe('parseLibraryFilters', () => {
     expect(parseLibraryFilters('{')).toBeNull();
   });
 });
+
+it('ordina le pagine nei due versi mantenendo i dati mancanti in fondo', () => {
+  const books = [entry('A', {expectedPages: null}), entry('B', {expectedPages: 12}), entry('C', {expectedPages: 4})];
+  expect(ids(orderLibraryCatalog(books, 'pages'))).toEqual(['C','B','A']);
+  expect(ids(orderLibraryCatalog(books, 'pages', {}, true))).toEqual(['B','C','A']);
+  expect(parseLibraryFilters('{"sort":"pages","reversed":true}')?.reversed).toBe(true);
+});
