@@ -10,74 +10,56 @@ misure multiple, Home con casella di ricerca, Ricerca come voce autonoma e
 Statistiche dentro Analisi. Le superfici condividono le regole
 di leggibilità e il pannello OCR distingue la scelta dell’immagine dalle istruzioni.
 
-Le issue #311 (modifica dei prompt salvati) e #489 (contesto e lingue) sono
-chiuse. Le epiche sono chiuse: il lavoro residuo sta nelle issue citate qui.
-Lo Studio di traduzione resta utilizzabile mentre si completa la Trascrizione;
-il suo consolidamento viene dopo il percorso descritto qui sotto.
+La beta serve al lavoro personale del maintainer. Si possono sostituire le
+soluzioni sperimentali e rimuovere i percorsi superati. I documenti, le note,
+le traduzioni e le raccolte usati per lavorare devono restare recuperabili.
 
-## Ordine dei prossimi interventi
+## Percorso fino alla 2.0.0
 
-Priorità: completare la Trascrizione lavorando soprattutto pagina per pagina,
-con controllo a vista. Si parte dalle issue esistenti; ogni intervento si
-definisce e si approva in OpenSpec prima di implementarlo. Pulizia del codice,
-UI/UX, design system e guide accompagnano ciascun intervento.
+1. **Completare la Trascrizione.** La prova di riferimento parte dal PDF di
+   Sanuto (#509). Importarlo come opera, estrarre le pagine e leggere una pagina
+   con OCR. Confronto e unione di due opere della Biblioteca, con le rispettive
+   copie digitali, completano l’acquisizione (#510). Lavorare sulla minuta,
+   rivederla e ottenere un testo approvato, mantenendo note, dubbi e
+   riferimenti alla carta (#502). Scegliere sui
+   materiali reali quali fasi e controlli servono. Editor di pagina, prompt per
+   documento e note separate sono già disponibili. Il passo si chiude quando si
+   può consegnare un documento unico, con pagine in ordine, segni di pagina e
+   note fedeli allo Studio (#500). Definire formato e destinazione in questo
+   passaggio (#375).
+2. **Applicare le decisioni al resto dell’app.** Portare l’editor condiviso
+   nel testo di partenza e in quello tradotto, poi nella pagina della fonte in
+   Biblioteca (#503). Portare il pannello dei prompt in Traduzione e verificare
+   quali comandi e note possano essere condivisi. Collegare la trascrizione
+   approvata alla traduzione conservando versione, fonte e workspace (#224).
+   Verificare su un’opera che si possa passare da testo approvato a traduzione,
+   revisione ed export. Aggiornare guide e design system con ciascun intervento.
+3. **Rivedere e snellire il codice.** Ripartire dall’app integrata dopo il
+   passo 2. La PR #506 resta sospesa. Eliminare editor e comandi sostituiti,
+   codice inutilizzato e duplicazioni. Confrontare i rilievi su navigazione e
+   interfaccia (#210, #485) con l’app attuale. Verificare il problema dei
+   processi che restano attivi alla chiusura (#495) e correggerlo dove si
+   riproduce. Evitare strati di retrocompatibilità per i prototipi dismessi.
+4. **Rilasciare la 2.0.0.** Provare il percorso completo sui materiali reali,
+   anche dopo salvataggio, chiusura e riavvio. Verificare interruzione e ripresa,
+   backup e recupero dei dati coperti, app installata sui sistemi supportati,
+   guide IT/EN e controlli automatici. Il deposito e le credenziali richiedono
+   conservazione separata. Il tag e la pubblicazione richiedono una decisione
+   esplicita del maintainer. La PR automatica #386 prepara il rilascio.
 
-1. **Importare PDF e metadati acquisiti fuori da Glossa: priorità alta.**
-   Portare in Biblioteca un PDF scaricato dal browser, anche quando la
-   biblioteca blocca le richieste automatiche. Associare il manifest, quando
-   disponibile; in sua assenza, definire come collegare la scheda della
-   biblioteca o recuperare autore e altri metadati da fonti alternative,
-   rendendo visibili provenienza e dati da confermare. Il download diretto
-   del PDF dentro Glossa esiste già ed è distinto da questa importazione.
-   Includere il percorso di OCR delle pagine PDF, già richiesto da #502.
-   Il dettaglio dell'importazione va definito in OpenSpec.
-2. **Valutare il metodo editoriale punto per punto (#502).** Le note separate
-   dal testo sono già fatte. Discutere singolarmente minuta e trascrizione
-   pulita, passaggi fra fasi, dubbi dell'intero documento, cartulazione, stati
-   di revisione e controllo del curatore, profili riusabili. Il contenuto
-   dell'issue non implica che serva tutto né una grande catena automatica:
-   scegliere e specificare i singoli interventi prima di implementarli.
-3. **Strumenti visivi, ritagli e catalogazione come insieme unico
-   (#221, #222, #223).** Progettare un percorso continuo: migliorare la
-   leggibilità della pagina, ritagliare un segno, classificarlo, ritrovarlo e
-   confrontarlo con altre occorrenze. Comprendere regolazioni di luce,
-   contrasto, gamma e colori; ricercare e valutare sui materiali reali gli
-   altri strumenti utili a scansioni vecchie, stampe deboli e foto difficili.
-   Il catalogo raccoglie grafemi, glifi, abbreviazioni, parole e altre scritte,
-   con categorie, note e provenienza. Progettazione comune, implementazione
-   suddivisa in change OpenSpec gestibili; scelte degli strumenti e UI da
-   approvare, senza assumere un elenco definitivo di algoritmi.
-4. **Esportazione della trascrizione (#500, #375).** Alla fine, quando testo,
-   note e materiali da consegnare sono definiti: documento unico con pagine
-   ordinate e segni di pagina; decidere formati, resa delle note e cartella
-   predefinita di destinazione.
-5. **Valutare il tag 2.0.** Il punto previsto è dopo questo percorso di
-   Trascrizione, dall'acquisizione del documento alla consegna del risultato,
-   provato sui materiali reali. La pubblicazione richiede una decisione
-   esplicita; non dipende dal completamento di tutto il backlog.
-6. **Poi completare la Traduzione e affrontare il resto.** Consolidare il
-   flusso, fare il refactor necessario e uniformare codice e UI/UX; dettaglio
-   e ordine degli interventi da definire prima dell'implementazione.
+Ogni modifica funzionale passa da una specifica OpenSpec approvata. Il lavoro
+quotidiano resta pagina per pagina, con controllo a vista. La lettura in serie
+(#499) e il contesto OCR dalle pagine vicine sono estensioni successive.
 
-La lettura automatica a intervalli o di più pagine (#499) è secondaria: non è
-una condizione per completare questo percorso o valutare il tag 2.0.
-Anche immagini o trascrizioni delle pagine vicine come contesto dell'OCR
-restano un eventuale esperimento successivo, non un requisito: nella minuta
-le parole spezzate al confine della pagina possono restare tali.
+## Dopo la 2.0.0
 
-### Consolidamento successivo della Traduzione (#503, #224)
+Il primo intervento unisce tre operazioni su una scansione difficile:
+migliorarne la leggibilità (#221), ritagliare un segno conservandone posizione
+e fonte (#222), ritrovarlo e confrontarlo con altre occorrenze (#223). Scegliere
+insieme il percorso e provare i singoli strumenti sui materiali del maintainer.
 
-La pagina di trascrizione e la scheda Note usano già l'editor nuovo;
-testo di partenza, traduzione e pagina della fonte in Biblioteca devono
-ancora adottarlo. Estenderlo un'area alla volta, con specifica e schema
-approvati, poi eliminare l'editor sostituito. Valutare insieme l'unificazione
-delle note e il passaggio dei prompt della traduzione al pannello condiviso.
-Completare il collegamento dalla trascrizione approvata alla traduzione
-preservando versione, provenienza e workspace (#224).
-
-#485 raccoglie più interventi: restano il ripensamento del collasso della barra
-e gli altri rilievi storici, da confrontare prima con l’app attuale. Di #210
-vanno verificati i criteri residui prima di chiuderla.
+Le sezioni seguenti raggruppano le altre richieste per ambito. L’ordine interno
+si decide quando si riprende quell’ambito.
 
 ## Ricerca e Biblioteca
 
@@ -97,17 +79,12 @@ aggiunta e non filtro dei cataloghi remoti.
 - Residui da valutare sui casi reali: filtri per campo, retry configurabili,
   archiviazione/eliminazione delle ricerche, paginazione server dei risultati,
   confronto affiancato delle occorrenze e riepiloghi per workspace.
-- Deposito/metadati (#183/#187): rivalutare i residui di primo avvio, spazio
+- Deposito e metadati: rivalutare i residui di primo avvio, spazio
   libero, segnaposto cloud, spostamento, valori multipli e ottimizzazione per
   opera prima di implementarli. Le vecchie descrizioni non provano un’assenza attuale.
 
 ## Percorso fonte → trascrizione → traduzione
 
-- #221/#222/#223 e #208/#209: strumenti visivi, ritagli e catalogazione
-  compresi nel percorso prioritario di Trascrizione sopra; corpus di evidenze
-  visive collegato al corpus testuale ma distinto da esso.
-- #224/#189: creare una traduzione dal testo approvato preservando versione,
-  provenienza e workspace; non partire direttamente da immagini grezze.
 - #227: selezionare passaggi, pagine e sezioni anche multipagina; classificazione
   assistita con conferma, ricerca ibrida e analisi estese. Unità, revisioni,
   tag manuali, provenienza e misure multiple sono già nella fondazione.
@@ -117,16 +94,16 @@ aggiunta e non filtro dei cataloghi remoti.
 
 ## Export, portabilità e Analisi
 
-- #188/#225: Export Studio contestuale, profili e risultati tracciati; formati
+- #225: Export Studio contestuale, profili e risultati tracciati; formati
   base scelti dai casi d’uso, senza aspettare tutte le estensioni di #192.
 - #434: esportare/importare un workspace come nuovo contesto, rigenerando
   identificatori e collegamenti senza sovrascrivere gli altri. È distinto dal
   backup dell’intera app e non è un lavoro piccolo.
 - Import CSV dei glossari nel backend: residuo da affrontare nel percorso export/import.
-- #377/#379: oltre alle Statistiche presenti, esplorazione filtrabile, accesso
+- #379: oltre alle Statistiche presenti, esplorazione filtrabile, accesso
   agli oggetti di origine, confronti controllati e viste salvate.
 - #382/#380/#381: allineamento semantico, dataset versionati e modelli locali;
-  priorità e minimo necessario alla beta da definire sui materiali reali.
+  priorità da definire sui materiali reali.
   L’addestramento resta esterno. Confronti fra testimoni, vocabolari multilingui
   e tag automatici sono estensioni successive.
 
@@ -148,28 +125,13 @@ aggiunta e non filtro dei cataloghi remoti.
     versione di Node usata;
   - bloccati: `sqlx`, `rusqlite`, `libsqlite3-sys`, `gtk` (legato a Tauri).
 - #410/#402: evoluzione delle risposte strutturate senza duplicare il contratto esistente.
-- #495: chiudere i processi rimasti attivi alla chiusura dell’app.
 - #496: spostare il comando di aggiornamento dell’app, oggi nella guida; posizione da decidere.
 - Da valutare separatamente: anteprima di audit/coerenza sul frammento, fasi configurabili.
-- #186/#446: Scriptoria resta riferimento tecnico; #383/#404 raccolgono
-  riferimenti di prodotto e approfondimenti bibliografici.
+- #186/#446: Scriptoria resta riferimento tecnico; #404 raccoglie
+  gli approfondimenti bibliografici sulle fonti antiche.
 - Nuovi formati, cloud, varianti dei prompt e altre estensioni restano nel backlog.
 
-## Criteri di completamento e distribuzione
-
-La beta resta privata: il numero di versione non misura la completezza.
-La PR automatica #386 è una proposta di rilascio. Il tag 2.0 si valuta dopo il
-percorso prioritario di Trascrizione sopra, prima del consolidamento della
-Traduzione e del resto del backlog; non è una pubblicazione automatica né
-richiede lettura a intervalli o contesto OCR dalle pagine vicine.
-
-Prima della distribuzione: percorso completo su materiali reali, salvataggio e
-riavvio, interruzione/ripresa, backup e recupero, prova installata sui sistemi
-supportati, limiti dei servizi dichiarati, guide IT/EN coerenti e controlli verdi.
-Il backup esclude deposito e credenziali; il ripristino non importa un singolo
-workspace. Le modifiche allo schema non autorizzano cancellazioni automatiche.
-Prima di distribuire all’esterno va fissata una politica stabile di migrazione.
-
-GitHub conserva requisiti e criteri delle singole attività; questa roadmap
-ne ordina le priorità. Architettura e guide descrivono il comportamento corrente.
-Le prove e le decisioni di sessione restano nei registri del progetto e nelle PR.
+- Traduzione e prompt: elaborazione di gruppi di file o frammenti (#24, #167),
+  DeepL Pro (#287), confronto di modelli (#6), riferimenti, variabili, storico
+  e suggerimenti per i prompt (#12, #16, #17, #18), storico dei cambiamenti
+  manuali (#141) e documenti cloud (#52).

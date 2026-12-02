@@ -26,7 +26,7 @@ su `main`; confronta la versione installata con le
 | --- | --- |
 | Trascrizione | Studio di trascrizione, OCR/HTR e revisione per pagina non costituiscono ancora un percorso completo |
 | Dalla fonte alla traduzione | Il trasferimento da una trascrizione approvata alla traduzione è incompleto |
-| PDF nella Biblioteca | Metadati disponibili; download e lettura integrata non disponibili |
+| PDF nella Biblioteca | Il PDF offerto dalla biblioteca si può scaricare e aprire. Oltre 256 MB si apre nel lettore di sistema |
 | Singole pagine | Salvataggio della pagina aperta disponibile; gestione avanzata e selezione multipla incomplete |
 | Ricerca | Capacità diverse per fonte; filtri locali sui metadati e copertura dipendente dai servizi interrogati |
 | Trasferimento di un workspace | Il backup sostituisce i dati dell’applicazione; non esporta e importa un singolo workspace |
