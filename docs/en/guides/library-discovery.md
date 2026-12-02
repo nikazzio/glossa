@@ -189,7 +189,7 @@ When the extraction is complete the work has an image copy that behaves like a
 downloaded one: viewer, thumbnails, reduction and automatic reading. The
 numbering matches the PDF. The PDF stays on the computer until you remove it.
 
-Use the arrow beside a section title to collapse it. Each copy has its own technical data and manifest. Shared links appear at the end of Digital copies. Library images are enabled when the work has a registered online image sequence. A manifest imported with a PDF supplies metadata. Glossa attempts to reach the library when you open the online copy.
+Use the arrow beside a section title to collapse it. Each copy has its own technical data and manifest. Shared links appear at the end of Digital copies. Library images are enabled when the work has a registered online image sequence. A manifest imported with a PDF supplies metadata. Reading the PDF requires the local file. Extracted images require a local manifest and at least one page. Library images require a registered online sequence. The viewer can use local pages and request missing pages from the library when online reading is allowed.
 
 Glossa opens images when available. The View buttons show which copies can be read. «Images extracted from the PDF» shows progress even when collapsed during extraction. The action stays visible and disabled after completion. Use View in Digital copies or in the header while another tab is open. When you read the PDF, Digital copies shows the current page and its extracted image, if present. Download resolution applies to library images. Recovery from the PDF skips manually excluded pages, which you can restore individually.
 

@@ -675,6 +675,7 @@ describe('LibraryCatalogArea', () => {
     const view = await screen.findByRole('group', { name: 'areas.library.viewCopy' });
     expect(within(view).getAllByRole('button')).toHaveLength(3);
     expect(within(view).getByRole('button', { name: 'areas.library.libraryImages' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(view).getByRole('button', { name: 'areas.library.libraryImages' })).toHaveAccessibleDescription('areas.library.viewLibraryImagesReady');
     const pdfButton = within(view).getByRole('button', { name: 'PDF' });
     if (pdfLocal) {
       await userEvent.click(pdfButton);

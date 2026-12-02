@@ -130,7 +130,7 @@ export function LibrarySourcePage({
     if (completedJob && previousJob.current !== completedJob) refresh();
     previousJob.current = extraction;
   }, [completedJob, extraction]);
-  const [availableFiles, setAvailableFiles] = useState<Set<string>>(new Set());
+  const [fileChecks, setFileChecks] = useState<Map<string, { ready: boolean; failed: boolean }>>(new Map());
   useEffect(() => {
     let current = true;
     const local = detail.versions.filter((v) => v.versionKind === 'pdf' || isImportUrl(v.sourceUrl));
@@ -145,13 +145,14 @@ export function LibrarySourcePage({
       }
     })).then((files) => {
       if (!current) return;
-      setAvailableFiles((previous) => new Set(files.filter((file) =>
-        file.ready ?? previous.has(file.id)).map((file) => file.id)));
+      setFileChecks((previous) => new Map(files.map(({ id, ready }) => [
+        id, { ready: ready ?? previous.get(id)?.ready ?? false, failed: ready === null },
+      ])));
     });
     return () => { current = false; };
   }, [detail, extraction?.status, pdfJob?.status]);
   const readableVersions = detail.versions.filter((version) =>
-    availableFiles.has(version.id) || (version.versionKind === 'iiif_manifest'
+    fileChecks.get(version.id)?.ready || (version.versionKind === 'iiif_manifest'
       && version.sourceUrl && !isImportUrl(version.sourceUrl)));
   const imageVersions = readableVersions.filter((version) => version.versionKind === 'iiif_manifest');
   const initialManifestVersion = imageVersions.find((version) => version.isPrimary)
@@ -238,19 +239,26 @@ export function LibrarySourcePage({
     version.versionKind === 'iiif_manifest' && isImportUrl(version.sourceUrl));
   const viewChoices = [
     ...(libraryImages.length ? libraryImages : [undefined]).map((version) => ({
-      id: version?.id, icon: Images, unavailable: 'areas.library.viewLibraryImagesUnavailable', name: version ? copyName(version) : t('areas.library.libraryImages'),
+      id: version?.id, local: false, icon: Images, readable: 'areas.library.viewLibraryImagesReady', unavailable: 'areas.library.viewLibraryImagesUnavailable', name: version ? copyName(version) : t('areas.library.libraryImages'),
     })),
-    { id: extractedImages?.id, icon: Image, unavailable: 'areas.library.viewExtractedUnavailable', name: t('areas.library.extractedImages') },
-    { id: pdfId, icon: FileText, unavailable: 'areas.library.pdfNotOnComputer', name: 'PDF' },
+    { id: extractedImages?.id, local: true, icon: Image, readable: 'areas.library.viewExtractedReady', unavailable: 'areas.library.viewExtractedUnavailable', name: t('areas.library.extractedImages') },
+    { id: pdfId, local: true, icon: FileText, readable: 'areas.library.viewPdfReady', unavailable: 'areas.library.pdfNotOnComputer', name: 'PDF' },
   ];
   const viewSelector = (
     <div role="group" aria-label={t('areas.library.viewCopy')} className="flex flex-wrap items-center gap-1">
-      {viewChoices.map(({ id, icon: Icon, name, unavailable }) => {
+      {viewChoices.map(({ id, local, icon: Icon, name, readable, unavailable }) => {
         const available = readableVersions.some((version) => version.id === id);
+        let reason = available ? readable : unavailable;
+        if (id && local) {
+          const check = fileChecks.get(id);
+          if (!check) reason = 'areas.library.inventoryLoading';
+          else if (check.failed) reason = available ? 'areas.library.viewLastKnown' : 'areas.library.inventoryFailed';
+        }
+        const description = t(reason);
         return <IconButton key={id ?? name} size="sm" ariaLabel={name}
           ariaPressed={Boolean(id && id === manifestVersion?.id)}
           tone={id && id === manifestVersion?.id ? 'accent' : 'default'}
-          disabled={!available} title={available ? name : name + ' · ' + t(unavailable)}
+          disabled={!available} title={name + ' · ' + description} aria-description={description}
           onClick={() => { if (id) { setSelectedVersionId(id); setChosenLocalSize(null); } }}>
           <Icon size={14} />
         </IconButton>;
@@ -479,7 +487,7 @@ export function LibrarySourcePage({
                     provider={provider}
                     shownPage={readingDocument && pdfPosition ? { index: pdfPosition.index, imageUrl: null, imageService: '', presentation2: false } : shownPage}
                     pageStatus={pageStatus}
-                    pdfLocal={Boolean(pdfId && availableFiles.has(pdfId))}
+                    pdfLocal={Boolean(pdfId && fileChecks.get(pdfId)?.ready)}
                   />
                 </>
               ) : (
