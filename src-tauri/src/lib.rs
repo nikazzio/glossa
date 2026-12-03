@@ -11,9 +11,11 @@ mod images;
 mod jobs;
 mod keystore;
 mod languages;
+mod library_merge;
 mod llm;
 mod ocr;
 mod optimize;
+mod pdfpages;
 mod provenance;
 mod storage_config;
 mod vault;
@@ -171,6 +173,8 @@ pub fn run() {
             backup::read_backup,
             backup::export_backup_snapshot,
             db::execute_transaction,
+            library_merge::library_merge_preview,
+            library_merge::merge_library_sources,
             storage_config::get_data_dir,
             storage_config::choose_data_dir_folder,
             languages::languages_fetch_sources,
@@ -230,6 +234,11 @@ pub fn run() {
             download::inventory::version_inventory,
             download::inventory::library_inventory,
             optimize::commands::enqueue_optimization,
+            pdfpages::commands::enqueue_pdf_extraction,
+            pdfpages::import::read_manifest_file,
+            pdfpages::import::inspect_pdf_file,
+            pdfpages::import::import_pdf_document,
+            pdfpages::import::import_source_manifest,
             documents::import_document,
             documents::export_markdown_docx,
             vector::vec_ping,
@@ -267,6 +276,7 @@ pub fn run() {
             iiif::viewer::iiif_viewer_manifest,
             httpcache::commands::cached_image,
             httpcache::commands::local_cached_image,
+            httpcache::commands::has_local_page,
             httpcache::commands::keep_viewer_page,
             httpcache::commands::cache_usage,
             httpcache::commands::apply_cache_cap,

@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Download, Link2, Tags, X } from 'lucide-react';
+import { GitMerge, Archive, ArchiveRestore, Download, Link2, Tags, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '../ui';
 import { ListPicker } from './ListPicker';
@@ -20,6 +20,7 @@ export function LibrarySelectionBar({
   onDownload,
   onSetArchived,
   onClear,
+  onCompare,
 }: {
   count: number;
   allArchived: boolean;
@@ -28,8 +29,9 @@ export function LibrarySelectionBar({
   onAddToCollection: (collectionId: string) => void;
   onCreateCollection: (name: string) => void;
   onLinkWorkspace: (workspaceId: string) => void;
-  onDownload: () => void;
+  onDownload?: () => void;
   onSetArchived: (archived: boolean) => void;
+  onCompare: () => void;
   onClear: () => void;
 }) {
   const { t } = useTranslation();
@@ -39,6 +41,8 @@ export function LibrarySelectionBar({
       <span className="mr-2 text-xs font-semibold text-editorial-accent">
         {t('areas.library.selection.count', { count })}
       </span>
+      <IconButton size="sm" aria-disabled={count !== 2} title={count === 2 ? t('merge.title') : t('merge.pair',{count})}
+        onClick={() => {if(count === 2) onCompare();}}><GitMerge size={15}/></IconButton>
       <ListPicker size="sm" icon={<Tags size={14} />} title={t('areas.library.selection.addToCollection')}
         items={collections.map((collection) => ({ id: collection.id, label: collection.name }))}
         onPick={onAddToCollection}
@@ -46,7 +50,7 @@ export function LibrarySelectionBar({
       <ListPicker size="sm" icon={<Link2 size={14} />} title={t('areas.library.selection.linkToWorkspace')}
         items={workspaces.map((workspace) => ({ id: workspace.id, label: workspace.name }))}
         onPick={onLinkWorkspace} />
-      <IconButton size="sm" title={t('areas.library.selection.download')} onClick={onDownload}>
+      <IconButton size="sm" disabled={!onDownload} title={t(onDownload ? 'areas.library.selection.download' : 'areas.library.noDownloadableCopy')} onClick={onDownload}>
         <Download size={14} />
       </IconButton>
       <IconButton size="sm" title={allArchived ? t('areas.library.selection.restore') : t('areas.library.selection.archive')}

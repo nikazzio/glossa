@@ -16,13 +16,15 @@ le traduzioni e le raccolte usati per lavorare devono restare recuperabili.
 
 ## Percorso fino alla 2.0.0
 
-1. **Completare la Trascrizione.** La prova di riferimento parte dal PDF di
-   Sanuto (#509). Importarlo come opera, estrarre le pagine e leggere una pagina
-   con OCR. Confronto e unione di due opere della Biblioteca, con le rispettive
-   copie digitali, completano l’acquisizione (#510). Lavorare sulla minuta,
-   rivederla e ottenere un testo approvato, mantenendo note, dubbi e
-   riferimenti alla carta (#502). Scegliere sui
-   materiali reali quali fasi e controlli servono. Editor di pagina, prompt per
+1. **Completare la Trascrizione.** L’importazione di PDF locali, con manifesto
+   IIIF facoltativo, e l’estrazione delle pagine sono disponibili (#509).
+   La Biblioteca permette di confrontare e unire due opere conservando le
+   copie digitali distinte e le trascrizioni collegate (#510). Nella prova di
+   riferimento, importare il PDF di Sanuto come opera, estrarre le pagine e
+   leggerne una con OCR. Verificare anche confronto e unione di due opere.
+   Lavorare sulla minuta, rivederla e ottenere un testo approvato, mantenendo
+   note, dubbi e riferimenti alla carta (#502). Scegliere sui materiali reali
+   quali fasi e controlli servono. Editor di pagina, prompt per
    documento e note separate sono già disponibili. Il passo si chiude quando si
    può consegnare un documento unico, con pagine in ordine, segni di pagina e
    note fedeli allo Studio (#500). Definire formato e destinazione in questo
@@ -31,7 +33,7 @@ le traduzioni e le raccolte usati per lavorare devono restare recuperabili.
    nel testo di partenza e in quello tradotto, poi nella pagina della fonte in
    Biblioteca (#503). Portare il pannello dei prompt in Traduzione e verificare
    quali comandi e note possano essere condivisi. Collegare la trascrizione
-   approvata alla traduzione conservando versione, fonte e workspace (#224).
+   approvata alla traduzione conservando versione, fonte e workspace (#224, #189).
    Verificare su un’opera che si possa passare da testo approvato a traduzione,
    revisione ed export. Aggiornare guide e design system con ciascun intervento.
 3. **Rivedere e snellire il codice.** Ripartire dall’app integrata dopo il
@@ -56,7 +58,9 @@ quotidiano resta pagina per pagina, con controllo a vista. La lettura in serie
 Il primo intervento unisce tre operazioni su una scansione difficile:
 migliorarne la leggibilità (#221), ritagliare un segno conservandone posizione
 e fonte (#222), ritrovarlo e confrontarlo con altre occorrenze (#223). Scegliere
-insieme il percorso e provare i singoli strumenti sui materiali del maintainer.
+insieme il percorso e provare regolazioni di luce, contrasto, gamma e colori
+sui materiali del maintainer. Il catalogo delle evidenze visive conserva
+categorie, note e provenienza e si collega al corpus testuale (#208, #209).
 
 Le sezioni seguenti raggruppano le altre richieste per ambito. L’ordine interno
 si decide quando si riprende quell’ambito.
@@ -117,7 +121,7 @@ aggiunta e non filtro dei cataloghi remoti.
 - Aggiornamenti di librerie rimandati, per rischio:
   - medio: `quick-xml` (import Word, ricerca Gallica/MDZ), `reqwest` (tutte le
     chiamate di rete), `schemars` (schemi delle risposte strutturate), `rand`;
-    interfaccia: `lucide-react` 1, `@iconify-icons/game-icons` 2, `i18next`/`react-i18next`,
+    interfaccia: `lucide-react` 1, `@iconify-icons/game-icons` 2, `react-i18next`,
     `motion`; strumenti: ESLint 10, Vitest 5, jsdom, jest-dom;
   - alto: `aes-gcm`/`argon2` (cifratura di backup e chiavi) e `keyring` 4
     (chiavi API salvate), da provare con backup e chiavi reali;

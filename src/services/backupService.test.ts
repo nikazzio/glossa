@@ -448,3 +448,17 @@ describe('il ripristino', () => {
     expect(scopedDelete).toBeDefined();
   });
 });
+
+it('ripristina rimandi, provenienza e pagine escluse dopo le opere e le copie', async () => {
+  runMock.mockClear();
+  const payload = JSON.parse(backupWith([]));
+  payload.schema_version = 6;
+  payload.tables.source_merges = [{ retired_id: 'old', result_id: 'base', request_id: 'attempt', original_data: '{"works":[]}' }];
+  payload.tables.excluded_pages = [{ version_id: 'pdf-img', page_index: 7 }];
+  liveSchema.source_merges = Object.keys(payload.tables.source_merges[0]);
+  liveSchema.excluded_pages = Object.keys(payload.tables.excluded_pages[0]);
+  fsState.raw = JSON.stringify(payload);
+  await restoreBackup(t);
+  expect(runMock.mock.calls.some(([sql, values]) => sql.includes('INSERT INTO source_merges') && values?.includes('old'))).toBe(true);
+  expect(runMock.mock.calls.some(([sql, values]) => sql.includes('INSERT INTO excluded_pages') && values?.includes(7))).toBe(true);
+});

@@ -267,7 +267,19 @@ export interface LibrarySource {
 
 /** Una riga del catalogo della Biblioteca: la fonte più ciò che serve a
  *  mostrarla senza aprirla. */
+export interface CatalogCopy extends LibrarySourceVersion {
+  pages: number | null;
+  localPages: number;
+  bytes: number;
+  sizes: LibraryCatalogEntry['sizes'];
+  hasDocument: boolean;
+  principalSize: string | null;
+}
+
 export interface LibraryCatalogEntry {
+  copies?: CatalogCopy[];
+  /** Per le opere nate da un PDF, file sul disco e copia che contiene le immagini. */
+  importedPdf?: { bytes: number | null; imageVersionId: string | null };
   source: LibrarySource;
   versionId: string | null;
   manifestUrl: string | null;
@@ -322,6 +334,8 @@ export interface LibrarySourceVersion {
   expectedPages: number | null;
   /** Chiave della biblioteca nel registro dei provider, per questa copia. */
   providerKey: string | null;
+  declarationOrigin?: string | null;
+  declaredLabel?: string | null;
 }
 
 export interface LibrarySourceDetail {

@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Eraser, Eye, HardDrive, Loader2, Minimize2, ShieldCheck } from 'lucide-react';
+import { Download, Eraser, Eye, Images, Loader2, Minimize2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ClickPopover, IconButton, SectionLabel, Select, StatBlock, StatRow } from '../ui';
+import { ClickPopover, Hint, IconButton, Select, StatBlock, StatRow } from '../ui';
 import { useJobsStore } from '../../stores/jobsStore';
 import { enqueueSourceDownload, isTerminal } from '../../services/jobsService';
 import { versionProviderKey } from '../../services/libraryService';
 import {
   versionInventory,
-  type DocumentCopy,
   type SizeFolder,
 } from '../../services/inventoryService';
 import { excludedPages } from '../../services/excludedPagesService';
-import { CopyProvenance } from './CopyProvenance';
+import { enqueuePdfExtraction } from '../../services/pdfImportService';
 import { errorMessage, logger } from '../../utils/logger';
 import {
   enqueueOptimization,
@@ -29,31 +28,18 @@ import { freeVersionSize } from '../../services/vaultService';
 import { toast } from 'sonner';
 import { humanSize } from '../../utils';
 import { resolutionLabel } from '../../utils/resolutionLabel';
-import { VersionTechnicalData } from './VersionTechnicalData';
+import { InspectorSection } from './InspectorSection';
+import { VersionTechnicalData, WorkLinks } from './VersionTechnicalData';
 import { OpenPageSection, type ShownPage } from './OpenPageSection';
 import type { PageStatus } from '../viewer/PageViewer';
 import { DocumentBlock } from './DocumentBlock';
+import { isImportUrl } from '../../services/importedCopies';
 import type {
   IIIFProvider,
   LibraryCatalogEntry,
   LibrarySourceDetail,
   LibrarySourceVersion,
 } from '../../types';
-
-/** Quanto c'è sul computer, per una copia: le risoluzioni presenti, quale è
- *  la principale, quante pagine e quanto pesano. */
-interface CopyInventory {
-  sizes: SizeFolder[];
-  principal: string | null;
-  localPages: number;
-  localBytes: number;
-  /** Il documento unico, per le copie che la biblioteca serve come file. */
-  document: DocumentCopy | null;
-}
-
-function emptyInventory(): CopyInventory {
-  return { sizes: [], principal: null, localPages: 0, localBytes: 0, document: null };
-}
 
 /** La misura scritta nella configurazione di un lavoro di scaricamento, per
  *  sapere davvero cosa **quel** lavoro ha portato a casa — e non quello che
@@ -79,6 +65,7 @@ export function CopiesSection({
   detail,
   entry,
   onRefresh,
+  onManifestImported,
   openVersionId = null,
   viewedLocalSize = null,
   onViewLocalSize,
@@ -86,12 +73,12 @@ export function CopiesSection({
   provider,
   shownPage = null,
   pageStatus = null,
-  shownVersionId = null,
-  onShowVersion,
+  localPdfIds,
 }: {
   detail: LibrarySourceDetail;
   entry?: LibraryCatalogEntry;
   onRefresh: () => void;
+  onManifestImported?: () => void;
   /** Cambia quando qualcosa fuori da questa scheda ha toccato i file — una
    *  pagina conservata dal visore: le versioni locali si rileggono. */
   reloadToken?: number;
@@ -100,7 +87,7 @@ export function CopiesSection({
   openVersionId?: string | null;
   /** La versione locale che il visore sta leggendo, quando è stata scelta. */
   viewedLocalSize?: string | null;
-  onViewLocalSize?: (sizeTag: string | null) => void;
+  onViewLocalSize?: (versionId: string, sizeTag: string) => void;
   /** La biblioteca di questa copia: serve ai collegamenti dei dati tecnici. */
   provider?: IIIFProvider;
   /** La pagina aperta nel visore, per darne gli indirizzi fra i dati tecnici. */
@@ -108,64 +95,144 @@ export function CopiesSection({
   /** La pagina che il visore sta aprendo o ha appena fallito, quando è
    *  diversa da `shownPage`. */
   pageStatus?: PageStatus | null;
-  /** La copia che il visore sta mostrando, e come cambiarla. */
-  shownVersionId?: string | null;
-  onShowVersion?: (versionId: string) => void;
+  /** Il PDF è disponibile sul disco per estrarre o ripristinare pagine. */
+  localPdfIds: string[];
 }) {
   const { t } = useTranslation();
-  // Il PDF non è una voce dell'elenco: è una riga dentro la sezione del libro
-  // della copia a immagini, perché è la stessa opera in un'altra forma e la
-  // scelta di cosa visualizzare si fa lì.
-  const imageVersions = detail.versions.filter((version) => version.versionKind !== 'pdf');
-  const documentVersion = detail.versions.find((version) => version.versionKind === 'pdf') ?? null;
-
-  return (
-    // Niente intestazione di sezione qui: la tab la dà già ("Copie digitali").
-    // Niente riquadro a sfondo: la tab stessa è già il contenitore, un'altra
-    // cornice attorno sarebbe una scatola dentro la scatola.
-    <ul className="divide-y divide-rule">
-      {imageVersions.map((version) => (
-        <li key={version.id} className="space-y-3 py-4 first:pt-0">
-          <div>
-            <CopyProvenance
-              providerLabel={provider?.label}
-              className="block truncate font-display text-sm italic text-editorial-ink"
-            />
-            {/* Il tipo sta sotto il nome della biblioteca; senza nome sarebbe
-                l'unica riga e ripeterebbe quello che il segno già dice. */}
-            {provider?.label && (
-              <span className="caption-label">
-                {t(`areas.library.versionKindLabels.${version.versionKind}`)}
-              </span>
-            )}
-          </div>
-
-          <CopyDetails
-            version={version}
-            sourceId={detail.source.id}
-            documentVersion={documentVersion}
-            shownVersionId={shownVersionId}
-            onShowVersion={onShowVersion}
-            shownPage={version.id === openVersionId ? shownPage : null}
-            pageStatus={version.id === openVersionId ? pageStatus : null}
-            entry={entry && version.id === entry.versionId ? entry : undefined}
-            onRefresh={onRefresh}
-            reloadToken={reloadToken}
-            isOpenInViewer={version.id === openVersionId}
-            viewedLocalSize={viewedLocalSize}
-            onViewLocalSize={onViewLocalSize}
-          />
-
-          <VersionTechnicalData
-            version={version}
-            detail={detail}
-            provider={provider}
-            shownPage={version.id === openVersionId ? shownPage : null}
-          />
-        </li>
-      ))}
-    </ul>
+  const imageVersions = detail.versions.filter((version) => version.versionKind !== 'pdf')
+    .sort((left, right) => Number(isImportUrl(left.sourceUrl)) - Number(isImportUrl(right.sourceUrl)));
+  const documents = detail.versions.filter((version) => version.versionKind === 'pdf');
+  const documentVersion = documents.find((v) => openVersionId === v.id || openVersionId === v.id + '-img');
+  const pdfLocal = !!documentVersion && localPdfIds.includes(documentVersion.id);
+  const remoteImages = imageVersions.filter((version) => version.versionKind === 'iiif_manifest'
+    && version.sourceUrl && !isImportUrl(version.sourceUrl));
+  const pendingDeclarations = remoteImages.filter((version) =>
+    !documents.some((pdf) => pdf.declarationOrigin === version.id));
+  const extracted = imageVersions.find((version) => version.id === `${documentVersion?.id}-img`);
+  const readingPdf = Boolean(documentVersion && openVersionId === documentVersion.id);
+  const opened = readingPdf && shownPage ? extracted : imageVersions.find((version) => version.id === openVersionId && version.versionKind === 'iiif_manifest');
+  const extracting = useJobsStore((state) => state.jobs.some((job) =>
+    job.id === `extract:${documentVersion?.id}` && !isTerminal(job)));
+  const [capRevision, setCapRevision] = useState(0);
+  const versionLabel = (version: LibrarySourceVersion) => {
+    if (isImportUrl(version.sourceUrl)) return t('areas.library.extractedImages');
+    if (version.versionKind !== 'iiif_manifest') return t(`areas.library.versionKindLabels.${version.versionKind}`);
+    return remoteImages.length > 1 ? t('areas.library.namedLibraryImages', { name: version.label }) : t('areas.library.libraryImages');
+  };
+  const renderDetails = (version: LibrarySourceVersion, parent = documents.find(v => v.id + '-img' === version.id)) => (
+    <>
+      <CopyDetails
+        version={version}
+        documentVersion={parent ?? null}
+        pdfLocal={!!parent && localPdfIds.includes(parent.id)}
+        onCapChanged={() => setCapRevision((value) => value + 1)}
+        entry={entry && version.id === entry.versionId ? entry : undefined}
+        onRefresh={onRefresh}
+        reloadToken={reloadToken}
+        isOpenInViewer={version.id === openVersionId}
+        viewedLocalSize={viewedLocalSize}
+        onViewLocalSize={onViewLocalSize}
+      />
+      <VersionTechnicalData version={version} shownPage={version.id === openVersionId ? shownPage : null} />
+    </>
   );
+  return (
+    <div className="min-w-0 space-y-5">
+      {opened && <CurrentPage key={opened.id} version={opened} shownPage={shownPage} pageStatus={pageStatus}
+        pdfContext={readingPdf}
+        restorePdfId={pdfLocal && opened.id === extracted?.id ? documentVersion?.id : undefined}
+        locked={extracting && opened.id === extracted?.id} capRevision={capRevision} onRefresh={onRefresh} />}
+      {(documents.length ? documents : [null]).map((pdf, index) => {
+        const images = imageVersions.find((version) => version.id === pdf?.id + '-img');
+        const origin = remoteImages.find((version) => version.id === pdf?.declarationOrigin);
+        return <DocumentBlock key={pdf?.id ?? 'absent'} name={documents.length > 1 ? 'PDF ' + (index + 1) : 'PDF'}
+          sourceId={detail.source.id} manifests={index === 0 ? pendingDeclarations : []}
+          manifestProviderKey={origin?.providerKey ?? (remoteImages.length === 1 ? remoteImages[0].providerKey : null)}
+          documentVersion={pdf} extractedVersionId={images?.id} onChanged={onRefresh}
+          onManifestImported={onManifestImported} reloadToken={reloadToken}>
+          {images ? renderDetails(images) : <InactiveImageFiles reason={t('areas.library.noExtractedImages')} />}
+        </DocumentBlock>;
+      })}
+      {remoteImages.length === 0 && (
+        <InspectorSection label={t('areas.library.libraryImages')} icon={Images}>
+          <div className="flex items-center gap-2">
+            <Select className="min-w-0 flex-1" disabled ariaLabel={t('areas.library.sizeCap')} value="" onChange={() => {}}
+              options={[{ value: '', label: t('areas.library.noOnlineImages') }]} />
+            <IconButton size="sm" disabled title={t('areas.library.noOnlineImages')}><Download size={13} /></IconButton>
+          </div>
+          <InactiveImageFiles reason={t('areas.library.noOnlineImages')} />
+        </InspectorSection>
+      )}
+      {imageVersions.filter((version) => !documents.some((pdf) => pdf.id + '-img' === version.id)).map((version) => (
+        <InspectorSection key={version.id} label={versionLabel(version)} icon={Images}>
+          {renderDetails(version)}
+        </InspectorSection>
+      ))}
+      <WorkLinks detail={detail} provider={provider} />
+    </div>
+  );
+}
+
+function InactiveImageFiles({ reason, pages = '—' }: { reason: string; pages?: string }) {
+  const { t } = useTranslation();
+  const commands = [
+    { icon: Eye, label: 'localVersionRead' }, { icon: ShieldCheck, label: 'verify' },
+    { icon: Minimize2, label: 'compressAction' }, { icon: Eraser, label: 'freeSizeAction' },
+  ] as const;
+  return <div className="space-y-2">
+    <div className="flex flex-wrap gap-1">{commands.map(({ icon: Icon, label }) => (
+      <IconButton key={label} size="sm" disabled title={`${t(`areas.library.${label}`)} · ${reason}`}>
+        <Icon size={13} />
+      </IconButton>
+    ))}</div>
+    <StatRow label={t('areas.library.pagesField')} value={pages} />
+    <StatRow label={t('areas.library.localVersionSpace')} value="—" />
+    <StatBlock label={t('areas.library.statusField')} value={reason} />
+  </div>;
+}
+
+function CurrentPage({ version, shownPage, pageStatus, locked, capRevision, onRefresh, pdfContext, restorePdfId }: {
+  version: LibrarySourceVersion;
+  shownPage: ShownPage | null;
+  pageStatus: PageStatus | null;
+  locked: boolean;
+  capRevision: number;
+  pdfContext: boolean;
+  restorePdfId?: string;
+  onRefresh: () => void;
+}) {
+  const { t } = useTranslation();
+  const [settings, setSettings] = useState<{ provider: string; size: string | null; cap: string }>();
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let current = true;
+    void Promise.allSettled([versionInventory(version.id), getVersionSizeCap(version.id),
+      version.providerKey ?? versionProviderKey(version.id)] as const).then(([inventory, cap, key]) => {
+      if (!current) return;
+      const local = inventory.status === 'fulfilled' ? inventory.value : null;
+      const provider = local?.providerKey ?? (key.status === 'fulfilled' ? key.value : version.providerKey);
+      setFailed(inventory.status === 'rejected' || (!provider && key.status === 'rejected'));
+      setSettings({ provider: provider ?? 'generic', size: local?.principal ?? null,
+        cap: (cap.status === 'fulfilled' ? cap.value : null) ?? DEFAULT_SIZE_CAP });
+    });
+    return () => { current = false; };
+  }, [version, capRevision, retry]);
+  return <>
+    <OpenPageSection version={version} providerKey={settings?.provider ?? version.providerKey ?? 'generic'}
+      shownPage={shownPage} pageStatus={pageStatus} pdfContext={pdfContext} restorePdfId={restorePdfId} bookSize={settings?.size ?? null}
+      sizeCap={settings?.cap ?? DEFAULT_SIZE_CAP} extracted={isImportUrl(version.sourceUrl)}
+      locked={locked || !settings || failed} onChanged={onRefresh} />
+    {failed && <InventoryError onRetry={() => setRetry((value) => value + 1)} label={t('areas.library.inventoryFailed')} />}
+  </>;
+}
+
+function InventoryError({ label, onRetry }: { label: string; onRetry: () => void }) {
+  const { t } = useTranslation();
+  return <div className="flex flex-wrap items-center justify-between gap-2">
+    <span role="status" className="text-xs text-editorial-warning">{label}</span>
+    <IconButton size="sm" title={t('common.retry')} onClick={onRetry}><RefreshCw size={13} /></IconButton>
+  </div>;
 }
 
 /** Quanto c'è sul computer di questa copia, a ogni risoluzione: lo chiede al
@@ -176,44 +243,37 @@ export function CopiesSection({
  *  comparire la versione appena creata. */
 function CopyDetails({
   version,
-  sourceId,
   documentVersion,
-  shownVersionId,
-  onShowVersion,
+  pdfLocal,
   entry,
   onRefresh,
   reloadToken,
   isOpenInViewer,
   viewedLocalSize,
   onViewLocalSize,
-  shownPage,
-  pageStatus,
+  onCapChanged,
 }: {
   version: LibrarySourceVersion;
-  sourceId: string;
   /** La copia PDF della stessa opera, quando la biblioteca l'ha dichiarata. */
   documentVersion: LibrarySourceVersion | null;
-  shownVersionId?: string | null;
-  onShowVersion?: (versionId: string) => void;
-  /** La pagina aperta nel visore, quando è di questa copia. */
-  shownPage?: ShownPage | null;
-  /** La pagina che il visore sta aprendo o ha appena fallito, quando è
-   *  diversa da `shownPage`. */
-  pageStatus?: PageStatus | null;
+  /** La copia a immagini estratta dal PDF, se c'è. */
+  pdfLocal: boolean;
+  onCapChanged: () => void;
   entry?: LibraryCatalogEntry;
   onRefresh: () => void;
   reloadToken: number;
   isOpenInViewer: boolean;
   viewedLocalSize: string | null;
-  onViewLocalSize?: (sizeTag: string | null) => void;
+  onViewLocalSize?: (versionId: string, sizeTag: string) => void;
 }) {
   const { t } = useTranslation();
   const jobs = useJobsStore((state) => state.jobs);
-  const [fetched, setFetched] = useState<CopyInventory | null>(null);
+  const [inventoryFailed, setInventoryFailed] = useState(false);
+  const [localSizes, setLocalSizes] = useState<SizeFolder[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [excluded, setExcluded] = useState(0);
-  const [sizeCap, setSizeCap] = useState(DEFAULT_SIZE_CAP);
+  const [excludedList, setExcludedList] = useState<number[]>([]);
+  const excluded = excludedList.length;
   const providerKeyRef = useRef<string | null>(null);
 
   // Si rilegge anche quando il catalogo l'aveva già dato: dopo una
@@ -226,23 +286,14 @@ function CopyDetails({
     let cancelled = false;
     void versionInventory(version.id).then((result) => {
       if (!cancelled) {
-        setFetched(
-          result
-            ? {
-                sizes: result.sizes,
-                principal: result.principal,
-                localPages: result.sizes.find((size) => size.sizeTag === result.principal)?.pages ?? 0,
-                localBytes: result.sizes.reduce((total, size) => total + size.bytes, 0),
-                document: result.document,
-              }
-            : emptyInventory(),
-        );
+        setInventoryFailed(false);
+        setLocalSizes(result?.sizes ?? []);
       }
-    });
+    }).catch(() => { if (!cancelled) setInventoryFailed(true); });
     return () => {
       cancelled = true;
     };
-  }, [version.id, reloadTick, reloadToken]);
+  }, [version, reloadTick, reloadToken]);
 
   const reload = () => setReloadTick((tick) => tick + 1);
 
@@ -259,39 +310,6 @@ function CopyDetails({
     return key;
   };
 
-  // Come sopra, ma sincrona: serve a un componente figlio che chiede la chiave
-  // come prop e non può aspettare una promessa. Le versioni vecchie, senza
-  // chiave salvata nei metadati, hanno comunque bisogno della lettura dal
-  // deposito — senza, i comandi sulla pagina leggevano e scrivevano sotto
-  // «generic» invece della cartella vera.
-  const [resolvedProviderKey, setResolvedProviderKey] = useState<string | null>(
-    entry?.providerKey ?? version.providerKey ?? null,
-  );
-  useEffect(() => {
-    if (resolvedProviderKey) return;
-    let cancelled = false;
-    void versionProviderKey(version.id).then((key) => {
-      if (!cancelled) setResolvedProviderKey(key ?? 'generic');
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [version.id, resolvedProviderKey]);
-
-  const inventory: CopyInventory = fetched ?? emptyInventory();
-  // La risoluzione scelta per questa copia vale anche prima di scaricare il
-  // libro: è lì che finisce una pagina presa da sola leggendo online.
-  useEffect(() => {
-    let cancelled = false;
-    void getVersionSizeCap(version.id)
-      .then((stored) => {
-        if (!cancelled) setSizeCap(stored ?? DEFAULT_SIZE_CAP);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [version.id, reloadTick]);
 
   // Le pagine tolte di proposito non sono un buco: vanno dette, altrimenti la
   // copia sembra incompleta per un guasto.
@@ -299,24 +317,38 @@ function CopyDetails({
     let cancelled = false;
     void excludedPages(version.id)
       .then((pages) => {
-        if (!cancelled) setExcluded(pages.size);
+        if (!cancelled) setExcludedList([...pages].sort((a, b) => a - b));
       })
       .catch(() => {
-        if (!cancelled) setExcluded(0);
+        if (!cancelled) setExcludedList([]);
       });
     return () => {
       cancelled = true;
     };
-  }, [version.id, reloadToken, reloadTick]);
+  }, [version, reloadToken, reloadTick]);
 
-  const reading = fetched === null;
-  const expectedPages = entry?.expectedPages ?? version.expectedPages ?? 0;
-  const { sizes, principal, localPages, localBytes } = inventory;
-  // Le pagine contate dal deposito, oppure le cartelle di misura quando
-  // l'inventario non risponde ma il catalogo sa già che c'è qualcosa.
-  const hasLocalPages = localPages > 0 || sizes.some((size) => size.pages > 0);
+  const reading = localSizes === null;
+  const expectedPages = version.expectedPages ?? entry?.expectedPages ?? 0;
+  const sizes = localSizes ?? [];
+  const localBytes = sizes.reduce((sum, size) => sum + size.bytes, 0);
+  const hasLocalPages = sizes.some((size) => size.pages > 0);
   const runningDownload = jobs.some((job) => job.id === `download:${version.id}` && !isTerminal(job));
   const lastDownload = jobs.find((job) => job.id === `download:${version.id}`);
+  const extracted = isImportUrl(version.sourceUrl);
+  const extractJob = extracted ? jobs.find((job) => job.id === `extract:${documentVersion?.id}`) : undefined;
+  const extracting = Boolean(extractJob && !isTerminal(extractJob));
+  const recover = async (page?: number) => {
+    if (!documentVersion || !pdfLocal) return;
+    setBusy(true);
+    try {
+      useJobsStore.getState().applyChange(await enqueuePdfExtraction(documentVersion.id, page));
+    } catch (error) {
+      logger.warn('library.document.extractFailed', { reason: errorMessage(error) });
+      toast.error(t('areas.library.extractFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
   // Una compressione finita ha cambiato le cartelle: la lista delle versioni
   // locali va riletta, altrimenti la copia appena ricavata non compare finché
   // non si riapre l'opera. Un download fallito o annullato rilegge anche lui —
@@ -362,7 +394,10 @@ function CopyDetails({
     });
   }, [version.id]);
 
+  const seenDownload = useRef(completedDownloadKey);
   useEffect(() => {
+    if (seenDownload.current === completedDownloadKey) return;
+    seenDownload.current = completedDownloadKey;
     if (!completedDownload) return;
     const kept = sizeTagOfConfig(completedDownload.config) ?? DEFAULT_SIZE_CAP;
     void consolidate(kept).catch((error: unknown) => {
@@ -372,44 +407,50 @@ function CopyDetails({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `completedDownloadKey` è la chiave primitiva voluta: `completedDownload` cambierebbe riferimento a ogni render senza motivo.
   }, [completedDownloadKey, consolidate]);
 
-  const startDownload = async () => {
+  const startDownload = async (sizeTag: string) => {
     if (!version.sourceUrl) return;
     const job = await enqueueSourceDownload({
       providerKey: await providerKey(),
       manifestUrl: version.sourceUrl,
       versionId: version.id,
+      sizeTag,
     });
     useJobsStore.getState().applyChange(job);
     toast.success(t('areas.library.downloadQueued'));
   };
 
-  const verify = async () => {
+  const verify = async (size: SizeFolder) => {
     setBusy(true);
     try {
-      const principalSize = sizes.find((size) => size.sizeTag === principal);
-      if (!principalSize) {
-        toast.info(t('areas.library.verifyNothing'));
-        return;
-      }
+      const current = await versionInventory(version.id);
+      const pages = current?.sizes.find((copy) => copy.sizeTag === size.sizeTag && copy.derived === size.derived);
+      const count = pages?.pages ?? 0;
+      const exclusions = await excludedPages(version.id);
+      reload();
       if (expectedPages <= 0) {
-        toast.info(t('areas.library.verifyNoExpected', { count: principalSize.pages }));
+        toast.info(t('areas.library.verifyNoExpected', { count }));
         return;
       }
       // Stessa formula di "completo" usata sulla riga della misura: le pagine
       // escluse di proposito non sono un buco, e senza contarle qui il
       // comando proponeva di riscaricare quello che avevi già deciso di non
       // avere.
-      const missing = Math.max(0, expectedPages - principalSize.pages - principalSize.missing - excluded);
+      const missing = Math.max(0, expectedPages - count - (pages?.missing ?? 0) - exclusions.size);
       if (missing === 0) {
-        toast.success(t('areas.library.verifyIntact', { count: principalSize.pages }));
+        toast.success(t('areas.library.verifyIntact', { count }));
+        return;
+      }
+      if (extracted && !pdfLocal) {
+        toast.info(t('areas.library.recoverNeedsPdf'));
         return;
       }
       const confirmed = await confirm({
         title: t('areas.library.verifyMissingTitle', { count: missing }),
-        message: t('areas.library.verifyMissingMessage', { total: expectedPages }),
-        confirmLabel: t('areas.library.verifyDownloadMissing'),
+        message: t(extracted ? 'areas.library.recoverImages' : 'areas.library.verifyMissingMessage', { total: expectedPages }),
+        confirmLabel: t(extracted ? 'areas.library.restoreMissing' : 'areas.library.verifyDownloadMissing'),
       });
-      if (confirmed) await startDownload();
+      if (confirmed && extracted) await recover();
+      else if (confirmed) await startDownload(size.sizeTag);
     } catch (error: unknown) {
       const reason = error instanceof Error ? error.message : String(error);
       toast.error(
@@ -445,33 +486,17 @@ function CopyDetails({
   };
 
   return (
-    <div className="space-y-8 border-t border-rule pt-4">
-      {/* La pagina aperta viene prima: è il contesto in cui si sta mentre si
-          legge, e i suoi comandi sono quelli che si cercano subito. */}
-      {version.versionKind === 'iiif_manifest' && (
-        <OpenPageSection
-          version={version}
-          providerKey={resolvedProviderKey ?? 'generic'}
-          shownPage={isOpenInViewer ? (shownPage ?? null) : null}
-          pageStatus={isOpenInViewer ? (pageStatus ?? null) : null}
-          bookSize={principal}
-          sizeCap={sizeCap}
-          onChanged={reloadAll}
-        />
-      )}
-      {/* Il libro: prima come si prende, poi cosa se n'è già preso. Sopra
-          resta la pagina che si sta leggendo, che è un'altra scala. */}
-      <section className="space-y-3">
-        {/* Nell'intestazione non restano comandi: verifica, ricompressione ed
-            eliminazione riguardano le pagine sul disco, e stanno sulla riga che
-            le descrive. */}
-        <SectionLabel icon={HardDrive} label={t('areas.library.bookSection')} />
-
-        {/* Le digitalizzazioni a immagini si scaricano dal manifesto; il
-            documento unico ha la sua sezione. Per un file di altro tipo non
-            c'è niente da chiedere alla biblioteca, e offrirlo prometterebbe un
-            lavoro che finisce in errore. */}
-        {version.versionKind === 'iiif_manifest' ? (
+    <div className="space-y-3">
+      <section className="min-w-0 space-y-3">
+        {reading && !inventoryFailed && <span role="status" className="text-xs text-editorial-muted">{t('areas.library.inventoryLoading')}</span>}
+        {inventoryFailed && <InventoryError label={t('areas.library.inventoryFailed')} onRetry={reload} />}
+        {isImportUrl(version.sourceUrl) ? (
+          <div className="space-y-2">
+            {extractJob?.error?.includes('extraction_incomplete:') && <StatBlock
+              label={t('areas.library.missingImages')} value={extractJob.error.split('extraction_incomplete:')[1]} />}
+            <RestoreExcluded pages={excludedList} disabled={!pdfLocal || extracting || busy} onRestore={recover} />
+          </div>
+        ) : version.versionKind === 'iiif_manifest' ? (
           <DownloadRow
             version={version}
             existingSizes={sizes}
@@ -479,14 +504,15 @@ function CopyDetails({
             excluded={excluded}
             disabled={busy || runningDownload || !version.sourceUrl}
             onDownloaded={reloadAll}
+            onCapChanged={onCapChanged}
           />
         ) : (
           <p className="text-xs text-editorial-muted">{t('areas.library.downloadOnlyImages')}</p>
         )}
 
-        <StatBlock label={t('areas.library.occupiedField')} value={humanSize(localBytes)} />
+        {sizes.length > 1 && <StatRow label={t('areas.library.occupiedField')} value={humanSize(localBytes)} />}
 
-        {!reading && !hasLocalPages && (
+        {!extracted && version.versionKind === 'iiif_manifest' && !reading && !hasLocalPages && (
           <p className="text-xs text-editorial-muted">
             {lastDownload?.status === 'error'
               ? t('areas.library.localVersionLastDownloadFailed')
@@ -501,6 +527,10 @@ function CopyDetails({
             {t('areas.library.excludedPagesCount', { count: excluded })}
           </p>
         )}
+        {sizes.length === 0 && <InactiveImageFiles
+          reason={t(inventoryFailed ? 'areas.library.inventoryFailed' : reading ? 'areas.library.inventoryLoading' : 'areas.library.noLocalImages')}
+          pages={expectedPages && !reading && !inventoryFailed ? t('areas.library.resolutionPages', { done: 0, total: expectedPages }) : '—'}
+        />}
         {sizes.length > 0 && (
           <div className="space-y-4 pt-1">
             {sizes.map((size) => (
@@ -510,36 +540,18 @@ function CopyDetails({
                 size={size}
                 onCompressed={reloadAll}
                 expectedPages={expectedPages}
-                viewing={isOpenInViewer && shownVersionId === version.id && viewedLocalSize === size.sizeTag}
-                onView={
-                  onViewLocalSize
-                    ? (sizeTag) => {
-                        // Scegliere una misura è anche scegliere le immagini:
-                        // se a schermo c'è il PDF, si torna indietro.
-                        onShowVersion?.(version.id);
-                        onViewLocalSize(sizeTag);
-                      }
-                    : undefined
-                }
+                extracted={extracted}
+                extracting={extracting}
+                viewing={isOpenInViewer && viewedLocalSize === size.sizeTag}
+                onView={() => onViewLocalSize?.(version.id, size.sizeTag)}
                 onFree={freeSizeRow(size)}
-                onVerify={verify}
+                onVerify={() => verify(size)}
                 excluded={excluded}
               />
             ))}
           </div>
         )}
 
-        {/* Il PDF è la stessa opera in un'altra forma: sta qui, sotto le copie
-            a immagini, perché è qui che si sceglie cosa visualizzare. */}
-        <DocumentBlock
-          sourceId={sourceId}
-          imagesVersion={version}
-          documentVersion={documentVersion}
-          shownVersionId={shownVersionId}
-          onShowVersion={onShowVersion}
-          onChanged={reloadAll}
-          reloadToken={reloadToken}
-        />
       </section>
     </div>
   );
@@ -552,6 +564,8 @@ function ResolutionRow({
   version,
   size,
   expectedPages,
+  extracted,
+  extracting,
   viewing,
   onView,
   onFree,
@@ -566,9 +580,11 @@ function ResolutionRow({
   excluded: number;
   expectedPages: number;
   /** Vero quando il visore sta leggendo proprio questa versione. */
+  extracted: boolean;
+  extracting: boolean;
   viewing: boolean;
+  onView: () => void;
   /** Presente solo per la digitalizzazione aperta nel visore. */
-  onView?: (sizeTag: string) => void;
   onFree: () => Promise<void>;
   onVerify: () => Promise<void>;
   onCompressed: () => void;
@@ -586,24 +602,17 @@ function ResolutionRow({
   const complete = expectedPages > 0 && size.pages + size.missing + excluded >= expectedPages;
 
   return (
-    <div className="space-y-2 border-t border-rule pt-3 first:border-t-0 first:pt-0">
-      <div className="flex items-center justify-between gap-2">
+    <div className="space-y-2 border-l border-rule pl-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 truncate font-display text-sm italic text-editorial-ink">
-          {resolutionLabel(size.sizeTag, t)}
+          {extracted ? t('areas.library.pdfPageImages') : resolutionLabel(size.sizeTag, t)}
         </span>
         <span className="flex shrink-0 items-center gap-1">
-          {onView && (
-            <IconButton
-              size="sm"
-              tone={viewing ? 'accent' : 'default'}
-              onClick={() => onView(size.sizeTag)}
-              ariaPressed={viewing}
-              disabled={viewing || size.pages === 0}
-              title={t(viewing ? 'areas.library.localVersionBeingRead' : 'areas.library.localVersionRead')}
-            >
-              <Eye size={13} />
-            </IconButton>
-          )}
+          <IconButton size="sm" tone={viewing ? 'accent' : 'default'} ariaPressed={viewing}
+            disabled={size.pages === 0 || viewing} onClick={onView}
+            title={t(viewing ? 'areas.library.localVersionBeingRead' : 'areas.library.localVersionRead')}>
+            <Eye size={13} />
+          </IconButton>
           {/* I tre comandi che riguardano queste pagine, nell'ordine in cui si
               usano: controlla, alleggerisci, elimina. */}
           <IconButton
@@ -612,20 +621,19 @@ function ResolutionRow({
               setBusy(true);
               void onVerify().finally(() => setBusy(false));
             }}
-            disabled={busy || size.pages === 0}
+            disabled={busy || extracting}
             title={t('areas.library.verify')}
           >
             <ShieldCheck size={13} />
           </IconButton>
           {/* Una copia già ridotta non si ricomprime: il motore la rifiuta, e
               offrire il comando prometterebbe qualcosa che non succede. */}
-          {!size.derived && size.pages > 0 && (
-            <CompressPopover
+          <CompressPopover
+              disabled={extracting || size.derived || size.pages === 0}
               version={version}
               sourceTag={size.sizeTag}
               onRefresh={onCompressed}
             />
-          )}
           <IconButton
             size="sm"
             tone="danger"
@@ -633,7 +641,7 @@ function ResolutionRow({
               setBusy(true);
               void onFree().finally(() => setBusy(false));
             }}
-            disabled={busy}
+            disabled={busy || extracting}
             title={t('areas.library.freeSizeAction')}
           >
             <Eraser size={13} />
@@ -648,14 +656,14 @@ function ResolutionRow({
           value={
             size.derived
               ? t('areas.library.localVersionDerived')
-              : t('areas.library.localVersionDownloaded')
+              : t(extracted ? 'areas.library.extractedImages' : 'areas.library.localVersionDownloaded')
           }
         />
         <StatRow label={t('areas.library.pagesField')} value={pagesLabel} />
         <StatRow label={t('areas.library.localVersionSpace')} value={humanSize(size.bytes)} />
         <StatRow
           label={t('areas.library.statusField')}
-          value={t(complete ? 'areas.library.localVersionComplete' : 'areas.library.localVersionPartial')}
+          value={t(extracting ? 'areas.library.extractPending' : expectedPages <= 0 ? 'areas.library.totalUnknown' : complete ? 'areas.library.localVersionComplete' : 'areas.library.localVersionPartial')}
         />
         {size.missing > 0 && (
           <StatRow
@@ -679,6 +687,7 @@ function DownloadRow({
   excluded,
   disabled,
   onDownloaded,
+  onCapChanged,
 }: {
   version: LibrarySourceVersion;
   existingSizes: SizeFolder[];
@@ -689,6 +698,7 @@ function DownloadRow({
   disabled: boolean;
   /** Lo scaricamento è partito: chi mostra le versioni locali deve rileggere. */
   onDownloaded: () => void;
+  onCapChanged: () => void;
 }) {
   const { t } = useTranslation();
   const applyChange = useJobsStore((state) => state.applyChange);
@@ -708,6 +718,7 @@ function DownloadRow({
   const changeCap = async (value: string) => {
     setCap(value);
     await setVersionSizeCap(version.id, value);
+    onCapChanged();
   };
 
   const targetSize = existingSizes.find((size) => size.sizeTag === cap);
@@ -764,11 +775,12 @@ function DownloadRow({
 
   return (
     <div className="flex items-center gap-2 py-2">
+      <Hint label={t('areas.library.downloadResolutionHint')} />
       <Select
         value={cap ?? ''}
         onChange={(value) => void changeCap(value)}
         ariaLabel={t('areas.library.sizeCap')}
-        className="flex-1"
+        className="min-w-0 flex-1"
         options={SIZE_CAPS.map((value) => ({ value, label: resolutionLabel(value, t) }))}
       />
       <IconButton
@@ -793,11 +805,13 @@ function DownloadRow({
 function CompressPopover({
   version,
   sourceTag,
+  disabled,
   onRefresh,
 }: {
   version: LibrarySourceVersion;
   /** La misura della copia: la riga che ospita il comando. */
   sourceTag: string;
+  disabled: boolean;
   onRefresh: () => void;
 }) {
   const { t } = useTranslation();
@@ -818,7 +832,7 @@ function CompressPopover({
     if (quality === null) return;
     const confirmed = await confirm({
       title: t('areas.library.compressTitle'),
-      message: t('areas.library.compressMessage'),
+      message: t(isImportUrl(version.sourceUrl) ? 'areas.library.compressExtracted' : 'areas.library.compressMessage'),
       confirmLabel: t('areas.library.compressConfirm'),
       danger: true,
     });
@@ -849,8 +863,8 @@ function CompressPopover({
       trigger={
         <IconButton
           size="sm"
-          disabled={running}
-          title={t('areas.library.compressAction')}
+          disabled={running || disabled}
+          title={disabled ? t('areas.library.compressUnavailable') : t('areas.library.compressAction')}
           ariaPressed={open}
         >
           <Minimize2 size={13} className={running ? 'animate-spin' : undefined} />
@@ -878,4 +892,21 @@ function CompressPopover({
       </div>
     </ClickPopover>
   );
+}
+
+function RestoreExcluded({ pages, disabled, onRestore }: {
+  pages: number[];
+  disabled: boolean;
+  onRestore: (page: number) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const [selected, setSelected] = useState<number>();
+  const page = selected && pages.includes(selected) ? selected : pages[0];
+  return <div className="flex items-center gap-2">
+    <Select className="min-w-0 max-w-full" ariaLabel={t('areas.library.excludedPage')} disabled={!pages.length} value={page == null ? '' : String(page)}
+      options={pages.length === 0 ? [{ value: '', label: t('areas.library.noExclusions') }] : pages.map((n) => ({ value: String(n), label: t('areas.library.excludedPageNumber', { page: n }) }))}
+      onChange={(value) => setSelected(Number(value))} />
+    <IconButton size="sm" disabled={disabled || page == null} title={t(page == null ? 'areas.library.noExclusions' : disabled ? 'areas.library.restoreUnavailable' : 'areas.library.restorePdfPage', { page })}
+      onClick={() => { if (page != null) void onRestore(page); }}><Images size={13} /></IconButton>
+  </div>;
 }

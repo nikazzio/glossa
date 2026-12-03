@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { createDocument } from '../../services/transcriptionService';
 import { getLibrarySourceDetail, listLibraryCatalog } from '../../services/libraryService';
+import { isImportUrl } from '../../services/importedCopies';
 import { versionInventory } from '../../services/inventoryService';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { Dialog, DialogCancelButton, DialogConfirmButton, FIELD_CLASSNAME, FieldLabel, LinkChip, SegmentedControl, Select } from '../ui';
@@ -14,6 +15,8 @@ const MAX_SOURCE_RESULTS = 8;
 interface ReadableVersionOption {
   id: string;
   versionKind: 'iiif_manifest' | 'pdf';
+  extracted: boolean;
+  label: string;
 }
 
 interface CreateTranscriptionDialogProps {
@@ -103,36 +106,21 @@ export function CreateTranscriptionDialog({
             (version.versionKind === 'iiif_manifest' || version.versionKind === 'pdf') &&
             Boolean(version.sourceUrl),
         );
-        // Il manifesto IIIF si apre in streaming, non serve averlo scaricato.
-        // Il PDF invece lo apre solo il visore locale: senza un documento già
-        // scaricato la scelta porterebbe subito a una pagina che non si apre.
-        const pdfAvailability = await Promise.all(
-          candidates
-            .filter((version) => version.versionKind === 'pdf')
-            .map((version) => versionInventory(version.id).then((inventory) => [version.id, Boolean(inventory?.document)] as const)),
-        );
+        const available = await Promise.all(candidates.map(async (version) => {
+          if (version.versionKind !== 'pdf' && !isImportUrl(version.sourceUrl)) return true;
+          const local = await versionInventory(version.id);
+          return version.versionKind === 'pdf' ? Boolean(local?.document)
+            : Boolean(local?.hasManifest && local.sizes.some(size => size.pages > 0));
+        }));
         if (cancelled) return;
-        const downloadedPdfIds = new Set(pdfAvailability.filter(([, hasDocument]) => hasDocument).map(([id]) => id));
-        const readable = candidates.filter(
-          (version) => version.versionKind === 'iiif_manifest' || downloadedPdfIds.has(version.id),
-        );
-        // Con la scelta fatta dalla scheda dell'opera si parte da quella;
-        // scegliendo un'opera qui invece si parte dalla sua copia primaria.
+        const versions = candidates.filter((_,index)=>available[index]).map(version=>({
+          id:version.id, versionKind:version.versionKind, label:version.label,
+          extracted:version.versionKind==='iiif_manifest' && isImportUrl(version.sourceUrl),
+        }));
         const fallback = sourceId ? sourceVersionId : pickedSource?.versionId ?? sourceVersionId;
-        const startingVersion = readable.find((version) => version.id === fallback) ?? readable[0] ?? null;
-        // Al massimo due scelte: la copia di partenza più una dell'altro tipo.
-        // Un'opera con due manifesti IIIF avrebbe altrimenti due voci
-        // "Immagini" indistinguibili in interfaccia.
-        const opposite = startingVersion
-          ? readable.find((version) => version.versionKind !== startingVersion.versionKind)
-          : undefined;
-        const versions = [startingVersion, opposite]
-          .filter((version): version is NonNullable<typeof version> => Boolean(version))
-          .map((version) => ({ id: version.id, versionKind: version.versionKind }));
         setReadableVersions(versions);
-        setChosenVersionId((current) =>
-          current && versions.some((version) => version.id === current) ? current : fallback,
-        );
+        setChosenVersionId(current => versions.find(v=>v.id===current)?.id
+          ?? versions.find(v=>v.id===fallback)?.id ?? versions[0]?.id ?? null);
       })
       .catch(() => {
         if (!cancelled) {
@@ -323,7 +311,8 @@ export function CreateTranscriptionDialog({
               ariaLabel={t('transcription.chooseStartingCopy')}
               options={readableVersions.map((version) => ({
                 value: version.id,
-                label: t(version.versionKind === 'pdf' ? 'transcription.sourcePdf' : 'transcription.sourceImages'),
+                label: t(version.versionKind === 'pdf' ? 'transcription.sourcePdf' : version.extracted ? 'areas.library.extractedImages' : 'transcription.sourceImages')
+                  + (readableVersions.filter(v=>v.versionKind===version.versionKind && v.extracted===version.extracted).length>1 ? ' · '+version.label : ''),
                 icon: version.versionKind === 'pdf' ? <FileText size={14} /> : <Images size={14} />,
               }))}
             />

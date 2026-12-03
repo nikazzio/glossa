@@ -1192,8 +1192,8 @@
     "removeDocument": "Remove transcription",
     "sourceImages": "Images",
     "sourcePdf": "PDF",
-    "sourceImagesUnaligned": "Images (page numbers differ from the PDF)",
-    "sourcePdfUnaligned": "PDF (page numbers differ from the images)",
+    "sourceImagesUnaligned": "Images · independent pagination",
+    "sourcePdfUnaligned": "PDF · independent pagination",
     "unlink": "Detach text from viewer",
     "relink": "Reattach text to viewer",
     "textPrevPage": "Previous text page",
@@ -1314,7 +1314,9 @@
       "modelFromWorkspace": "from the workspace",
       "modelFromDocument": "this document only",
       "refineNeedsKey": "the service key is missing",
-      "image": "Image sent"
+      "image": "Image sent",
+      "needsExtractedPages": "Automatic reading needs the pages extracted from the PDF: extract them from the work page in the Library.",
+      "pageNotExtracted": "This page is not on the computer: extract the PDF pages from the work page."
     },
     "log": {
       "title": "Transcription log",
@@ -1563,7 +1565,7 @@
       "localVersionDerived": "Created on this computer",
       "localVersionComplete": "Complete",
       "localVersionPartial": "Incomplete",
-      "localVersionNeverDownloaded": "Never downloaded",
+      "localVersionNeverDownloaded": "No pages saved on this computer",
       "localVersionLastDownloadFailed": "Last download failed",
       "localVersionNotServed": "{{count}} not served by the library",
       "compressAction": "Recompress the pages",
@@ -1583,9 +1585,9 @@
       "filters": {
         "searchLabel": "Search the Library",
         "searchPlaceholder": "Search all data: title, author, printer, place, notes…",
-        "availabilityRemote": "Online only",
+        "availabilityRemote": "Catalog only",
         "availabilityPartial": "Partly downloaded",
-        "availabilityComplete": "Downloaded",
+        "availabilityComplete": "On this computer",
         "clear": "Clear filters",
         "noMatches": "No work matches these filters",
         "saveView": "Save the current filters as a view",
@@ -1598,7 +1600,12 @@
           "creator": "By author",
           "year": "By year",
           "added": "Recently added",
-          "opened": "Recently opened"
+          "opened": "Recently opened",
+          "imprint": "Place and printer",
+          "provider": "Library",
+          "pages": "Pages",
+          "availability": "Availability",
+          "stage": "Stage"
         },
         "centuryValue": "{{century}} c.",
         "all": {
@@ -1721,6 +1728,7 @@
       "sourceHoldingField": "Holding institution",
       "sourcePageUrlField": "Web page",
       "sourceCatalogUrlField": "Catalog record",
+      "catalogDetails": "Details",
       "moreActions": "More actions",
       "inspectorLabel": "Work information",
       "inspectorPanelTitle": "Work details",
@@ -1731,6 +1739,8 @@
       "digitalizationLabel": "Digitisation",
       "openOnLibrarySite": "Open on the library website",
       "otherMetadata": "Other metadata",
+      "workLinks": "Work links",
+      "noWorkLinks": "No links are available for this work.",
       "technicalData": "Technical data",
       "notesPlaceholder": "Write your notes on this work here…",
       "notesSaving": "Saving…",
@@ -1787,6 +1797,7 @@
         "notes": "Notes"
       },
       "fieldGroups": {
+        "identity": "Work identity",
         "content": "Content",
         "copy": "Copy",
         "provenance": "Provenance",
@@ -1833,10 +1844,12 @@
       "documentNotHere": "PDF not on disk",
       "documentNotHereHint": "Download it from the PDF section of the work record.",
       "documentChecking": "checking",
-      "documentNoManifest": "cannot be checked without a IIIF address",
+      "documentDeclared": "PDF declared by the library",
+      "noOtherDeclaredPdf": "No other PDFs declared by the checked manifests",
+      "documentNoManifest": "No PDF on this computer",
       "documentField": "PDF",
       "documentDownloaded": "downloaded",
-      "documentNotDownloaded": "not downloaded",
+      "documentNotDownloaded": "Available from the library",
       "documentUnavailable": "not available for this work",
       "documentUnverified": "availability not checked",
       "documentVerify": "Check PDF availability",
@@ -1899,9 +1912,98 @@
         "imprint": "Place and printer",
         "provider": "Library",
         "pages": "Pages",
-        "state": "State"
+        "state": "State",
+        "availability": "Availability",
+        "stage": "Stage"
       },
-      "viewTable": "Table"
+      "viewTable": "Table",
+      "importPdfAction": "Import a PDF from the computer",
+      "importPdfPick": "Choose the PDF",
+      "importPdfDone": "PDF imported",
+      "importPdfInvalid": "The file is not a readable PDF.",
+      "importPdfFailed": "Import failed",
+      "importPdfTitle": "Import a PDF",
+      "importPdfConfirm": "Import",
+      "importPdfField": "PDF",
+      "importNoFile": "no file",
+      "importPdfFacts_one": "{{count}} page · {{size}}",
+      "importPdfFacts_other": "{{count}} pages · {{size}}",
+      "importManifestField": "Manifest",
+      "importManifestHint": "The library's IIIF manifest saved from the browser: it fills in the fields. Optional.",
+      "importManifestNone": "none (optional)",
+      "importManifestPick": "Choose the manifest",
+      "importManifestClear": "Remove the manifest",
+      "importManifestUnreadable": "The manifest cannot be read.",
+      "importManifestDone": "Manifest loaded",
+      "importManifestAction": "Load the manifest",
+      "importFromManifest": "from the manifest",
+      "importTitleField": "Title",
+      "importCreatorField": "Author",
+      "importDateField": "Date",
+      "importLanguageField": "Language",
+      "importPageUrlField": "Library page",
+      "importExtractNow": "Extract the pages now",
+      "importExtractNowHint": "After the import, draws every PDF page as an image, in the background in Jobs. Automatic reading needs the images.",
+      "downloadResolutionHint": "Resolution to request from the library when downloading. The available size depends on the scan.",
+      "inventoryFailed": "Could not read the files on this computer.",
+      "inventoryLoading": "Reading files on this computer…",
+      "restoreMissing": "Recover from PDF",
+      "extractedPageNumber": "Extracted image · page {{page}}",
+      "viewLibraryImagesReady": "Online sequence registered. Glossa contacts the library when it needs an online page.",
+      "viewExtractedReady": "The local manifest and extracted pages are available on this computer.",
+      "viewPdfReady": "The PDF file is available on this computer.",
+      "viewLastKnown": "Available at the last check. Glossa could not refresh the local file information.",
+      "viewLibraryImagesUnavailable": "This record has no online image sequence with a registered address.",
+      "viewExtractedUnavailable": "A local manifest and at least one extracted page are required.",
+      "localManifestContent": "Read the extracted images manifest",
+      "localManifestFailed": "The extracted images manifest could not be read.",
+      "noReadableCopy": "No readable copy",
+      "alreadyLocal": "Already on this computer",
+      "extractNotStarted": "Not started",
+      "extractPartialCount": "{{count}} of {{total}} pages on this computer",
+      "extractPending": "Extraction active in Jobs",
+      "noExclusions": "No excluded pages",
+      "noLocalImages": "No images saved on this computer",
+      "noOnlineImages": "No online image sequence",
+      "noExtractedImages": "No pages extracted from the PDF",
+      "compressUnavailable": "Compression unavailable for this size in its current state",
+      "pdfFixedResolution": "Extracted images use the PDF resolution",
+      "viewCopy": "View",
+      "localPdfOrigin": "PDF imported from this computer",
+      "libraryImages": "Library images",
+      "namedLibraryImages": "Library images · {{name}}",
+      "extractedImages": "Images extracted from the PDF",
+      "pdfPageImages": "Images on this computer",
+      "viewResolution": "Viewing resolution",
+      "extractionLabel": "Extraction",
+      "missingImages": "Pages not extracted",
+      "recoverImages": "Extract missing pages from the PDF. Manually removed pages stay excluded.",
+      "recoverNeedsPdf": "Import or download the PDF to recover missing pages.",
+      "excludedPage": "Page to restore",
+      "excludedPageNumber": "Excluded page {{page}}",
+      "removeImportedPdf": "The PDF is removed from this computer. Extracted pages remain available. Import the PDF again to extract more pages.",
+      "pdfOnComputer": "PDF on this computer",
+      "importNoDownload": "Extract the pages from the PDF on the work page.",
+      "noDownloadableCopy": "None of the selected copies has a downloadable manifest.",
+      "pdfNotOnComputer": "PDF absent from this computer",
+      "compressExtracted": "Pages are rewritten at the same dimensions and lower quality. To recreate them at original quality you need the PDF and a new extraction.",
+      "restoreUnavailable": "To restore the page, the PDF must be on this computer and extraction must be stopped.",
+      "restorePdfPage": "Restore only page {{page}} from the PDF. Other excluded pages stay excluded.",
+      "excludePdfPage": "Remove this size of the page. If it was the last size, future extractions will skip the page until you restore it.",
+      "totalUnknown": "Total not yet known",
+      "extractTooLarge": "You can extract pages from PDFs up to 512 MB.",
+      "pdfSourceUnknown": "Glossa cannot verify which PDF produced the existing images. Your pages have been kept.",
+      "pdfSourceMismatch": "The extracted pages belong to a different PDF. Choose the original file to preserve their numbering.",
+      "extractAction": "Extract the pages",
+      "extractRunning": "Extracting the pages",
+      "extractDone": "Pages extracted",
+      "extractIncomplete": "Pages not extracted: {{pages}}. Try again",
+      "extractFailed": "Extraction not started",
+      "extractProgress": "extracting {{done}} of {{total}}",
+      "documentImported": "imported from the computer",
+      "extractedPagesCopy": "Pages extracted from the imported PDF: they are only on the computer.",
+      "primaryCopy": "Primary copy",
+      "reverseOrder": "Reverse sort order"
     },
     "transcriptions": {
       "title": "Transcriptions",
@@ -2561,7 +2663,7 @@
           {
             "title": "Switching source, images or PDF",
             "paragraphs": [
-              "If the work has both copies, two commands in the viewer's bar switch between them. If they declare the same number of pages the switch is smooth, same numbering. If the number doesn't match, on the secondary copy the viewer detaches from the text: browse it freely, while the text pages through its own arrows, which appear next to the page title only when text and viewer are detached. Switching back to the main copy restores the link on its own. In a narrow window the viewer's secondary commands (copy switch, detach, local files only, open the page on the site) move into the three-dots menu.",
+              "On a PDF and its own extracted images the text follows the page when the counts match. On an independent sequence, browse the viewer and text separately. Returning to the original copy restores the transcription page.",
               "A third command detaches the link regardless of page counts, even while staying on the main copy: handy for glancing at a different page without moving where you're writing."
             ]
           },
@@ -3167,9 +3269,23 @@
             "title": "The PDF of the work",
             "paragraphs": [
               "Some libraries, besides page-by-page images, offer the same work as a PDF. In search results the row says “PDF available” when there is one. Opening the row shows the full status — available, not available, or not verified when the library did not answer — with the declared pages and the pixel size of the first page, the only hint about scan quality before downloading.",
-              "In the work record the PDF is a row of the book section, below the image copies: there it states whether it is available, whether it has been downloaded, how much space it takes and how many pages it has. The check command queries the library again, for when the PDF was published later; the same check runs on resynchronisation.",
-              "From the same row you choose what to display: the PDF or the images. The viewer always states which of the two is on screen, because the pages of the PDF and those of the image sequence do not correspond. A very large PDF does not open in the built-in viewer: open it with the system application.",
+              "In Digital copies, the PDF entry shows library availability. For a file on this computer it shows its origin, page count and size. Use this entry to import or download a PDF, open it externally or remove it.",
+              "Use View to choose the local PDF, library images or extracted images. Extracted images follow the PDF’s numbering. The library scans may have different page numbers. Use the system reader for very large PDFs.",
               "Every check has a deadline: if the library is busy or does not answer, the status stays “not verified” and you can try again. No wait is left hanging and no request blocks the others."
+            ]
+          },
+          {
+            "title": "Importing a PDF from the computer",
+            "paragraphs": [
+              "When a library blocks Glossa's requests but lets you download the PDF from the browser, you can bring it into the Library as a new work. Press the import icon next to the Library title, choose the PDF and write at least the title: the dialog shows how many pages the file has and how large it is, or warns you if it is not a readable PDF.",
+              "If you also saved the work's IIIF manifest from the browser (the .json file the library publishes for each book), choose it in the same dialog: title, author, date and the other data fill in by themselves and count as the library's data. Fields that came from the manifest carry a small mark; if you change one, your value becomes a correction, as on the work page. You can also load the manifest later from the work page: it fills in the library's data and keeps your corrections.",
+              "With «Extract the pages now» on, Glossa draws every page of the PDF as an image at the original resolution, in the background: the job appears in Jobs with progress and pause, and if you close the app it restarts from the first missing page. You can also start it later from the «Extract the pages» icon under «Images extracted from the PDF». Until the extraction is over the viewer shows the PDF; then you can switch to the images, with the same numbering.",
+              "Use the arrow beside a section title to collapse it. Each copy has its own technical data and manifest. Shared links appear at the end of Digital copies. Library images are enabled when the work has a registered online image sequence. A manifest imported with a PDF supplies metadata. Reading the PDF requires the local file. Extracted images require a local manifest and at least one page. Library images require a registered online sequence. The viewer can use local pages and request missing pages from the library when online reading is allowed.",
+              "Glossa opens images when available. The View buttons show which copies can be read. «Images extracted from the PDF» shows progress even when collapsed during extraction. The action stays visible and disabled after completion. Use View in Digital copies or in the header while another tab is open. When you read the PDF, Digital copies shows the current page and its extracted image, if present. Download resolution applies to library images. Recovery from the PDF skips manually excluded pages, which you can restore individually.",
+              "The extraction limit is 512 MB. You can also attach a manifest that links directly to JPEG images. When its page count matches the PDF, its labels also appear on previously extracted pages.",
+              "The catalogue shows when the PDF is on this computer and counts extracted images separately. In a transcription started from the PDF, automatic reading uses the extracted image of the current page. If you remove the PDF after extracting pages, choose the same file to recover them. Glossa checks its fingerprint to preserve transcription links.",
+              "Extracted pages work like downloaded ones: thumbnails, reduction and automatic reading. Automatic reading needs the images: on a page not yet extracted it stops and tells you, with no cost. Imported works never ask the network for anything. The PDF stays on the computer until you remove it.",
+              "You can also import a PDF into a work already in the Library that has none on the computer: use the import icon in the PDF row of its page. Service pages that some libraries add at the start of the PDF stay as ordinary pages."
             ]
           },
           {
@@ -3178,6 +3294,14 @@
               "Archive hides the work from the active list and keeps its files. The subsequent offer to free space is optional.",
               "Free space removes downloaded pages while keeping the record. Deleting a local version removes only that version. Deleting the work removes its record, links and files without a recycle bin.",
               "Before deleting files, finish or cancel jobs that use them. Pausing is not enough."
+            ]
+          },
+          {
+            "title": "Compare and merge",
+            "paragraphs": [
+              "Select two works and open Compare and merge. Inspect the sources and choose which values to display. Keep both closes without saving. Confirm merge keeps copies, PDFs, extracted images and transcriptions. A shared manifest identifies a declared origin. Pages stay linked to their original sequence.",
+              "In Copies, Glossa looks for PDFs declared by manifests that do not yet have a registered PDF. Use Check PDF availability to repeat the search. In the catalogue Details, copies of the same type are numbered and show their labels and provenance when available.",
+              "Click a column to sort, then click again to reverse the arrow. Missing values stay last. Selection follows you across views."
             ]
           }
         ]
@@ -3850,7 +3974,8 @@
       "vault_verification": "Vault check",
       "image_optimization": "Image optimisation",
       "source_pdf_download": "Document download",
-      "ocr_page": "Page OCR reading"
+      "ocr_page": "Page OCR reading",
+      "pdf_page_extraction": "Page extraction from PDF"
     },
     "phase": {
       "starting": "starting",
@@ -3859,7 +3984,8 @@
       "checking_files": "checking files",
       "looking_for_orphans": "looking for orphans",
       "optimizing": "shrinking the images",
-      "reading_document": "reading the document"
+      "reading_document": "reading the document",
+      "extracting": "drawing the pages"
     },
     "closeTitle_one": "{{count}} job is still running",
     "closeTitle_other": "{{count}} jobs are still running",
@@ -3877,11 +4003,13 @@
       "debug_counter": "test",
       "debug_restart_only": "test",
       "image_optimization": "optimisation",
-      "source_pdf_download": "document"
+      "source_pdf_download": "document",
+      "pdf_page_extraction": "PDF pages"
     },
     "error": {
       "optimizationIncomplete_one": "One page could not be optimised.",
-      "optimizationIncomplete_other": "{{count}} pages could not be optimised."
+      "optimizationIncomplete_other": "{{count}} pages could not be optimised.",
+      "extractionIncomplete": "Pages not extracted: {{pages}}."
     },
     "detail": {
       "type": "type",
@@ -4190,5 +4318,65 @@
     "resetDraft": "Bring the text back to the starting one",
     "save": "Save the prompt (Ctrl+Enter): it does not create a template",
     "discard": "Discard changes (Esc)"
+  },
+  "merge": {
+    "title": "Compare and merge",
+    "keep": "Keep both",
+    "confirm": "Confirm merge",
+    "pair": "You selected {{count}} works. Select exactly two to compare them.",
+    "loading": "Reading records and local copies…",
+    "failed": "Confirmation interrupted. Retry to recover the result.",
+    "readFailed": "Could not read the linked data.",
+    "changed": "The data changed. Review the refreshed preview and confirm your choices.",
+    "job": "Job {{job}} uses one of these copies. Wait for it to finish or cancel it in Jobs, then retry.",
+    "evidence": "Evidence",
+    "fields": "Record comparison",
+    "original": "Library original",
+    "copies": "Copies and work",
+    "pages": "Pages · {{pages}}",
+    "preview": "Resulting record",
+    "base": "Base record",
+    "baseReason": "Preference goes to a record with an online sequence, then to the one with more links. A tie uses the first record.",
+    "summary": "{{copies}} copies retained · {{works}} transcriptions",
+    "status": "Result status",
+    "active": "Active",
+    "archived": "Archived",
+    "missing": "Missing value",
+    "same": "Match",
+    "diff": "Difference",
+    "history": "Records before merging",
+    "transcriptions": "Linked transcriptions",
+    "chooseConflicts": "Choose the displayed value for each pair of conflicting manual corrections.",
+    "judgments": {
+      "scan": "Same declared digitisation",
+      "different": "Significant differences",
+      "probable": "Probably the same work or edition",
+      "insufficient": "Insufficient information"
+    },
+    "reasons": {
+      "scan": "The sources share a scan identifier or manifest. Each copy keeps its own page order.",
+      "different": "The records give different dates or volumes. You can still merge them.",
+      "probable": "The catalogue reference or the title, author and date match. Scans stay separate.",
+      "insufficient": "The available sources do not identify the scan or edition with certainty."
+    },
+    "origin": {
+      "manifest": "Saved manifest",
+      "metadata": "Copy metadata",
+      "catalog": "Catalogue",
+      "sequence": "Sequence address"
+    },
+    "fact": {
+      "scan": "Scan",
+      "edition": "Catalogue record",
+      "shelf": "Shelfmark",
+      "failed": "Verification failed"
+    },
+    "pick": {
+      "base": "From the base record",
+      "corrected": "Manual correction",
+      "available": "Only available value",
+      "chosen": "Your choice"
+    },
+    "pagination": "The manifest describes library views. The PDF count comes from the file. Page order may differ even with a shared manifest."
   }
 }

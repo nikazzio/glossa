@@ -19,7 +19,7 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Come si ordina il catalogo. Il titolo è il punto di partenza: è il modo in
  *  cui si cerca un libro a occhio su uno scaffale. */
-export const LIBRARY_SORTS = ['title', 'creator', 'year', 'added', 'opened'] as const;
+export const LIBRARY_SORTS = ['title', 'creator', 'year', 'imprint', 'provider', 'pages', 'availability', 'stage', 'added', 'opened'] as const;
 export type LibrarySort = (typeof LIBRARY_SORTS)[number];
 
 /** Le nature d'origine riconosciute in automatico, nell'ordine del filtro. Il
@@ -36,6 +36,7 @@ export interface LibraryFilters extends Record<LibraryFacet, string> {
   collectionId: string;
   query: string;
   sort: LibrarySort;
+  reversed?: boolean;
 }
 
 export const EMPTY_LIBRARY_FILTERS: LibraryFilters = {
@@ -79,6 +80,7 @@ export function parseLibraryFilters(raw: string): LibraryFilters | null {
       ...EMPTY_LIBRARY_FILTERS,
       ...Object.fromEntries(LIBRARY_FACETS.map((facet) => [facet, text(facet)])),
       shelf: oneOf(LIBRARY_SHELVES, text('shelf'), 'all'),
+      ...(record.reversed === true ? { reversed: true } : {}),
       collectionId: text('collectionId'),
       query: text('query'),
       sort: oneOf(LIBRARY_SORTS, text('sort'), 'title'),
@@ -93,6 +95,14 @@ export function parseLibraryFilters(raw: string): LibraryFilters | null {
  * non da uno stato salvato a parte.
  */
 export function availabilityOf(entry: LibraryCatalogEntry): SourceAvailability {
+  if (entry.copies?.length) {
+    const states = entry.copies.map((copy) => copy.hasDocument ? 'complete'
+      : summarizeAvailability(copy.localPages, copy.pages ?? 0, copy.sizes.find((size) => size.sizeTag === copy.principalSize)?.missing ?? 0).availability);
+    if (states.every((value) => value === 'complete')) return 'complete';
+    if (states.some((value) => value !== 'catalogued')) return 'partial';
+    return 'catalogued';
+  }
+  if (entry.importedPdf?.bytes != null) return 'complete';
   const principal = entry.sizes.find((size) => size.sizeTag === entry.principalSize);
   return summarizeAvailability(entry.localPages, entry.expectedPages ?? 0, principal?.missing ?? 0).availability;
 }
@@ -120,7 +130,7 @@ function onShelf(entry: LibraryCatalogEntry, shelf: LibraryShelf, clock: Catalog
   if (archived) return false;
   switch (shelf) {
     case 'recent': return isRecent(entry, clock);
-    case 'toDownload': return availabilityOf(entry) !== 'complete';
+    case 'toDownload': return !entry.importedPdf && availabilityOf(entry) !== 'complete';
     case 'transcribing': return entry.stage === 'transcribing';
     case 'unlinked': return entry.workspaces.length === 0;
     default: return true;
@@ -203,17 +213,26 @@ export function orderLibraryCatalog(
   catalog: LibraryCatalogEntry[],
   sort: LibrarySort,
   openedAt: Readonly<Record<string, string>> = {},
+  reversed = false,
+  providerLabel: (key: string) => string = (key) => key,
 ): LibraryCatalogEntry[] {
-  const byText = (a: string, b: string) => a.localeCompare(b);
-  const added = (a: LibraryCatalogEntry, b: LibraryCatalogEntry) =>
-    timestampOf(b.source.createdAt) - timestampOf(a.source.createdAt);
-  const compare: Record<LibrarySort, (a: LibraryCatalogEntry, b: LibraryCatalogEntry) => number> = {
-    title: (a, b) => byText(a.source.title, b.source.title),
-    creator: (a, b) => missingLast(a.fields.creator || null, b.fields.creator || null, byText),
-    year: (a, b) => missingLast(firstYear(a.fields.date), firstYear(b.fields.date), (x, y) => x - y),
-    added,
-    opened: (a, b) => missingLast(openedAt[a.source.id] ?? null, openedAt[b.source.id] ?? null,
-      (x, y) => timestampOf(y) - timestampOf(x)) || added(a, b),
+  const values = (entry: LibraryCatalogEntry): string | number | null => {
+    switch (sort) {
+      case 'title': return entry.source.title;
+      case 'creator': return entry.fields.creator || null;
+      case 'year': return firstYear(entry.fields.date);
+      case 'pages': return entry.expectedPages;
+      case 'imprint': return [entry.fields.origin_place, entry.fields.publisher].filter(Boolean).join(' ') || null;
+      case 'provider': return entry.providerKey ? providerLabel(entry.providerKey) : null;
+      case 'availability': return ['catalogued', 'partial', 'complete'].indexOf(availabilityOf(entry));
+      case 'stage': return ['none', 'transcribing', 'transcribed', 'translated'].indexOf(entry.stage);
+      case 'added': return -timestampOf(entry.source.createdAt);
+      case 'opened': return openedAt[entry.source.id] ? -timestampOf(openedAt[entry.source.id]) : null;
+    }
   };
-  return [...catalog].sort(compare[sort]);
+  return [...catalog].sort((a, b) => missingLast(values(a), values(b), (x, y) => {
+    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+    return reversed ? -order : order;
+  }) || (sort === 'opened' ? timestampOf(b.source.createdAt) - timestampOf(a.source.createdAt) : 0)
+     || a.source.title.localeCompare(b.source.title) || a.source.id.localeCompare(b.source.id));
 }

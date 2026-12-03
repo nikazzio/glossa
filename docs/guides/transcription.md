@@ -100,10 +100,7 @@ al posto della rotellina compare un avviso, con lo stesso blocco.
 ## Cambiare fonte, immagini o PDF
 
 Se l'opera ha entrambe le copie, nella barra del visore compaiono due
-comandi per passare dall'una all'altra. Se le due dichiarano lo stesso
-numero di pagine, il cambio è fluido: stessa numerazione, il testo segue.
-Se il numero non combacia, passando sulla copia secondaria il visore si
-stacca dal testo — si sfoglia liberamente cercando quel che serve, mentre il
+comandi per passare dall'una all'altra. La navigazione resta sincronizzata sul PDF e sulle immagini estratte da quel PDF quando i conteggi concordano. Su una scansione indipendente si sfoglia liberamente cercando quel che serve, mentre il
 testo si sfoglia con le proprie frecce, che compaiono accanto al titolo della
 pagina solo quando testo e visore sono sganciati. Tornando sulla copia
 principale l'aggancio si ripristina da solo. Con la finestra stretta i comandi
