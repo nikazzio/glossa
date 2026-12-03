@@ -68,6 +68,12 @@ pub async fn enqueue_pdf_extraction(
     let inventory = inventory::of_version(&root, &pdf_version_id)
         .filter(|found| found.document.is_some())
         .ok_or_else(|| "pdf_not_local".to_string())?;
+    if inventory
+        .document
+        .is_some_and(|doc| doc.extraction_too_large)
+    {
+        return Err("pdf_extraction_too_large".into());
+    }
     let provider_key = inventory.provider_key;
 
     let (title, image_id) = {

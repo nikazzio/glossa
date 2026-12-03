@@ -100,6 +100,21 @@ describe('pagina inviata al modello', () => {
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 
+  it('legge dalla sequenza estratta conservando il documento e la posizione PDF', async () => {
+    const images = { sourceId: 's1', versionId: 'v1-img', versionKind: 'iiif_manifest' as const,
+      sourceUrl: 'glossa-import:v1-img', providerKey: 'local_import' };
+    vi.mocked(hasLocalPage).mockResolvedValueOnce(true);
+    await startOcrForPage({
+      document, segment: segmentAt(8), viewerRef: images,
+      workspace: { ocrDefaultPrompt: '', ocrDefaultProvider: 'openai', ocrDefaultModel: 'gpt-5.6-terra', ocrSeparateNotes: true },
+      pageLabel: '9', image: { edge: 2000, mode: 'optimized' },
+    });
+    expect(manifestMock).toHaveBeenCalledWith(images.sourceUrl, images.providerKey, images.versionId);
+    expect(enqueueMock.mock.calls[0][0][0]).toMatchObject({
+      documentId: 'td1', segmentId: 'ts8', cacheRequest: { versionId: 'v1-img', index: 9 },
+    });
+  });
+
   it('una pagina non estratta di un PDF importato si ferma prima di mettere in coda', async () => {
     await expect(startOcrForPage({
       document,

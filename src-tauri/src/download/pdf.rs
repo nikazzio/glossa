@@ -42,7 +42,7 @@ const DOWNLOAD_PRIORITY: i64 = 10;
 /// contarle significa tenerlo tutto in memoria, e un documento di questa taglia
 /// la occuperebbe tutta per un numero che è solo un'informazione. Il file
 /// resta, e la scheda dice quello che sa.
-const MAX_COUNTABLE_BYTES: u64 = 512 * 1024 * 1024;
+pub(crate) const MAX_COUNTABLE_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Quanto spesso si riferisce l'avanzamento mentre i byte arrivano.
 const PROGRESS_EVERY_BYTES: u64 = 512 * 1024;
@@ -320,23 +320,36 @@ impl PdfDownloadJob {
             .await
             .unwrap_or(None);
 
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)
+        {
+            let _guard = crate::pdfpages::DOCUMENT_WRITE
+                .lock()
+                .map_err(|error| JobError::new(ErrorKind::Internal, error.to_string()))?;
+            crate::pdfpages::check_source_pdf(
+                root,
+                &config.provider_key,
+                &config.version_id,
+                &checksum,
+                false,
+            )
+            .map_err(|message| JobError::new(ErrorKind::Format, message))?;
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|error| JobError::new(ErrorKind::Storage, error.to_string()))?;
+            }
+            std::fs::rename(&staged, &target)
                 .map_err(|error| JobError::new(ErrorKind::Storage, error.to_string()))?;
+            write_record(
+                &meta_target,
+                &DocumentRecord {
+                    source_url: config.source_url.clone(),
+                    bytes: written,
+                    pages,
+                    checksum,
+                    downloaded_at: now_secs(),
+                    imported_from: None,
+                },
+            )?;
         }
-        std::fs::rename(&staged, &target)
-            .map_err(|error| JobError::new(ErrorKind::Storage, error.to_string()))?;
-        write_record(
-            &meta_target,
-            &DocumentRecord {
-                source_url: config.source_url.clone(),
-                bytes: written,
-                pages,
-                checksum,
-                downloaded_at: now_secs(),
-                imported_from: None,
-            },
-        )?;
 
         ctx.report(
             1.0,

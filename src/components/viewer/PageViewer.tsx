@@ -27,6 +27,7 @@ import {
 import { libraryPageUrl } from '../../services/libraryLinks';
 import { readableLocalSize, versionInventory } from '../../services/inventoryService';
 import { errorMessage, logger } from '../../utils/logger';
+import { isImportUrl } from '../../services/importedCopies';
 import { networkErrorHintKey } from '../../services/viewerErrorHint';
 
 /** Dove si è arrivati nel libro, per chi sta fuori dal visore. */
@@ -393,7 +394,7 @@ export function PageViewer({
           versionId,
           index: page.index,
           size,
-          remoteUrl: localOnly
+          remoteUrl: localOnly && !isImportUrl(page.imageService)
             ? undefined
             : pageSourceUrl(page.imageService, size, manifest?.presentation2 ?? false),
           providerKey,
@@ -738,11 +739,13 @@ export function PageViewer({
                 icon={<Images size={24} />}
                 message={t('areas.library.viewerLoadError')}
                 hint={
-                  localOnly
-                    ? t('areas.library.viewerNotLocal')
-                    : pageError === TILE_LOAD_FAILED
-                      ? t('areas.library.viewerTileLoadErrorHint')
-                      : t(networkErrorHintKey(pageError ?? '') ?? 'areas.library.viewerLoadErrorHint')
+                  pageError === 'page_not_local'
+                    ? t('transcription.assist.pageNotExtracted')
+                    : localOnly
+                      ? t('areas.library.viewerNotLocal')
+                      : pageError === TILE_LOAD_FAILED
+                        ? t('areas.library.viewerTileLoadErrorHint')
+                        : t(networkErrorHintKey(pageError) ?? 'areas.library.viewerLoadErrorHint')
                 }
               />
               <IconButton size="sm" onClick={() => setPageAttempt((n) => n + 1)} title={t('areas.library.viewerRetry')}>

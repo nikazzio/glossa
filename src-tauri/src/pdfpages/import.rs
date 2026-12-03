@@ -27,6 +27,8 @@ pub struct ManifestFile {
     /// La biblioteca riconosciuta dall'indirizzo che il manifesto dichiara.
     pub provider_key: String,
     pub pages: usize,
+    #[serde(skip)]
+    labels: Vec<Option<String>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -44,16 +46,14 @@ pub fn read_manifest_file(path: String) -> Result<ManifestFile, String> {
 }
 
 fn manifest_file_of(bytes: &[u8]) -> Result<ManifestFile, String> {
-    let pages = crate::download::manifest::parse(bytes)
-        .map_err(|_| MANIFEST_UNREADABLE.to_string())?
-        .pages
-        .len();
+    let labels = crate::download::manifest::canvas_labels(bytes).ok_or(MANIFEST_UNREADABLE)?;
     let preview = preview_from_manifest_bytes(bytes)?;
     let provider_key = provider_of(&preview.manifest_url);
     Ok(ManifestFile {
         preview,
         provider_key,
-        pages,
+        pages: labels.len(),
+        labels,
     })
 }
 
@@ -127,6 +127,9 @@ pub async fn import_source_manifest(
 ) -> Result<ManifestFile, String> {
     let root = crate::vault::commands::root_of(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
+        let _guard = super::DOCUMENT_WRITE
+            .lock()
+            .map_err(|error| error.to_string())?;
         let staging = staging_for(&root, &version_id)?;
         let result = store_manifest(
             &root,
@@ -158,6 +161,9 @@ pub(crate) fn import_into(
     pdf: &Path,
     manifest: Option<&Path>,
 ) -> Result<ImportedDocument, String> {
+    let _guard = super::DOCUMENT_WRITE
+        .lock()
+        .map_err(|error| error.to_string())?;
     let target = root.join(layout::document_path(provider_key, version_id)?);
     if target.is_file() {
         return Err("pdf_already_local".to_string());
@@ -178,6 +184,7 @@ pub(crate) fn import_into(
             .filter(|pages| *pages > 0)
             .ok_or("pdf_pages_unreadable")?;
 
+        super::check_source_pdf(root, provider_key, version_id, &checksum, false)?;
         if let Some(manifest) = manifest {
             store_manifest(root, &staging, version_id, provider_key, manifest)?;
         }
@@ -216,10 +223,41 @@ fn store_manifest(
 ) -> Result<ManifestFile, String> {
     let bytes = std::fs::read(manifest).map_err(|_| MANIFEST_UNREADABLE.to_string())?;
     let file = manifest_file_of(&bytes)?;
+    let _guard = super::MANIFEST_WRITE
+        .lock()
+        .map_err(|error| error.to_string())?;
     stage_and_promote(
         &staging.join(layout::SOURCE_MANIFEST_FILE),
         &root.join(layout::source_manifest_path(provider_key, version_id)?),
         &bytes,
+        integrity::FileKind::Manifest,
+    )
+    .map_err(|error| error.message)?;
+    let image_id = super::commands::image_version_id(version_id);
+    let generated = root.join(layout::manifest_path(provider_key, &image_id)?);
+    let current = match std::fs::read(&generated) {
+        Ok(current) => current,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(file),
+        Err(error) => return Err(error.to_string()),
+    };
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&current).map_err(|error| error.to_string())?;
+    let canvases = manifest["items"]
+        .as_array_mut()
+        .ok_or(MANIFEST_UNREADABLE)?;
+    let labels = super::labels_if_counts_match(file.labels.clone(), canvases.len() as u32);
+    for (index, canvas) in canvases.iter_mut().enumerate() {
+        let page = index as u32 + 1;
+        let label = labels
+            .get(&page)
+            .cloned()
+            .unwrap_or_else(|| page.to_string());
+        canvas["label"] = serde_json::json!({ "none": [label] });
+    }
+    stage_and_promote(
+        &staging.join(layout::MANIFEST_FILE),
+        &generated,
+        manifest.to_string().as_bytes(),
         integrity::FileKind::Manifest,
     )
     .map_err(|error| error.message)?;
@@ -327,6 +365,45 @@ mod tests {
         let file = manifest_file_of(GALLICA_MANIFEST.as_bytes()).expect("letto");
         assert_eq!(file.provider_key, "gallica");
         assert_eq!(file.pages, 1);
+    }
+
+    #[test]
+    fn attaching_direct_image_canvases_changes_only_the_extracted_labels() {
+        let root = temp_dir("late-manifest");
+        let staging = staging_for(&root, "pdf").unwrap();
+        let generated = root.join(layout::manifest_path("generic", "pdf-img").unwrap());
+        std::fs::create_dir_all(generated.parent().unwrap()).unwrap();
+        let original = super::super::generated_manifest(
+            "pdf-img",
+            1,
+            &Default::default(),
+            &Default::default(),
+        );
+        std::fs::write(&generated, original.to_string()).unwrap();
+        let source = root.join("source.json");
+        let mut direct = original.clone();
+        let canvas = &mut direct["items"][0];
+        canvas["label"] = serde_json::json!({"none": ["f. 1r"]});
+        canvas["items"][0]["items"][0]["body"]
+            .as_object_mut()
+            .unwrap()
+            .remove("service");
+        std::fs::write(&source, direct.to_string()).unwrap();
+        let file = store_manifest(&root, &staging, "pdf", "generic", &source).unwrap();
+        assert_eq!(file.pages, 1);
+        let mut expected = original.clone();
+        expected["items"][0]["label"] = direct["items"][0]["label"].clone();
+        let read = || {
+            serde_json::from_slice::<serde_json::Value>(&std::fs::read(&generated).unwrap())
+                .unwrap()
+        };
+        assert_eq!(read(), expected);
+        let mut second = direct["items"][0].clone();
+        second["id"] = "urn:canvas:2".into();
+        direct["items"].as_array_mut().unwrap().push(second);
+        std::fs::write(&source, direct.to_string()).unwrap();
+        store_manifest(&root, &staging, "pdf", "generic", &source).unwrap();
+        assert_eq!(read(), original);
     }
 
     #[test]

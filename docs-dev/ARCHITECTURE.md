@@ -1847,7 +1847,7 @@ non valido non lascia righe orfane.
   con `integrity::FileKind::Pdf`, conta le pagine con `count_pages` (rifiuta
   protetti, malformati e oltre 512 MB), lo promuove in `document.pdf` e scrive
   `document.json` con `importedFrom: "local_file"`. Il manifesto facoltativo si
-  valida con `download::manifest::parse` e si conserva come
+  valida sulla sequenza dei canvas di Presentation 2/3, indipendentemente dai servizi Image API, e si conserva come
   `source-manifest.json` accanto al documento; `read_manifest_file` ne ricava i
   dati con `iiif::discovery::preview_from_manifest_bytes` e la biblioteca con
   `recognitions` sull'indirizzo dichiarato, senza rete.
@@ -1861,7 +1861,7 @@ non valido non lascia righe orfane.
   (`importSourceManifest`) aggiorna i valori di base senza cancellare le
   correzioni, a differenza di `resyncSourceFromManifest`.
 - `importPdfIntoWork` riempie la riga PDF dichiarata dalla biblioteca, se c'è,
-  o ne crea una non primaria.
+  conservandone i metadati e registrando la chiave del deposito usata, o ne crea una non primaria.
 
 **Estrazione.** `enqueue_pdf_extraction` crea, se manca, la copia a immagini
 `<versione pdf>-img` (`iiif_manifest`, mai primaria, `source_url =
@@ -1878,6 +1878,10 @@ etichette dal manifesto caricato solo a conteggi uguali, indirizzi
 `glossa-import:`) e `expected_asset_count`. Le pagine non disegnabili finiscono
 nell'errore `extraction_incomplete:<pagine>`. `has_active_version_work`
 conosce il nuovo tipo su entrambe le copie.
+
+Il limite di 512 MB vale prima della lettura in memoria, anche per un PDF già scaricato. Prima di scrivere la prima pagina il lavoro registra l’impronta dei byte nella cartella della sequenza. Ripresa, nuova importazione e nuovo download controllano la stessa impronta. Se differisce, o mancano prove sull’origine di immagini esistenti, Glossa conserva immagini e associazioni e segnala il problema. L’associazione successiva del manifesto e la pubblicazione finale dell’estrazione serializzano la scrittura delle etichette, mantenendo identificativi, ordine e dimensioni dei canvas.
+
+Il catalogo usa il PDF primario per i metadati e il conteggio del documento, e l’inventario della sequenza per le operazioni sulle immagini. Un PDF importato presente sul disco rende l’opera disponibile anche prima dell’estrazione. Lo Studio conserva il collegamento della trascrizione al PDF e risolve la sequenza estratta dello stesso documento per l’OCR quando trova il manifesto locale e almeno una pagina.
 
 **Nessuna rete.** Lo schema `glossa-import:` blocca la rete in un punto solo per
 i byte di pagina (`httpcache::commands::resolve` risponde `page_not_local`) e

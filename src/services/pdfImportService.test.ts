@@ -161,7 +161,7 @@ describe('importazione in un\'opera esistente', () => {
       versionId: 'sver-pdf',
       providerKey: 'wellcome',
     }));
-    expect(mocks.execute).not.toHaveBeenCalled();
+    expect(mocks.execute).toHaveBeenCalledWith(expect.stringContaining('json_set'), ['sver-pdf', 'wellcome']);
   });
 
   it('crea la riga PDF quando l\'opera non ne ha una', async () => {

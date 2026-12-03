@@ -13,6 +13,7 @@ pub mod render;
 use async_trait::async_trait;
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -22,6 +23,11 @@ use crate::images;
 use crate::jobs::engine::{JobContext, JobHandler};
 use crate::jobs::{ErrorKind, JobError, Outcome, Recovery, ResourceClass};
 use crate::vault::{integrity, layout};
+
+// La promozione di un PDF e il primo legame con la sua sequenza devono
+// osservare la stessa versione del file.
+pub(crate) static DOCUMENT_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+static MANIFEST_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 pub const JOB_TYPE: &str = "pdf_page_extraction";
 
@@ -82,10 +88,21 @@ impl JobHandler for PdfPageExtractionJob {
         let paths = Paths::new(&root, &config).map_err(internal)?;
 
         let document = paths.document.clone();
+        let provider = config.provider_key.clone();
+        let pdf_id = config.pdf_version_id.clone();
         let pdf = tauri::async_runtime::spawn_blocking(move || {
-            let bytes = std::fs::read(&document)
-                .map_err(|error| JobError::new(ErrorKind::Storage, format!("pdf: {error}")))?;
-            render::open(bytes).map_err(|error| JobError::new(ErrorKind::Format, error.to_string()))
+            let _guard = DOCUMENT_WRITE
+                .lock()
+                .map_err(|error| internal(error.to_string()))?;
+            let bytes = read_pdf(&document)?;
+            let checksum = integrity::scan_bytes(&bytes, integrity::FileKind::Pdf)
+                .checksum
+                .ok_or_else(|| JobError::new(ErrorKind::Format, "pdf_invalid"))?;
+            let pdf = render::open(bytes)
+                .map_err(|error| JobError::new(ErrorKind::Format, error.to_string()))?;
+            check_source_pdf(&root, &provider, &pdf_id, &checksum, true)
+                .map_err(|message| JobError::new(ErrorKind::Storage, message))?;
+            Ok::<_, JobError>(pdf)
         })
         .await
         .map_err(|error| internal(error.to_string()))??;
@@ -152,13 +169,19 @@ impl JobHandler for PdfPageExtractionJob {
 
         discard(&paths.staging);
         let records = sidecar::read(&paths.size_dir);
-        let manifest = generated_manifest(&config.image_version_id, total, &records, &labels);
-        stage_and_promote(
-            &paths.staging.join(layout::MANIFEST_FILE),
-            &paths.manifest,
-            manifest.to_string().as_bytes(),
-            integrity::FileKind::Manifest,
-        )?;
+        {
+            let _guard = MANIFEST_WRITE
+                .lock()
+                .map_err(|error| internal(error.to_string()))?;
+            let labels = labels_from_source_manifest(&paths.source_manifest, total);
+            let manifest = generated_manifest(&config.image_version_id, total, &records, &labels);
+            stage_and_promote(
+                &paths.staging.join(layout::MANIFEST_FILE),
+                &paths.manifest,
+                manifest.to_string().as_bytes(),
+                integrity::FileKind::Manifest,
+            )?;
+        }
         discard(&paths.staging);
         let image_version_id = config.image_version_id.clone();
         let restored = config.restore_page.filter(|page| !failed.contains(page));
@@ -194,6 +217,63 @@ impl JobHandler for PdfPageExtractionJob {
         }
         Ok(Outcome::Done)
     }
+}
+
+fn read_pdf(path: &Path) -> Result<Vec<u8>, JobError> {
+    use crate::download::pdf::MAX_COUNTABLE_BYTES;
+    let storage = |error: std::io::Error| JobError::new(ErrorKind::Storage, error.to_string());
+    let mut file = std::fs::File::open(path).map_err(storage)?;
+    let len = file.metadata().map_err(storage)?.len();
+    let too_large = || JobError::new(ErrorKind::Format, "pdf_extraction_too_large");
+    if len > MAX_COUNTABLE_BYTES {
+        return Err(too_large());
+    }
+    let mut bytes = vec![0; len as usize];
+    file.read_exact(&mut bytes).map_err(storage)?;
+    if file.read(&mut [0]).map_err(storage)? != 0 {
+        return Err(too_large());
+    }
+    Ok(bytes)
+}
+
+/// L'impronta resta con la sequenza, anche quando si libera il PDF o si
+/// eliminano tutte le sue immagini. Una sostituzione conserva le associazioni.
+pub(crate) fn check_source_pdf(
+    root: &Path,
+    provider: &str,
+    pdf_id: &str,
+    checksum: &str,
+    bind: bool,
+) -> Result<(), String> {
+    let folder = root.join(layout::version_dir(
+        provider,
+        &commands::image_version_id(pdf_id),
+    )?);
+    let path = folder.join("source-pdf.checksum");
+    match std::fs::read_to_string(&path) {
+        Ok(previous) if previous == checksum => return Ok(()),
+        Ok(_) => return Err("pdf_source_mismatch".into()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.to_string()),
+    }
+    if folder
+        .join(layout::MANIFEST_FILE)
+        .try_exists()
+        .map_err(|error| error.to_string())?
+        || folder
+            .join(layout::PAGES_DIR)
+            .try_exists()
+            .map_err(|error| error.to_string())?
+    {
+        return Err("pdf_source_unknown".into());
+    }
+    if bind {
+        std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+        let staged = folder.join("source-pdf.checksum.tmp");
+        std::fs::write(&staged, checksum).map_err(|error| error.to_string())?;
+        std::fs::rename(staged, path).map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 fn internal(message: String) -> JobError {
@@ -297,22 +377,20 @@ fn labels_from_source_manifest(path: &Path, total: u32) -> BTreeMap<u32, String>
     let Ok(bytes) = std::fs::read(path) else {
         return BTreeMap::new();
     };
-    let Ok(parsed) = crate::download::manifest::parse(&bytes) else {
+    let Some(labels) = crate::download::manifest::canvas_labels(&bytes) else {
         return BTreeMap::new();
     };
-    labels_if_counts_match(parsed.pages, total)
+    labels_if_counts_match(labels, total)
 }
 
-fn labels_if_counts_match(
-    pages: Vec<crate::download::manifest::Page>,
-    total: u32,
-) -> BTreeMap<u32, String> {
+fn labels_if_counts_match(pages: Vec<Option<String>>, total: u32) -> BTreeMap<u32, String> {
     if pages.len() as u32 != total {
         return BTreeMap::new();
     }
     pages
         .into_iter()
-        .filter_map(|page| page.label.map(|label| (page.index, label)))
+        .enumerate()
+        .filter_map(|(i, label)| label.map(|label| (i as u32 + 1, label)))
         .collect()
 }
 

@@ -42,26 +42,9 @@ fn vault_with_pdf(name: &str, pages: usize) -> PathBuf {
     root
 }
 
-fn manifest_page(index: u32, label: &str) -> crate::download::manifest::Page {
-    let mut parsed = crate::download::manifest::parse(
-        generated_manifest(
-            "v",
-            1,
-            &BTreeMap::new(),
-            &BTreeMap::from([(1, label.to_string())]),
-        )
-        .to_string()
-        .as_bytes(),
-    )
-    .expect("manifesto");
-    let mut page = parsed.pages.remove(0);
-    page.index = index;
-    page
-}
-
 #[test]
 fn labels_are_used_only_when_the_page_counts_match() {
-    let pages = vec![manifest_page(1, "1r"), manifest_page(2, "1v")];
+    let pages = vec![Some("1r".to_owned()), Some("1v".to_owned())];
     assert_eq!(
         labels_if_counts_match(pages.clone(), 2)
             .get(&2)
@@ -281,6 +264,10 @@ async fn the_job_draws_every_page_with_thumbnails_manifest_and_expected_count() 
 #[tokio::test]
 async fn a_relaunched_job_keeps_the_pages_already_extracted() {
     let root = vault_with_pdf("ripresa", 2);
+    let checksum = integrity::scan_bytes(&tiny_pdf(2), integrity::FileKind::Pdf)
+        .checksum
+        .unwrap();
+    check_source_pdf(&root, PROVIDER, PDF_VERSION, &checksum, true).expect("impronta");
     // La pagina 1 è già nel deposito da un giro precedente, con la sua riga.
     std::fs::create_dir_all(size_dir(&root)).expect("cartella");
     let earlier =
@@ -311,4 +298,48 @@ async fn a_relaunched_job_keeps_the_pages_already_extracted() {
         "la pagina già estratta non si ridisegna"
     );
     assert!(size_dir(&root).join("0002.jpg").is_file());
+}
+
+#[test]
+fn an_oversized_pdf_is_refused_before_allocating_its_bytes() {
+    let path = temp_dir("large").join("oversized.pdf");
+    std::fs::File::create(&path)
+        .unwrap()
+        .set_len(crate::download::pdf::MAX_COUNTABLE_BYTES + 1)
+        .unwrap();
+    assert_eq!(
+        read_pdf(&path).unwrap_err().message,
+        "pdf_extraction_too_large"
+    );
+}
+
+#[tokio::test]
+async fn replacement_pdf_cannot_reuse_or_overwrite_extracted_pages() {
+    let root = vault_with_pdf("replacement", 2);
+    let engine = engine_with(temp_db("replacement"), root.clone());
+    let job = extraction_job();
+    engine.submit(&job).await.unwrap();
+    assert_eq!(
+        run_until_terminal(&engine).await.status,
+        JobStatus::Completed
+    );
+    let first = size_dir(&root).join("0001.jpg");
+    let original = std::fs::read(&first).unwrap();
+    let document = root.join(layout::document_path(PROVIDER, PDF_VERSION).unwrap());
+    std::fs::remove_file(&document).unwrap();
+    let revised = root.join("revised.pdf");
+    std::fs::write(&revised, tiny_pdf(3)).unwrap();
+    assert_eq!(
+        import::import_into(&root, PDF_VERSION, PROVIDER, &revised, None).unwrap_err(),
+        "pdf_source_mismatch"
+    );
+    assert!(!document.exists());
+    std::fs::copy(revised, document).unwrap();
+    engine
+        .relaunch_with_config(&job.id, &job.config)
+        .await
+        .unwrap();
+    assert_eq!(run_until_terminal(&engine).await.status, JobStatus::Error);
+    assert_eq!(std::fs::read(&first).unwrap(), original);
+    assert!(!size_dir(&root).join("0003.jpg").exists());
 }

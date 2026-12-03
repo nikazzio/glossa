@@ -48,6 +48,7 @@ pub struct SizeFolder {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentCopy {
+    pub extraction_too_large: bool,
     /// Quanto occupa il file.
     pub bytes: u64,
     /// Quante pagine ha davvero, contate dal file all'arrivo. Assente quando il
@@ -222,6 +223,7 @@ fn read_document(folder: &Path) -> Option<DocumentCopy> {
     let record =
         crate::download::pdf::record_at(&folder.join(crate::vault::layout::DOCUMENT_META_FILE));
     Some(DocumentCopy {
+        extraction_too_large: bytes > super::pdf::MAX_COUNTABLE_BYTES,
         bytes,
         pages: record.as_ref().and_then(|record| record.pages),
         source_url: record.as_ref().map(|record| record.source_url.clone()),

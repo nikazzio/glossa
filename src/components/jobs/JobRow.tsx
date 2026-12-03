@@ -1,3 +1,4 @@
+import { pdfErrorHint } from '../../services/importedCopies';
 import {
   Ban, CheckCircle2, ChevronRight, Download, FileDown, Images, Layers, Pause, Play, RotateCcw, ScanText, Search,
   ShieldCheck, Trash2, Wand2, X, XCircle, type LucideIcon,
@@ -271,7 +272,7 @@ function JobDetails({ job, detail, singleColumn }: { job: Job; detail: JobDetail
           })
         : job.error.startsWith('extraction_incomplete:')
           ? t('jobs.error.extractionIncomplete', { pages: job.error.split(':')[1].split(',').join(', ') })
-          : job.error,
+          : t(pdfErrorHint(job.error) ?? job.error, { defaultValue: job.error }),
       wide: true,
     },
     { label: t('jobs.detail.id'), value: job.id, wide: true },
@@ -387,7 +388,7 @@ function JobStateLabel({ job, eta }: { job: Job; eta: string | null }) {
   }
   if (job.status === 'error') {
     return (
-      <Tooltip label={job.error ?? t('jobs.failed')}>
+      <Tooltip label={job.error ? t(pdfErrorHint(job.error) ?? job.error, { defaultValue: job.error }) : t('jobs.failed')}>
         <span className="text-editorial-danger"><XCircle size={14} aria-label={t('jobs.failed')} /></span>
       </Tooltip>
     );

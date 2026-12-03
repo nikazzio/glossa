@@ -34,6 +34,9 @@ function TableRow({ entry, providerLabel, selected, selecting, handlers }: {
   const revealed = ROW_REVEAL_CLASSNAME;
   const availability = availabilityOf(entry);
   const availabilityKey = { complete: 'availabilityComplete', partial: 'availabilityPartial', catalogued: 'availabilityRemote' }[availability];
+  const availabilityLabel = entry.importedPdf && (entry.copies?.length ?? 0) <= 1
+    ? t(entry.importedPdf.bytes != null ? 'areas.library.pdfOnComputer' : 'areas.library.pdfNotOnComputer')
+    : t('areas.library.filters.' + availabilityKey);
   const open = (event: MouseEvent) => {
     if (event.shiftKey) handlers.onPick('range');
     else if (event.ctrlKey || event.metaKey) handlers.onPick('toggle');
@@ -63,7 +66,7 @@ function TableRow({ entry, providerLabel, selected, selecting, handlers }: {
       <td className="max-w-[12rem] truncate py-2 pr-3 text-xs text-editorial-muted">{imprint(entry.fields.origin_place, entry.fields.publisher)}</td>
       <td className="max-w-[9rem] truncate py-2 pr-3 text-xs text-editorial-muted">{providerLabel}</td>
       <td className="py-2 pr-3 text-right text-xs tabular-nums text-editorial-muted">{entry.expectedPages ?? '—'}{(entry.copies?.length ?? 0) > 1 && <small className="block">{t('areas.library.primaryCopy')}</small>}</td>
-      <td className="whitespace-nowrap py-2 pr-3 text-xs text-editorial-muted">{t('areas.library.filters.' + availabilityKey)}</td>
+      <td className="whitespace-nowrap py-2 pr-3 text-xs text-editorial-muted">{availabilityLabel}</td>
       <td className="py-2 pr-3 text-sm">{entry.stage === 'none' ? '—' : t('areas.library.stage.' + entry.stage)}</td>
       <td className={`w-10 py-1 ${actions.activityJob ? '' : revealed}`}>
         <SourceActionBar entry={entry} actions={actions} />

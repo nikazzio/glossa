@@ -59,8 +59,7 @@ disegno con `hayro::render` a una scala che porta la larghezza della pagina
 alla larghezza dell'immagine incorporata più grande (ripiego: 300 dpi dalla
 dimensione della pagina), sfondo bianco, codifica JPEG con il crate `image` già
 presente, scrittura in staging e promozione atomica nella cartella di misura,
-riga in `pages.jsonl` con impronta e dimensioni, miniatura. La ripresa salta le
-pagine già presenti in `pages.jsonl`. Pausa e annullamento si controllano fra
+riga in `pages.jsonl` con impronta e dimensioni, miniatura. La ripresa verifica che l’impronta del PDF coincida con quella conservata nella copia a immagini, poi salta le pagine già presenti in `pages.jsonl`. Pausa e annullamento si controllano fra
 una pagina e l'altra. Il disegno gira fuori dal filo del runtime
 (`spawn_blocking`).
 
@@ -125,15 +124,14 @@ presente il comando non è offerto.
 
 ### D6 — Manifesto caricato dal file e campi
 
-Il manifesto scelto si legge con il parser esistente (`download::manifest`) da
-byte locali, senza rete. I suoi dati vanno nel blob `metadata` della copia come
+Il manifesto scelto si legge dai byte locali. I canvas di Presentation 2 e 3 sono contati in ordine anche quando la biblioteca usa immagini dirette senza Image API. I suoi dati vanno nel blob `metadata` della copia come
 oggi per l'aggiunta dalla Ricerca (valori di base); il file originale si
 conserva come `source-manifest.json` nella cartella della copia PDF, per
 rileggerlo. I campi modificati nella finestra rispetto al manifesto, o scritti
 senza manifesto, si salvano in `source_field_overrides`. Il caricamento
 successivo del manifesto usa lo stesso percorso e non tocca le correzioni.
 Le etichette dei canvas passano al manifesto generato (D2) solo se il numero
-di canvas coincide con le pagine del PDF.
+di canvas coincide con le pagine del PDF, anche se il manifesto viene associato dopo l’estrazione.
 
 ### D7 — Interfaccia approvata (25 novembre 2026)
 

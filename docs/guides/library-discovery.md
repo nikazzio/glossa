@@ -204,6 +204,10 @@ anche dopo dalla scheda dell'opera: riempie i dati della biblioteca senza
 toccare le correzioni. Le etichette delle pagine del manifesto (per esempio
 «f. 1r») si usano solo se il manifesto conta tante pagine quante il PDF.
 
+Il limite per estrarre le pagine è di 512 MB. Puoi associare anche un manifesto con immagini JPEG dirette. Se il numero di pagine coincide, le etichette compaiono anche sulle immagini già estratte.
+
+Il catalogo indica quando il PDF è sul computer e conta separatamente le immagini estratte. In una trascrizione iniziata sul PDF, la lettura automatica usa l’immagine estratta della pagina aperta. Se togli il PDF dopo averne estratto le pagine, scegli lo stesso file per recuperarle. Glossa ne controlla l’impronta per conservare i collegamenti della trascrizione.
+
 **Estrai le pagine** disegna ogni pagina del PDF come immagine JPEG alla
 risoluzione della scansione originale. È un lavoro in coda, con avanzamento,
 pausa e annullamento; rilanciato dopo un'interruzione riparte dalla prima pagina

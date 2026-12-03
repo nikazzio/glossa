@@ -1,3 +1,4 @@
+import { pdfErrorHint } from '../../services/importedCopies';
 import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Download, Eraser, ExternalLink, FileUp, HardDrive, Images, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,7 @@ export function DocumentBlock({
   documentVersion,
   extractedVersionId = null,
   onChanged,
+  onManifestImported = onChanged,
   reloadToken = 0,
 }: {
   children?: ReactNode;
@@ -45,6 +47,7 @@ export function DocumentBlock({
   /** La copia a immagini nata dall'estrazione delle pagine del PDF, se c'è. */
   extractedVersionId?: string | null;
   onChanged: () => void;
+  onManifestImported?: () => void;
   reloadToken?: number;
 }) {
   const { t } = useTranslation();
@@ -161,7 +164,7 @@ export function DocumentBlock({
       onChanged();
     } catch (error: unknown) {
       logger.warn('library.document.extractFailed', { reason: errorMessage(error) });
-      toast.error(t('areas.library.extractFailed'));
+      toast.error(t(pdfErrorHint(errorMessage(error)) ?? 'areas.library.extractFailed'));
     } finally {
       setBusy(false);
     }
@@ -179,9 +182,9 @@ export function DocumentBlock({
     } catch (error: unknown) {
       const reason = errorMessage(error);
       logger.warn('library.document.importFailed', { reason });
-      toast.error(t(reason.includes('pdf_invalid') || reason.includes('pdf_pages_unreadable')
+      toast.error(t(pdfErrorHint(reason) ?? (reason.includes('pdf_invalid') || reason.includes('pdf_pages_unreadable')
         ? 'areas.library.importPdfInvalid'
-        : 'areas.library.importPdfFailed'));
+        : 'areas.library.importPdfFailed')));
     } finally {
       setBusy(false);
     }
@@ -276,12 +279,13 @@ export function DocumentBlock({
   const checkingDisk = Boolean(documentVersionId && inspected !== documentVersionId && !readFailed);
   const blocked = busy || downloading || readFailed || checkingDisk;
   const remotePdf = Boolean(documentVersion?.sourceUrl && !isImportUrl(documentVersion.sourceUrl));
+  const oversized = local?.extractionTooLarge;
   const progress = extractionStatus();
   const fraction = extracting && extractJob
     ? units?.total ? units.done / units.total : extractJob.progress
     : complete ? 1 : imageCounts && total ? imageCounts.pages / total : 0;
   const percent = Math.round(Math.min(1, Math.max(0, fraction || 0)) * 100);
-  const canExtract = Boolean(local && !blocked && !extracting && !complete && !countsFailed
+  const canExtract = Boolean(local && !oversized && !blocked && !extracting && !complete && !countsFailed
     && (!extractedVersionId || imageCounts));
   const reason = (action: string, unavailable: string) => [t(action), unavailable].filter(Boolean).join(' · ');
   const diskStatus = readFailed ? t('areas.library.inventoryFailed') : checkingDisk ? t('areas.library.inventoryLoading') : status;
@@ -299,7 +303,7 @@ export function DocumentBlock({
               else void verify(true);
             }}><RefreshCw size={13} /></IconButton>
           {documentVersion?.providerKey === 'local_import' && isImportUrl(documentVersion.sourceUrl) &&
-            <ImportManifestButton sourceId={sourceId} targetId={documentVersion.id} onDone={onChanged}/>}
+            <ImportManifestButton sourceId={sourceId} targetId={documentVersion.id} onDone={onManifestImported}/>}
           <IconButton size="sm" disabled={blocked || Boolean(local)} ariaLabel={t('areas.library.importPdfAction')}
             title={reason('areas.library.importPdfAction', alreadyLocal)} onClick={() => void importLocal()}><FileUp size={13} /></IconButton>
           <IconButton size="sm" disabled={blocked || Boolean(local) || !remotePdf} ariaLabel={t('areas.library.documentDownload')}
@@ -320,7 +324,7 @@ export function DocumentBlock({
       </InspectorSection>
       <InspectorSection label={t('areas.library.extractedImages')} icon={Images} collapsedStatus={extracting ? progress : undefined}>
         <IconButton size="sm" disabled={!canExtract} tone={extracting ? 'running' : complete ? 'success' : 'default'}
-          ariaLabel={t('areas.library.extractAction')} title={reason(extractedVersionId && canExtract ? 'areas.library.recoverImages' : 'areas.library.extractAction', progress)}
+          ariaLabel={t('areas.library.extractAction')} title={reason(extractedVersionId && canExtract ? 'areas.library.recoverImages' : 'areas.library.extractAction', oversized ? t('areas.library.extractTooLarge') : progress)}
           onClick={() => void extract()}>
           {extractJob?.status === 'running' ? <Loader2 className="animate-spin" size={13} /> : <Images size={13} />}
         </IconButton>

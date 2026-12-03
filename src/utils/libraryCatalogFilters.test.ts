@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  availabilityOf,
   EMPTY_LIBRARY_FILTERS,
   collectionCounts,
   facetCounts,
@@ -158,4 +159,13 @@ it('ordina le pagine nei due versi mantenendo i dati mancanti in fondo', () => {
   expect(ids(orderLibraryCatalog(books, 'pages'))).toEqual(['C','B','A']);
   expect(ids(orderLibraryCatalog(books, 'pages', {}, true))).toEqual(['B','C','A']);
   expect(parseLibraryFilters('{"sort":"pages","reversed":true}')?.reversed).toBe(true);
+});
+
+it('conta il PDF sul computer prima dell’estrazione ed esclude le importazioni dallo scaffale dei download', () => {
+  const local = entry('pdf', { importedPdf: { bytes: 42, imageVersionId: null },
+    manifestUrl: null, localPages: 0, sizes: [], principalSize: null });
+  const removed = { ...local, importedPdf: { bytes: null, imageVersionId: null } };
+  expect(availabilityOf(local)).toBe('complete');
+  expect(availabilityOf(removed)).toBe('catalogued');
+  expect(shelfCounts([local, removed], CLOCK).toDownload).toBe(0);
 });

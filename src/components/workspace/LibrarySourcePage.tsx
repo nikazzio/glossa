@@ -122,6 +122,7 @@ export function LibrarySourcePage({
   // letture distinte della stessa opera, e restano due voci separate.
   const documents = detail.versions.filter((version) => version.versionKind === 'pdf');
   const [selectedVersionId, setSelectedVersionId] = useState('');
+  const [manifestRevision, setManifestRevision] = useState(0);
   const finishedCopyJobs = useJobsStore(state => state.jobs
     .filter(job => isTerminal(job) && documents.some(v => job.id === 'pdf:' + v.id || job.id === 'extract:' + v.id))
     .map(job => [job.id, job.status, job.updatedAt].join('/')).join('|'));
@@ -359,7 +360,7 @@ export function LibrarySourcePage({
           />
         ) : manifestVersion?.sourceUrl ? (
           <PageViewer
-            key={manifestVersion.id}
+            key={`${manifestVersion.id}:${manifestRevision}`}
             sourceId={detail.source.id}
             versionId={manifestVersion.id}
             manifestUrl={manifestVersion.sourceUrl}
@@ -479,6 +480,7 @@ export function LibrarySourcePage({
                     detail={detail}
                     entry={entry}
                     onRefresh={onRefresh}
+                    onManifestImported={() => { setManifestRevision((revision) => revision + 1); onRefresh(); }}
                     openVersionId={manifestVersion?.id ?? null}
                     viewedLocalSize={readingLocalSize}
                     onViewLocalSize={(id, size) => { setSelectedVersionId(id); setChosenLocalSize(size); }}

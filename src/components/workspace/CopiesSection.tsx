@@ -65,6 +65,7 @@ export function CopiesSection({
   detail,
   entry,
   onRefresh,
+  onManifestImported,
   openVersionId = null,
   viewedLocalSize = null,
   onViewLocalSize,
@@ -77,6 +78,7 @@ export function CopiesSection({
   detail: LibrarySourceDetail;
   entry?: LibraryCatalogEntry;
   onRefresh: () => void;
+  onManifestImported?: () => void;
   /** Cambia quando qualcosa fuori da questa scheda ha toccato i file — una
    *  pagina conservata dal visore: le versioni locali si rileggono. */
   reloadToken?: number;
@@ -146,7 +148,8 @@ export function CopiesSection({
         return <DocumentBlock key={pdf?.id ?? 'absent'} name={documents.length > 1 ? 'PDF ' + (index + 1) : 'PDF'}
           sourceId={detail.source.id} manifests={index === 0 ? pendingDeclarations : []}
           manifestProviderKey={origin?.providerKey ?? (remoteImages.length === 1 ? remoteImages[0].providerKey : null)}
-          documentVersion={pdf} extractedVersionId={images?.id} onChanged={onRefresh} reloadToken={reloadToken}>
+          documentVersion={pdf} extractedVersionId={images?.id} onChanged={onRefresh}
+          onManifestImported={onManifestImported} reloadToken={reloadToken}>
           {images ? renderDetails(images) : <InactiveImageFiles reason={t('areas.library.noExtractedImages')} />}
         </DocumentBlock>;
       })}

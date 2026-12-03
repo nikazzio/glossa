@@ -278,6 +278,8 @@ export interface CatalogCopy extends LibrarySourceVersion {
 
 export interface LibraryCatalogEntry {
   copies?: CatalogCopy[];
+  /** Per le opere nate da un PDF, file sul disco e copia che contiene le immagini. */
+  importedPdf?: { bytes: number | null; imageVersionId: string | null };
   source: LibrarySource;
   versionId: string | null;
   manifestUrl: string | null;

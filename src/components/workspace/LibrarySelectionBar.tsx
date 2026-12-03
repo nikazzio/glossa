@@ -29,7 +29,7 @@ export function LibrarySelectionBar({
   onAddToCollection: (collectionId: string) => void;
   onCreateCollection: (name: string) => void;
   onLinkWorkspace: (workspaceId: string) => void;
-  onDownload: () => void;
+  onDownload?: () => void;
   onSetArchived: (archived: boolean) => void;
   onCompare: () => void;
   onClear: () => void;
@@ -50,7 +50,7 @@ export function LibrarySelectionBar({
       <ListPicker size="sm" icon={<Link2 size={14} />} title={t('areas.library.selection.linkToWorkspace')}
         items={workspaces.map((workspace) => ({ id: workspace.id, label: workspace.name }))}
         onPick={onLinkWorkspace} />
-      <IconButton size="sm" title={t('areas.library.selection.download')} onClick={onDownload}>
+      <IconButton size="sm" disabled={!onDownload} title={t(onDownload ? 'areas.library.selection.download' : 'areas.library.noDownloadableCopy')} onClick={onDownload}>
         <Download size={14} />
       </IconButton>
       <IconButton size="sm" title={allArchived ? t('areas.library.selection.restore') : t('areas.library.selection.archive')}

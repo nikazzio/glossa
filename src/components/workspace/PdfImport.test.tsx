@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImportPdfDialog } from './PdfImport';
@@ -78,6 +78,33 @@ describe('finestra di importazione di un PDF', () => {
 
     expect(await screen.findByText('areas.library.importPdfInvalid')).toBeInTheDocument();
     expect(confirmButton()).toBeDisabled();
+  });
+
+  it('un errore tardivo del primo PDF lascia importare quello selezionato dopo', async () => {
+    let rejectFirst!: (error: Error) => void;
+    vi.mocked(inspectPdfFile).mockReturnValueOnce(new Promise((_, reject) => { rejectFirst = reject; }));
+    vi.mocked(pickPdfFile).mockResolvedValueOnce('/prima.pdf').mockResolvedValueOnce('/seconda.pdf');
+    renderDialog();
+    const pick = screen.getByRole('button', { name: 'areas.library.importPdfPick' });
+    await userEvent.click(pick);
+    await userEvent.click(pick);
+    await screen.findByDisplayValue('seconda');
+    await act(async () => rejectFirst(new Error('pdf_invalid')));
+    await userEvent.click(confirmButton());
+    expect(importPdfAsNewWork).toHaveBeenCalledWith(expect.objectContaining({ pdfPath: '/seconda.pdf' }));
+  });
+
+  it('togliere il manifesto durante la lettura impedisce che ricompaia', async () => {
+    let finish!: (file: Awaited<ReturnType<typeof readManifestFile>>) => void;
+    vi.mocked(pickManifestFile).mockResolvedValue('/manifest.json');
+    vi.mocked(readManifestFile).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    renderDialog();
+    await userEvent.click(screen.getByRole('button', { name: 'areas.library.importManifestPick' }));
+    await userEvent.click(screen.getByRole('button', { name: 'areas.library.importManifestClear' }));
+    await act(async () => finish({ providerKey: 'generic', pages: 1,
+      preview: { title: 'Manifesto rimosso' } as Awaited<ReturnType<typeof readManifestFile>>['preview'] }));
+    expect(screen.queryByDisplayValue('Manifesto rimosso')).not.toBeInTheDocument();
+    expect(screen.getByText('areas.library.importManifestNone')).toBeInTheDocument();
   });
 
   it('il manifesto riempie i campi e li segna come venuti dal manifesto', async () => {

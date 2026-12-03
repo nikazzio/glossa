@@ -82,10 +82,6 @@ export function LibraryCatalogRow({
   const linkedWorkspaceIds = new Set(entry.workspaces.map((link) => link.workspaceId));
   const linkedCollectionIds = new Set(entry.collections.map((collection) => collection.id));
 
-  /**
-   * La riga piccola sotto il titolo: biblioteca, pagine, misure presenti,
-   * spazio, e a che punto è il lavoro. Numeri e unità, niente frasi.
-   */
   // La barra c'è solo quando qualcosa è sul computer: su un libro tutto online
   // sarebbe una barra vuota su ogni riga, cioè rumore.
   const total = summary.expectedPages > 0 ? summary.expectedPages : entry.expectedPages ?? 0;
@@ -158,7 +154,7 @@ export function LibraryCatalogRow({
             <span className={`flex shrink-0 items-center justify-center rounded bg-editorial-textbox ${isGrid ? 'h-40 w-full p-3' : 'h-20 w-16'}`}>
               <CachedThumbnail
                 url={entry.thumbnailUrl}
-                versionId={entry.versionId}
+                versionId={entry.importedPdf?.imageVersionId ?? entry.versionId}
                 providerKey={entry.providerKey}
                 className="h-full w-full object-contain"
                 fallback={<BookOpenText size={16} className="text-editorial-muted" aria-hidden="true" />}
@@ -225,6 +221,7 @@ export function LibraryCatalogRow({
               <ul className={isGrid ? 'space-y-2' : 'grid gap-3 @2xl:grid-cols-2 @4xl:grid-cols-3'}>
                 {entry.copies.map((copy) => {
                   const kind = copyKind(copy);
+                  const importedPdf = kind === 'pdf' && isImportUrl(copy.sourceUrl);
                   const sameKind = entry.copies?.filter((other) => copyKind(other) === kind) ?? [];
                   const type = kind === 'pdf' ? 'PDF' : t(kind === 'extracted'
                     ? 'areas.library.extractedImages' : kind === 'iiif_manifest'
@@ -240,7 +237,9 @@ export function LibraryCatalogRow({
                       <p className="font-medium text-editorial-ink [overflow-wrap:anywhere]">{heading}</p>
                       <p className="flex flex-wrap gap-x-3 text-editorial-muted">
                         {copy.pages !== null && <span>{t('areas.library.pageCountShort', { count: copy.pages })}</span>}
-                        <span>{copy.bytes ? humanSize(copy.bytes) : t('areas.library.availabilityRemoteShort')}</span>
+                        {importedPdf && <span>{t(copy.hasDocument ? 'areas.library.pdfOnComputer' : 'areas.library.pdfNotOnComputer')}</span>}
+                        {copy.bytes > 0 && <span>{humanSize(copy.bytes)}</span>}
+                        {!importedPdf && copy.bytes === 0 && <span>{t('areas.library.availabilityRemoteShort')}</span>}
                       </p>
                       {copy.sizes.length > 0 && (
                         <dl className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-editorial-muted">

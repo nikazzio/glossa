@@ -215,6 +215,12 @@ export async function importPdfIntoWork(sourceId: string, pdfPath: string, targe
   if ((targetId && !declared) || (!targetId && pdfs.length > 1)) throw new Error('pdf_choice_required');
   const providerKey = providerKeyOf(declared?.metadata ?? null) ?? providerKeyOf(primary?.metadata ?? null) ?? LOCAL_IMPORT_PROVIDER;
   const versionId = declared?.id ?? generateId('sver');
+  if (declared && !providerKeyOf(declared.metadata)) {
+    await execute(
+      "UPDATE source_versions SET metadata = json_set(COALESCE(metadata, '{}'), '$.providerKey', ?2) WHERE id = ?1",
+      [versionId, providerKey],
+    );
+  }
   await invoke('import_pdf_document', { versionId, providerKey, path: pdfPath, manifestPath: null });
   if (!declared) {
     try {
@@ -252,11 +258,11 @@ export async function importSourceManifest(sourceId: string, manifestPath: strin
   const metadata = manifestMetadata(file, providerKey, previousOverride);
   await runInTransaction(async (run) => {
     if (pdf.is_primary) await run(
-      `UPDATE sources SET title = COALESCE(NULLIF($2, ''), title), primary_language = COALESCE($3, primary_language),
-         description = COALESCE($4, description), updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
+      `UPDATE sources SET title = COALESCE(NULLIF(?2, ''), title), primary_language = COALESCE(?3, primary_language),
+         description = COALESCE(?4, description), updated_at = CURRENT_TIMESTAMP WHERE id = ?1`,
       [sourceId, file.preview.title, file.preview.language, file.preview.description],
     );
-    await run('UPDATE source_versions SET metadata = $2 WHERE id = $1', [pdf.id, JSON.stringify(metadata)]);
+    await run('UPDATE source_versions SET metadata = ?2 WHERE id = ?1', [pdf.id, JSON.stringify(metadata)]);
   });
   logger.info('library.source.manifestImported', { sourceId });
 }

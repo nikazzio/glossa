@@ -102,6 +102,7 @@ export function availabilityOf(entry: LibraryCatalogEntry): SourceAvailability {
     if (states.some((value) => value !== 'catalogued')) return 'partial';
     return 'catalogued';
   }
+  if (entry.importedPdf?.bytes != null) return 'complete';
   const principal = entry.sizes.find((size) => size.sizeTag === entry.principalSize);
   return summarizeAvailability(entry.localPages, entry.expectedPages ?? 0, principal?.missing ?? 0).availability;
 }
@@ -129,7 +130,7 @@ function onShelf(entry: LibraryCatalogEntry, shelf: LibraryShelf, clock: Catalog
   if (archived) return false;
   switch (shelf) {
     case 'recent': return isRecent(entry, clock);
-    case 'toDownload': return availabilityOf(entry) !== 'complete';
+    case 'toDownload': return !entry.importedPdf && availabilityOf(entry) !== 'complete';
     case 'transcribing': return entry.stage === 'transcribing';
     case 'unlinked': return entry.workspaces.length === 0;
     default: return true;
