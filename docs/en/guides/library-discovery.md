@@ -178,6 +178,10 @@ be loaded later from the work page: it fills in the library's data without
 touching the corrections. Page labels from the manifest (for example «f. 1r»)
 are used only when the manifest counts as many pages as the PDF.
 
+The extraction limit is 512 MB. You can also attach a manifest that links directly to JPEG images. When its page count matches the PDF, its labels also appear on previously extracted pages.
+
+The catalogue shows when the PDF is on this computer and counts extracted images separately. In a transcription started from the PDF, automatic reading uses the extracted image of the current page. If you remove the PDF after extracting pages, choose the same file to recover them. Glossa checks its fingerprint to preserve transcription links.
+
 **Extract the pages** draws every page of the PDF as a JPEG image at the
 resolution of the original scan. It is a queued job, with progress, pause and
 cancel; relaunched after an interruption it restarts from the first missing

@@ -268,6 +268,8 @@ export interface LibrarySource {
 /** Una riga del catalogo della Biblioteca: la fonte più ciò che serve a
  *  mostrarla senza aprirla. */
 export interface LibraryCatalogEntry {
+  /** Per le opere nate da un PDF, file sul disco e copia che contiene le immagini. */
+  importedPdf?: { bytes: number | null; imageVersionId: string | null };
   source: LibrarySource;
   versionId: string | null;
   manifestUrl: string | null;

@@ -667,7 +667,7 @@ describe('LibraryCatalogArea', () => {
       versionId: id, providerKey: 'gallica', principal: id === 'doc-img' ? 'max' : null,
       hasManifest: id === 'doc-img',
       sizes: id === 'doc-img' ? [{ sizeTag: 'max', pages: 101, bytes: 100, missing: 0, derived: false }] : [],
-      document: pdfLocal && id === 'doc' ? { pages: 101, bytes: 27, importedFrom: 'local_file', sourceUrl: null, downloadedAt: null } : null,
+      document: pdfLocal && id === 'doc' ? { pages: 101, bytes: 27, importedFrom: 'local_file', sourceUrl: null, downloadedAt: null, extractionTooLarge: false } : null,
     }));
     render(<LibraryCatalogArea itemId="s1" />);
     expect(await screen.findByRole('group', { name: 'areas.library.viewCopy' })).toBeInTheDocument();

@@ -84,7 +84,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
   const markOpened = useUiStore((state) => state.markLibraryOpened);
   const finishedDownloads = useJobsStore(
     (state) =>
-      state.jobs.filter((job) => job.jobType === 'source_download' && isTerminal(job)).length,
+      state.jobs.filter((job) => ['source_download', 'source_pdf_download', 'pdf_page_extraction'].includes(job.jobType) && isTerminal(job)).length,
   );
   const [filters, setFilters] = useState(EMPTY_LIBRARY_FILTERS);
   const [providers, setProviders] = useState<IIIFProvider[]>([]);
@@ -408,7 +408,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                 onAddToCollection={(collectionId) => addToCollection(collectionId, selectedEntries)}
                 onCreateCollection={(name) => void forEachSelected((entry) => addToNewCollection(entry.source.id, name), 'areas.library.collectionFailed')}
                 onLinkWorkspace={(workspaceId) => void linkSelection(workspaceId)}
-                onDownload={() => void downloadSelection()}
+                onDownload={selectedEntries.some((entry) => entry.manifestUrl) ? () => void downloadSelection() : undefined}
                 onSetArchived={(archived) => void archiveSelection(archived)}
                 onClear={selection.clear}
               />

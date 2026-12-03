@@ -120,6 +120,7 @@ export function LibrarySourcePage({
   // Si legge quello che ha un indirizzo e una forma che Glossa sa aprire: la
   // sequenza di immagini della biblioteca e il documento unico. Sono due
   // letture distinte della stessa opera, e restano due voci separate.
+  const [manifestRevision, setManifestRevision] = useState(0);
   const pdfId = detail.versions.find((version) => version.versionKind === 'pdf')?.id;
   const pdfJob = useJobsStore((state) => state.jobs.find((job) => job.id === `pdf:${pdfId}`));
   const extraction = useJobsStore((state) => state.jobs.find((job) => job.id === `extract:${pdfId}`));
@@ -333,7 +334,7 @@ export function LibrarySourcePage({
                 si cerca lì e si torna con l'indirizzo giusto. */}
             {!libraryPageUrl && <ProviderSiteLink provider={provider} tooltipSide="bottom" />}
             {importedWork && detail.providerKey === LOCAL_IMPORT_PROVIDER && (
-              <ImportManifestButton sourceId={detail.source.id} onDone={onRefresh} />
+              <ImportManifestButton sourceId={detail.source.id} onDone={() => { setManifestRevision((n) => n + 1); onRefresh(); }} />
             )}
             {entry && (
               <SourceHeaderActions
@@ -362,7 +363,7 @@ export function LibrarySourcePage({
           />
         ) : manifestVersion?.sourceUrl ? (
           <PageViewer
-            key={manifestVersion.id}
+            key={`${manifestVersion.id}:${manifestRevision}`}
             sourceId={detail.source.id}
             versionId={manifestVersion.id}
             manifestUrl={manifestVersion.sourceUrl}

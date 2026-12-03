@@ -183,7 +183,7 @@ describe('DocumentBlock', () => {
       sizes: [],
       principal: null,
       hasManifest: false,
-      document: { bytes: 4_000_000, pages: 128, sourceUrl: null, downloadedAt: null },
+      document: { bytes: 4_000_000, pages: 128, sourceUrl: null, downloadedAt: null, extractionTooLarge: false },
     });
     const onChanged = vi.fn();
 
@@ -205,7 +205,7 @@ describe('DocumentBlock', () => {
       sizes: [],
       principal: null,
       hasManifest: false,
-      document: { bytes: 4_000_000, pages: 3, sourceUrl: null, downloadedAt: null },
+      document: { bytes: 4_000_000, pages: 3, sourceUrl: null, downloadedAt: null, extractionTooLarge: false },
     });
 
     renderBlock({ documentVersion });
@@ -213,6 +213,15 @@ describe('DocumentBlock', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'areas.library.extractAction' }));
 
     await waitFor(() => expect(enqueuePdfExtraction).toHaveBeenCalledWith('v-pdf'));
+  });
+
+  it('il PDF oltre il limite resta apribile esternamente e impedisce l’estrazione', async () => {
+    vi.mocked(versionInventory).mockResolvedValue({ versionId: 'v-pdf', providerKey: 'gallica',
+      sizes: [], principal: null, hasManifest: false,
+      document: { bytes: 700_000_000, pages: null, sourceUrl: null, downloadedAt: null, extractionTooLarge: true } });
+    renderBlock({ documentVersion });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'areas.library.documentOpenOutside' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'areas.library.extractAction' })).toBeDisabled();
   });
 
   it('con una sequenza estratta il PDF non propone un secondo avvio', async () => {
@@ -225,7 +234,7 @@ describe('DocumentBlock', () => {
       principal: null,
       hasManifest: versionId === 'v-pdf-img',
       document: versionId === 'v-pdf'
-        ? { bytes: 4_000_000, pages: 3, sourceUrl: null, downloadedAt: null }
+        ? { bytes: 4_000_000, pages: 3, sourceUrl: null, downloadedAt: null, extractionTooLarge: false }
         : null,
     }));
 

@@ -12,3 +12,16 @@ export const PAGE_NOT_EXTRACTED = 'pageNotExtracted';
 export function isImportUrl(url: string | null | undefined): boolean {
   return typeof url === 'string' && url.startsWith(IMPORT_SCHEME);
 }
+
+export function extractedVersionId(pdfVersionId: string): string {
+  return `${pdfVersionId}-img`;
+}
+
+export function pdfErrorHint(error: string): string | null {
+  switch (error) {
+    case 'pdf_source_mismatch': return 'areas.library.pdfSourceMismatch';
+    case 'pdf_source_unknown': return 'areas.library.pdfSourceUnknown';
+    case 'pdf_extraction_too_large': return 'areas.library.extractTooLarge';
+    default: return null;
+  }
+}

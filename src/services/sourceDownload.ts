@@ -1,5 +1,6 @@
 import { enqueueSourceDownload } from './jobsService';
 import type { Job } from './jobsService';
+import { isImportUrl } from './importedCopies';
 import { versionProviderKey } from './libraryService';
 import type { LibraryCatalogEntry } from '../types';
 
@@ -14,7 +15,7 @@ export async function providerKeyOf(entry: LibraryCatalogEntry): Promise<string>
 
 /** Mette in coda lo scaricamento della copia principale; niente se non ha un manifesto. */
 export async function enqueueEntryDownload(entry: LibraryCatalogEntry): Promise<Job | null> {
-  if (!entry.manifestUrl) return null;
+  if (!entry.manifestUrl || isImportUrl(entry.manifestUrl)) return null;
   return enqueueSourceDownload({
     providerKey: await providerKeyOf(entry),
     manifestUrl: entry.manifestUrl,
