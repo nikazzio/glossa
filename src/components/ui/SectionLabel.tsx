@@ -42,6 +42,6 @@ export function SectionLabel({
       </span>
     </span>
   );
-  if (!hint) return <div className="flex items-center gap-1.5">{content}</div>;
+  if (!hint) return <span className="flex items-center gap-1.5">{content}</span>;
   return <Hint label={`${label} — ${hint}`}>{content}</Hint>;
 }

@@ -402,6 +402,10 @@ tipografo («Lyon : F. Juste») non si ripete. Un dato di stato si scrive solo
 quando dice qualcosa: il PDF si segna quando c'è, lo stato completo sta nella
 riga aperta.
 
+Nell’ispettore dell’opera, `InspectorSection` definisce le sezioni richiudibili delle schede. L’intera riga del titolo apre e chiude il contenuto, con freccia a destra, focus da tastiera e stato espanso accessibile. I comandi autonomi stanno accanto al pulsante. Le sezioni principali hanno un filetto orizzontale; quelle interne, come «Dati tecnici», usano un rientro e un filetto verticale. Chiudere mantiene montati i contenuti per preservare bozze e lavori in corso.
+
+Nella scheda Copie digitali, «Visualizza» usa pulsanti a icona con tooltip e stato premuto per la copia in lettura. I posti delle copie assenti restano disabilitati. La pagina aperta ha comandi propri, seguiti dal PDF e dalle sequenze di immagini. La risoluzione di download sta accanto al comando di scaricamento. Subito dopo il PDF, «Immagini estratte dal PDF» raccoglie comando, conteggio e stato dell’estrazione. Ogni copia contiene i propri dati tecnici richiudibili. I collegamenti comuni all’opera chiudono il pannello. I tooltip di recupero ed eliminazione precisano quali pagine vengono toccate.
+
 ### Provenienza di un dato: parola + pallino
 
 Quando un'informazione ha più provenienze possibili, la **parola** dice solo la

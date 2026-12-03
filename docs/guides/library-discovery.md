@@ -155,8 +155,7 @@ effettive sono indicate nel suggerimento. Durante la lettura di una versione
 scaricata parzialmente, le pagine mancanti acquisite possono completarla.
 
 Lo scaricamento dell’intera digitalizzazione crea un lavoro in background.
-Una risoluzione diversa produce una versione locale distinta. Ogni versione
-ha comandi propri per aprirla, ridurla o eliminarla. Le regole di dimensionamento
+Prima di scaricare a una risoluzione diversa si conferma la sostituzione. Le altre risoluzioni scaricate vengono eliminate dopo il successo. Le regole di dimensionamento
 sono descritte in [Archiviazione e lavori](./storage-and-jobs).
 
 ## Il PDF dell'opera
@@ -176,18 +175,9 @@ per opera, solo per le righe che stanno sotto gli occhi, due letture alla volta
 al massimo, e mai per un risultato che il catalogo dichiara già senza
 riproduzione.
 
-Nella **scheda dell'opera** il PDF è una riga della sezione del libro, sotto le
-copie a immagini. Dichiara disponibilità e stato locale; un comando verifica di
-nuovo presso la biblioteca — serve quando il PDF è stato pubblicato dopo — e lo
-stesso controllo lo fa il riallineamento. Quando il PDF è disponibile, dalla
-stessa riga si scarica; quando è sul disco, la riga ne dichiara pagine e spazio
-e offre i comandi per visualizzarlo, aprirlo con l'applicazione di sistema o
-eliminarlo. Eliminarlo non tocca le immagini della stessa opera.
+Nella scheda Copie digitali la voce PDF indica la disponibilità in biblioteca. Se hai il file sul computer, indica anche come è arrivato, quante pagine contiene e quanto occupa. Da qui puoi importare il PDF o scaricarlo, aprirlo esternamente o rimuoverlo.
 
-Dalla stessa riga si sceglie **cosa visualizzare**: il PDF o le immagini. Il
-visore dichiara sempre quale delle due copie è a schermo, perché le pagine del
-PDF e quelle della sequenza di immagini non corrispondono e non vengono fuse in
-un unico sfoglio.
+Con «Visualizza» scegli tra PDF locale, immagini della biblioteca e immagini estratte. La numerazione delle immagini estratte segue il PDF. Le scansioni della biblioteca possono avere una numerazione diversa. Per i PDF molto grandi usa il lettore di sistema.
 
 Limiti dichiarati: un PDF oltre i 256 MB non si apre nel visore integrato e va
 letto con l'applicazione di sistema; di un PDF protetto da password o malformato
@@ -198,6 +188,50 @@ meno nitida delle tessere IIIF.
 Ogni verifica ha una **scadenza**: se la biblioteca è occupata o non risponde,
 lo stato resta «non verificato» e si può riprovare. Nessuna attesa resta appesa,
 e una richiesta lenta non blocca le altre.
+
+## Importare un PDF dal computer
+
+Quando una biblioteca blocca le richieste automatiche ma il PDF si può scaricare
+dal browser, il file si importa come **opera nuova**: icona di importazione
+accanto al titolo Biblioteca, poi scelta del PDF. La finestra mostra pagine e
+dimensione del file, oppure dichiara che non è un PDF leggibile; il titolo è
+obbligatorio, autore, data, lingua e pagina della biblioteca sono facoltativi.
+
+Insieme al PDF si può scegliere il **manifesto IIIF** salvato dal browser. I
+dati letti dal manifesto valgono come dati della biblioteca; i campi scritti o
+cambiati a mano sono correzioni, come nella scheda. Il manifesto si può caricare
+anche dopo dalla scheda dell'opera: riempie i dati della biblioteca senza
+toccare le correzioni. Le etichette delle pagine del manifesto (per esempio
+«f. 1r») si usano solo se il manifesto conta tante pagine quante il PDF.
+
+Il limite per estrarre le pagine è di 512 MB. Puoi associare anche un manifesto con immagini JPEG dirette. Se il numero di pagine coincide, le etichette compaiono anche sulle immagini già estratte.
+
+Il catalogo indica quando il PDF è sul computer e conta separatamente le immagini estratte. In una trascrizione iniziata sul PDF, la lettura automatica usa l’immagine estratta della pagina aperta. Se togli il PDF dopo averne estratto le pagine, scegli lo stesso file per recuperarle. Glossa ne controlla l’impronta per conservare i collegamenti della trascrizione.
+
+**Estrai le pagine** disegna ogni pagina del PDF come immagine JPEG alla
+risoluzione della scansione originale. È un lavoro in coda, con avanzamento,
+pausa e annullamento; rilanciato dopo un'interruzione riparte dalla prima pagina
+mancante, e una pagina che non si riesce a disegnare viene elencata senza fermare
+le altre. La finestra di importazione lo avvia subito, se la scelta resta
+accesa; altrimenti si avvia dalla sezione «Immagini estratte dal PDF» nella scheda.
+
+A estrazione completata l'opera ha una copia a immagini che si comporta come una
+copia scaricata: visore, miniature, riduzione e lettura automatica. La
+numerazione coincide con quella del PDF. Il PDF resta sul computer finché non
+lo si toglie.
+
+Nella scheda dell’opera puoi richiudere le sezioni con la freccia accanto al titolo. Dentro ogni copia, «Dati tecnici» raccoglie gli indirizzi e il manifesto. I collegamenti comuni sono in fondo a «Copie digitali». «Immagini della biblioteca» si attiva quando l’opera ha una sequenza online registrata. Un manifesto importato insieme al PDF fornisce i metadati dell’opera. Il PDF richiede il file sul computer. Per le immagini estratte servono il manifesto locale e almeno una pagina. Per le immagini della biblioteca basta la registrazione della sequenza online. Il visore usa le pagine locali disponibili e può richiedere quelle mancanti alla biblioteca se la lettura online è consentita.
+
+Glossa apre le immagini quando disponibili. I pulsanti «Visualizza» indicano le copie leggibili. «Immagini estratte dal PDF» mostra lo stato e il numero di pagine elaborate, anche a sezione chiusa durante il lavoro. A estrazione completa il pulsante resta visibile e disabilitato. Con «Visualizza» scegli cosa leggere dalla scheda Copie digitali o, mentre usi un’altra scheda, dall’intestazione. Quando leggi il PDF, la scheda mostra la pagina aperta e la sua immagine estratta, se presente. La risoluzione di download riguarda le immagini della biblioteca. Il recupero dal PDF rispetta le pagine escluse a mano, che puoi ripristinare singolarmente.
+
+Un PDF si può importare anche in un'opera già presente che non ne ha uno sul
+computer, dalla riga del PDF della sua scheda.
+
+Limiti dichiarati: le copie importate non fanno richieste di rete, quindi una
+pagina non estratta resta mancante e la lettura automatica si ferma con un
+messaggio, senza costi. Un PDF protetto da password, malformato o oltre i
+512 MB non si importa. Le pagine di servizio che alcune biblioteche aggiungono
+all'inizio del PDF non vengono saltate.
 
 ## Archiviazione ed eliminazione
 

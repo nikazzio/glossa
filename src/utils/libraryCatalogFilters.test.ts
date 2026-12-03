@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  availabilityOf,
   EMPTY_LIBRARY_FILTERS,
   collectionCounts,
   facetCounts,
@@ -151,4 +152,13 @@ describe('parseLibraryFilters', () => {
   it('non si fida di un testo che non è JSON', () => {
     expect(parseLibraryFilters('{')).toBeNull();
   });
+});
+
+it('conta il PDF sul computer prima dell’estrazione ed esclude le importazioni dallo scaffale dei download', () => {
+  const local = entry('pdf', { importedPdf: { bytes: 42, imageVersionId: null },
+    manifestUrl: null, localPages: 0, sizes: [], principalSize: null });
+  const removed = { ...local, importedPdf: { bytes: null, imageVersionId: null } };
+  expect(availabilityOf(local)).toBe('complete');
+  expect(availabilityOf(removed)).toBe('catalogued');
+  expect(shelfCounts([local, removed], CLOCK).toDownload).toBe(0);
 });

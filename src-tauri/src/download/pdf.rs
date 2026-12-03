@@ -42,7 +42,7 @@ const DOWNLOAD_PRIORITY: i64 = 10;
 /// contarle significa tenerlo tutto in memoria, e un documento di questa taglia
 /// la occuperebbe tutta per un numero che è solo un'informazione. Il file
 /// resta, e la scheda dice quello che sa.
-const MAX_COUNTABLE_BYTES: u64 = 512 * 1024 * 1024;
+pub(crate) const MAX_COUNTABLE_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Quanto spesso si riferisce l'avanzamento mentre i byte arrivano.
 const PROGRESS_EVERY_BYTES: u64 = 512 * 1024;
@@ -87,6 +87,10 @@ pub struct DocumentRecord {
     pub pages: Option<u32>,
     pub checksum: String,
     pub downloaded_at: i64,
+    /// `local_file` per un PDF importato dal computer: nessun indirizzo da cui
+    /// riscaricarlo. Assente per i documenti scaricati dalla biblioteca.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub imported_from: Option<String>,
 }
 
 /// Mette in coda lo scaricamento del documento di una digitalizzazione.
@@ -98,6 +102,10 @@ pub async fn enqueue_pdf_download(
     version_id: String,
     workspace_id: Option<String>,
 ) -> Result<JobRecord, String> {
+    // Un PDF importato dal computer non ha un indirizzo da cui riscaricarlo.
+    if crate::pdfpages::is_import_url(&source_url) {
+        return Err(crate::pdfpages::PAGE_NOT_LOCAL.to_string());
+    }
     let conn = jobs.0.connection()?;
     let profile = crate::iiif::settings::effective_profile(
         &conn,
@@ -312,22 +320,36 @@ impl PdfDownloadJob {
             .await
             .unwrap_or(None);
 
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)
+        {
+            let _guard = crate::pdfpages::DOCUMENT_WRITE
+                .lock()
+                .map_err(|error| JobError::new(ErrorKind::Internal, error.to_string()))?;
+            crate::pdfpages::check_source_pdf(
+                root,
+                &config.provider_key,
+                &config.version_id,
+                &checksum,
+                false,
+            )
+            .map_err(|message| JobError::new(ErrorKind::Format, message))?;
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|error| JobError::new(ErrorKind::Storage, error.to_string()))?;
+            }
+            std::fs::rename(&staged, &target)
                 .map_err(|error| JobError::new(ErrorKind::Storage, error.to_string()))?;
+            write_record(
+                &meta_target,
+                &DocumentRecord {
+                    source_url: config.source_url.clone(),
+                    bytes: written,
+                    pages,
+                    checksum,
+                    downloaded_at: now_secs(),
+                    imported_from: None,
+                },
+            )?;
         }
-        std::fs::rename(&staged, &target)
-            .map_err(|error| JobError::new(ErrorKind::Storage, error.to_string()))?;
-        write_record(
-            &meta_target,
-            &DocumentRecord {
-                source_url: config.source_url.clone(),
-                bytes: written,
-                pages,
-                checksum,
-                downloaded_at: now_secs(),
-            },
-        )?;
 
         ctx.report(
             1.0,
@@ -503,7 +525,7 @@ pub fn record_at(meta_path: &Path) -> Option<DocumentRecord> {
     serde_json::from_slice(&bytes).ok()
 }
 
-fn write_record(meta_path: &Path, record: &DocumentRecord) -> Result<(), JobError> {
+pub(crate) fn write_record(meta_path: &Path, record: &DocumentRecord) -> Result<(), JobError> {
     let body = serde_json::to_vec_pretty(record)
         .map_err(|error| JobError::new(ErrorKind::Internal, error.to_string()))?;
     std::fs::write(meta_path, body)
@@ -588,6 +610,7 @@ mod tests {
             pages: Some(12),
             checksum: "abcdef0123456789".to_string(),
             downloaded_at: 1_700_000_000,
+            imported_from: None,
         };
         write_record(&path, &record).expect("scrittura della scheda");
         let read = record_at(&path).expect("la scheda si rilegge");

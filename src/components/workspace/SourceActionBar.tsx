@@ -41,7 +41,7 @@ export function SourceActionBar({ entry, actions, size = 'sm', variant = 'menu',
     {
       key: 'download',
       icon: downloadIcon,
-      label: downloadLabel,
+      label: entry.importedPdf ? t('areas.library.importNoDownload') : downloadLabel,
       onClick: () => void actions.startDownload(),
       disabled: !entry.manifestUrl || busy || Boolean(runningJob) || summary.availability === 'complete',
     },

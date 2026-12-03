@@ -86,7 +86,8 @@ export function LibraryCatalogRow({
       ? t('areas.library.sizesShort', { sizes: entry.sizes.filter((size) => size.pages > 0).map((size) => size.sizeTag).join('+') })
       : null,
     entry.localBytes > 0 ? humanSize(entry.localBytes) : null,
-    entry.localPages === 0 ? t('areas.library.availabilityRemoteShort') : null,
+    entry.importedPdf?.bytes != null ? t('areas.library.pdfOnComputer')
+      : entry.localPages === 0 ? t(entry.importedPdf ? 'areas.library.pdfNotOnComputer' : 'areas.library.availabilityRemoteShort') : null,
     entry.stage !== 'none' ? t(`areas.library.stage.${entry.stage}`) : null,
   ].filter(Boolean).join(' · ');
   // La barra c'è solo quando qualcosa è sul computer: su un libro tutto online
@@ -161,7 +162,7 @@ export function LibraryCatalogRow({
             <span className="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-editorial-border bg-editorial-textbox">
               <CachedThumbnail
                 url={entry.thumbnailUrl}
-                versionId={entry.versionId}
+                versionId={entry.importedPdf?.imageVersionId ?? entry.versionId}
                 providerKey={entry.providerKey}
                 className="h-full w-full object-cover"
                 fallback={<BookOpenText size={16} className="text-editorial-muted" aria-hidden="true" />}

@@ -1,6 +1,6 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, BookOpenText, RefreshCw } from 'lucide-react';
+import { AlertCircle, BookOpenText, FileUp, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { EASE_EDITORIAL, MOTION_DURATION, MOTION_SHIFT } from '../layout/motion';
@@ -21,6 +21,7 @@ import { LibraryCatalogTable } from './LibraryCatalogTable';
 import { groupCatalog } from '../../utils/libraryGrouping';
 import { romanNumeral } from '../../utils/workYear';
 import { LibrarySelectionBar } from './LibrarySelectionBar';
+import { ImportPdfDialog } from './PdfImport';
 import { useCatalogSelection } from './useCatalogSelection';
 import { enqueueEntryDownload } from '../../services/sourceDownload';
 import { CreateTranscriptionDialog } from '../transcription/CreateTranscriptionDialog';
@@ -83,7 +84,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
   const markOpened = useUiStore((state) => state.markLibraryOpened);
   const finishedDownloads = useJobsStore(
     (state) =>
-      state.jobs.filter((job) => job.jobType === 'source_download' && isTerminal(job)).length,
+      state.jobs.filter((job) => ['source_download', 'source_pdf_download', 'pdf_page_extraction'].includes(job.jobType) && isTerminal(job)).length,
   );
   const [filters, setFilters] = useState(EMPTY_LIBRARY_FILTERS);
   const [providers, setProviders] = useState<IIIFProvider[]>([]);
@@ -179,6 +180,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
     navigate(libraryLocation({ itemId: sourceId, workspaceFilter }));
   };
   const openCatalogue = () => navigate(libraryLocation({ workspaceFilter }));
+  const [importOpen, setImportOpen] = useState(false);
 
   /** Si torna al catalogo **dopo** che l'opera è sparita davvero: navigare
    *  prima farebbe intravedere l'opera ancora in elenco, come se la rimozione
@@ -357,7 +359,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
             onBack={openCatalogue}
             onRemoved={() => removeAndLeave(itemId)}
             onSetArchived={(archived) => archive(itemId, archived)}
-            onRefresh={() => void loadCatalog()}
+            onRefresh={() => { void loadDetail(itemId); void loadCatalog(); }}
             onToggleLink={(workspaceId, linked) => void toggleLink(itemId, workspaceId, linked)}
             onCorrectField={(field, value) => correct(itemId, field, value)}
             collections={collections}
@@ -375,8 +377,22 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
           <main className={`flex h-full min-h-0 min-w-0 flex-1 flex-col ${AREA_PAPER_CLASSNAME.library}`}>
             <div className="px-5 pt-5 md:px-6">
               <AreaHeading area="library" title={t('areas.library.title')}>
-                {catalog.length > 0 && <CatalogViewSwitch view={view} onChange={setView} />}
+                <span className="flex items-center gap-2">
+                  <IconButton size="sm" onClick={() => setImportOpen(true)} title={t('areas.library.importPdfAction')}>
+                    <FileUp size={14} />
+                  </IconButton>
+                  {catalog.length > 0 && <CatalogViewSwitch view={view} onChange={setView} />}
+                </span>
               </AreaHeading>
+              <ImportPdfDialog
+                open={importOpen}
+                onOpenChange={setImportOpen}
+                workspaceId={workspaceFilter ?? null}
+                onImported={(sourceId) => {
+                  void loadCatalog();
+                  openSource(sourceId);
+                }}
+              />
             </div>
             {catalog.length > 0 && (
               <LibraryQuickFilters filters={filters} onChange={changeFilters} counts={counts}
@@ -392,7 +408,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                 onAddToCollection={(collectionId) => addToCollection(collectionId, selectedEntries)}
                 onCreateCollection={(name) => void forEachSelected((entry) => addToNewCollection(entry.source.id, name), 'areas.library.collectionFailed')}
                 onLinkWorkspace={(workspaceId) => void linkSelection(workspaceId)}
-                onDownload={() => void downloadSelection()}
+                onDownload={selectedEntries.some((entry) => entry.manifestUrl) ? () => void downloadSelection() : undefined}
                 onSetArchived={(archived) => void archiveSelection(archived)}
                 onClear={selection.clear}
               />

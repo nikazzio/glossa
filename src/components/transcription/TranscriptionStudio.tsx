@@ -68,7 +68,7 @@ export function TranscriptionStudio({ documentId, onBack }: TranscriptionStudioP
   const sources = useTranscriptionSources(detail?.source_version_id ?? null);
   const editor = useSegmentEditor(documentId);
   const revisionActions = useRevisionActions(editor, documentId, detail);
-  const ocr = useStudioOcr({ editor, documentId, detail, workspace: activeWorkspace, viewerRef: sources.viewerRef });
+  const ocr = useStudioOcr({ editor, documentId, detail, workspace: activeWorkspace, viewerRef: sources.ocrRef });
   const sync = useViewerSync({
     activeSource: sources.activeSource,
     setActiveSource: sources.setActiveSource,
@@ -297,7 +297,7 @@ export function TranscriptionStudio({ documentId, onBack }: TranscriptionStudioP
             verified={isVerified}
             document={detail}
             workspace={activeWorkspace}
-            viewerRef={sources.viewerRef}
+            viewerRef={sources.ocrRef}
             ocrStarting={ocr.starting}
             ocrReading={isPageReading}
             pageTitleShort={String(displayIndex + 1)}

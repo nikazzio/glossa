@@ -6,6 +6,7 @@ import { enqueuePdfDownload } from '../../services/jobsService';
 import { registerDeclaredDocument } from '../../services/libraryService';
 import { freeVersionDocument } from '../../services/vaultService';
 import { versionInventory } from '../../services/inventoryService';
+import { enqueuePdfExtraction, importPdfIntoWork } from '../../services/pdfImportService';
 import type { LibrarySourceVersion } from '../../types';
 import '../../test/i18n-mock';
 
@@ -21,9 +22,19 @@ vi.mock('../../hooks/useManifestFacts', () => ({
   readManifestFacts: (...args: unknown[]) => mockFacts(...args),
 }));
 
+const { jobState } = vi.hoisted(() => ({ jobState: { jobs: [] as { id: string; status: string; detail: string }[] } }));
+vi.mock('../../services/excludedPagesService', () => ({ excludedPages: vi.fn().mockResolvedValue(new Set()) }));
 vi.mock('../../services/jobsService', () => ({
   enqueuePdfDownload: vi.fn().mockResolvedValue({ id: 'pdf:v-pdf', status: 'queued' }),
-  isTerminal: () => true,
+  isTerminal: (job: { status: string }) => ['completed', 'cancelled', 'error'].includes(job.status),
+  parseJobDetail: (raw: string | null) => raw ? JSON.parse(raw) : {},
+}));
+
+vi.mock('../../services/pdfImportService', () => ({
+  enqueuePdfExtraction: vi.fn().mockResolvedValue({ id: 'extract:v-pdf', status: 'queued' }),
+  importPdfIntoWork: vi.fn().mockResolvedValue('v-pdf'),
+  isImportUrl: (url: string | null) => Boolean(url?.startsWith('glossa-import:')),
+  pickPdfFile: vi.fn().mockResolvedValue('/scaricati/opera.pdf'),
 }));
 
 vi.mock('../../services/vaultService', () => ({
@@ -42,7 +53,7 @@ vi.mock('../../stores/confirmStore', () => ({ confirm: vi.fn().mockResolvedValue
 
 vi.mock('../../stores/jobsStore', () => ({
   useJobsStore: (selector: (state: unknown) => unknown) =>
-    selector({ jobs: [], applyChange: vi.fn() }),
+    selector({ jobs: jobState.jobs, applyChange: vi.fn() }),
 }));
 
 const mockFacts = vi.fn();
@@ -91,6 +102,7 @@ function renderBlock(props: Partial<Parameters<typeof DocumentBlock>[0]> = {}) {
 describe('DocumentBlock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    jobState.jobs = [];
     mockFacts.mockResolvedValue(UNVERIFIED);
     vi.mocked(versionInventory).mockResolvedValue(null);
   });
@@ -137,6 +149,15 @@ describe('DocumentBlock', () => {
     expect(mockFacts).not.toHaveBeenCalled();
   });
 
+  it('distingue il deposito illeggibile da un PDF assente e permette di rileggere i dati', async () => {
+    vi.mocked(versionInventory).mockRejectedValueOnce(new Error('vault_unreachable'));
+    renderBlock({ documentVersion });
+    expect(await screen.findByText('areas.library.inventoryFailed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'areas.library.documentDownload' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+    expect(await screen.findByRole('button', { name: 'areas.library.documentDownload' })).toBeInTheDocument();
+  });
+
   it('copia registrata e non scaricata: il comando scarica il file', async () => {
     renderBlock({ documentVersion });
 
@@ -162,7 +183,7 @@ describe('DocumentBlock', () => {
       sizes: [],
       principal: null,
       hasManifest: false,
-      document: { bytes: 4_000_000, pages: 128, sourceUrl: null, downloadedAt: null },
+      document: { bytes: 4_000_000, pages: 128, sourceUrl: null, downloadedAt: null, extractionTooLarge: false },
     });
     const onChanged = vi.fn();
 
@@ -177,23 +198,77 @@ describe('DocumentBlock', () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it('il PDF scaricato si può mandare nel visore al posto delle immagini', async () => {
+  it('PDF sul computer: il comando estrae le pagine come immagini', async () => {
     vi.mocked(versionInventory).mockResolvedValue({
       versionId: 'v-pdf',
       providerKey: 'gallica',
       sizes: [],
       principal: null,
       hasManifest: false,
-      document: { bytes: 4_000_000, pages: 12, sourceUrl: null, downloadedAt: null },
+      document: { bytes: 4_000_000, pages: 3, sourceUrl: null, downloadedAt: null, extractionTooLarge: false },
     });
-    const onShowVersion = vi.fn();
 
-    renderBlock({ documentVersion, onShowVersion, shownVersionId: 'v-img' });
+    renderBlock({ documentVersion });
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'areas.library.documentShow' }),
-    );
+    await userEvent.click(await screen.findByRole('button', { name: 'areas.library.extractAction' }));
 
-    expect(onShowVersion).toHaveBeenCalledWith('v-pdf');
+    await waitFor(() => expect(enqueuePdfExtraction).toHaveBeenCalledWith('v-pdf'));
+  });
+
+  it('il PDF oltre il limite resta apribile esternamente e impedisce l’estrazione', async () => {
+    vi.mocked(versionInventory).mockResolvedValue({ versionId: 'v-pdf', providerKey: 'gallica',
+      sizes: [], principal: null, hasManifest: false,
+      document: { bytes: 700_000_000, pages: null, sourceUrl: null, downloadedAt: null, extractionTooLarge: true } });
+    renderBlock({ documentVersion });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'areas.library.documentOpenOutside' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'areas.library.extractAction' })).toBeDisabled();
+  });
+
+  it('con una sequenza estratta il PDF non propone un secondo avvio', async () => {
+    vi.mocked(versionInventory).mockImplementation(async (versionId: string) => ({
+      versionId,
+      providerKey: 'gallica',
+      sizes: versionId === 'v-pdf-img'
+        ? [{ sizeTag: 'max', pages: 3, bytes: 10, missing: 0, derived: false }]
+        : [],
+      principal: null,
+      hasManifest: versionId === 'v-pdf-img',
+      document: versionId === 'v-pdf'
+        ? { bytes: 4_000_000, pages: 3, sourceUrl: null, downloadedAt: null, extractionTooLarge: false }
+        : null,
+    }));
+
+    renderBlock({ documentVersion, extractedVersionId: 'v-pdf-img' });
+
+    await screen.findByRole('button', { name: 'areas.library.documentFreeAction' });
+    expect(await screen.findByText(/areas.library.extractDone · 3\/3/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'areas.library.extractAction' })).toBeDisabled();
+  });
+
+  it.each(['running', 'paused'])('mantiene comando e avanzamento durante lo stato %s', async (status) => {
+    jobState.jobs = [{ id: 'extract:v-pdf', status, detail: JSON.stringify({ units: { done: 42, total: 101 } }) }];
+    renderBlock({ documentVersion });
+    expect(await screen.findByText(`jobs.status.${status} · 42/101`)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '42');
+    const extract = screen.getByRole('button', { name: 'areas.library.extractAction' });
+    expect(extract).toBeDisabled();
+    await userEvent.click(extract);
+    expect(enqueuePdfExtraction).not.toHaveBeenCalled();
+    const toggle = screen.getByRole('button', { name: 'areas.library.extractedImages' });
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('status')).toHaveTextContent(`jobs.status.${status} · 42/101`);
+    await userEvent.click(toggle);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '42');
+  });
+
+  it('senza PDF sul computer il file si importa dal computer', async () => {
+    const onChanged = vi.fn();
+    renderBlock({ documentVersion, onChanged });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'areas.library.importPdfAction' }));
+
+    await waitFor(() => expect(importPdfIntoWork).toHaveBeenCalledWith('s1', '/scaricati/opera.pdf'));
+    expect(onChanged).toHaveBeenCalled();
   });
 });

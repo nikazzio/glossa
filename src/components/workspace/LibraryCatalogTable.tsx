@@ -35,7 +35,7 @@ function TableRow({ entry, providerLabel, selected, selecting, handlers }: {
   const { summary } = actions;
   const revealed = ROW_REVEAL_CLASSNAME;
   const download = entry.localPages === 0
-    ? t('areas.library.availabilityRemoteShort')
+    ? t(entry.importedPdf?.bytes != null ? 'areas.library.pdfOnComputer' : entry.importedPdf ? 'areas.library.pdfNotOnComputer' : 'areas.library.availabilityRemoteShort')
     : summary.availability === 'complete' ? '100%' : `${summary.presentPages}/${summary.expectedPages || entry.expectedPages || '?'}`;
   const state = [entry.stage !== 'none' ? t(`areas.library.stage.${entry.stage}`) : null, download].filter(Boolean).join(' · ');
   const open = (event: MouseEvent) => {

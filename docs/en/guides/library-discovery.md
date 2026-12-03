@@ -131,9 +131,7 @@ a new image at the configured resolution; the tooltip shows the actual
 dimensions. Reading a partially downloaded version can fill gaps with pages
 retrieved during browsing.
 
-Downloading a complete digitisation creates a background job. Requesting a
-different resolution creates a separate local version. Each version has its
-own controls for opening, resizing and deletion. Resolution policies are
+Downloading a complete digitisation creates a background job. Changing download resolution asks for confirmation. Other downloaded resolutions are removed after the new download succeeds. Resolution policies are
 described under [Storage and jobs](./storage-and-jobs).
 
 ## The PDF of the work
@@ -151,18 +149,9 @@ the only hint about scan quality available before downloading. The manifest is
 read once per work, only for rows on screen, at most two reads at a time, and
 never for a result the catalogue already declares without a reproduction.
 
-In the **work record** the PDF is a row of the book section, below the image
-copies. It states availability and local status; a command checks with the
-library again — useful when the PDF was published later — and the same check
-runs on resynchronisation. When the PDF is available it is downloaded from the
-same row; when it is on disk, the row states its pages and size and offers the
-commands to display it, open it with the system application or delete it.
-Deleting it does not touch the images of the same work.
+In Digital copies, the PDF entry shows library availability. For a file on this computer it shows its origin, page count and size. Use this entry to import or download a PDF, open it externally or remove it.
 
-From the same row you choose **what to display**: the PDF or the images. The
-viewer always states which of the two copies is on screen, because the pages of
-the PDF and those of the image sequence do not correspond and are not merged
-into a single browsing sequence.
+Use View to choose the local PDF, library images or extracted images. Extracted images follow the PDF’s numbering. The library scans may have different page numbers. Use the system reader for very large PDFs.
 
 Stated limits: a PDF over 256 MB does not open in the built-in viewer and must
 be read with the system application; for a password-protected or malformed PDF
@@ -173,6 +162,49 @@ looks less sharp than IIIF tiles.
 Every check has a **deadline**: if the library is busy or does not answer, the
 status stays “not verified” and you can try again. No wait is left hanging, and
 a slow request does not block the others.
+
+## Importing a PDF from the computer
+
+When a library blocks automatic requests but the PDF can be downloaded from the
+browser, the file is imported as a **new work**: import icon next to the Library
+title, then choose the PDF. The dialog shows the file's pages and size, or says
+it is not a readable PDF; the title is required, author, date, language and
+library page are optional.
+
+Together with the PDF you can choose the **IIIF manifest** saved from the
+browser. Data read from the manifest count as the library's data; fields written
+or changed by hand are corrections, as on the work page. The manifest can also
+be loaded later from the work page: it fills in the library's data without
+touching the corrections. Page labels from the manifest (for example «f. 1r»)
+are used only when the manifest counts as many pages as the PDF.
+
+The extraction limit is 512 MB. You can also attach a manifest that links directly to JPEG images. When its page count matches the PDF, its labels also appear on previously extracted pages.
+
+The catalogue shows when the PDF is on this computer and counts extracted images separately. In a transcription started from the PDF, automatic reading uses the extracted image of the current page. If you remove the PDF after extracting pages, choose the same file to recover them. Glossa checks its fingerprint to preserve transcription links.
+
+**Extract the pages** draws every page of the PDF as a JPEG image at the
+resolution of the original scan. It is a queued job, with progress, pause and
+cancel; relaunched after an interruption it restarts from the first missing
+page, and a page that cannot be drawn is listed without stopping the others.
+The import dialog starts it right away when the option stays on; otherwise it
+starts under «Images extracted from the PDF» on the work page.
+
+When the extraction is complete the work has an image copy that behaves like a
+downloaded one: viewer, thumbnails, reduction and automatic reading. The
+numbering matches the PDF. The PDF stays on the computer until you remove it.
+
+Use the arrow beside a section title to collapse it. Each copy has its own technical data and manifest. Shared links appear at the end of Digital copies. Library images are enabled when the work has a registered online image sequence. A manifest imported with a PDF supplies metadata. Reading the PDF requires the local file. Extracted images require a local manifest and at least one page. Library images require a registered online sequence. The viewer can use local pages and request missing pages from the library when online reading is allowed.
+
+Glossa opens images when available. The View buttons show which copies can be read. «Images extracted from the PDF» shows progress even when collapsed during extraction. The action stays visible and disabled after completion. Use View in Digital copies or in the header while another tab is open. When you read the PDF, Digital copies shows the current page and its extracted image, if present. Download resolution applies to library images. Recovery from the PDF skips manually excluded pages, which you can restore individually.
+
+A PDF can also be imported into a work already in the Library that has none on
+the computer, from the PDF row of its page.
+
+Declared limits: imported copies make no network requests, so a page that was
+not extracted stays missing and automatic reading stops with a message, at no
+cost. A PDF protected by a password, malformed or larger than 512 MB is not
+imported. Service pages that some libraries add at the start of the PDF are not
+skipped.
 
 ## Archiving and deletion
 

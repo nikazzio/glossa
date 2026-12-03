@@ -9,6 +9,7 @@ import {
   versionInventory,
 } from './inventoryService';
 import { generateId } from '../utils';
+import { isImportUrl } from './importedCopies';
 import { logger } from '../utils/logger';
 import {
   SOURCE_FIELDS,
@@ -191,6 +192,9 @@ async function overridesOfMany(sourceIds: string[]): Promise<Map<string, SourceF
 }
 
 interface CatalogRow extends SourceRow {
+  version_kind: string | null;
+  image_id: string | null;
+  image_pages: number | null;
   description: string | null;
   version_id: string | null;
   manifest_url: string | null;
@@ -219,10 +223,12 @@ export async function listLibraryCatalog(): Promise<LibraryCatalogEntry[]> {
     `SELECT s.id, s.title, s.kind, s.primary_language, s.external_ref,
             s.status, s.archived_at, s.created_at, s.description,
             v.id AS version_id, v.source_url AS manifest_url, v.metadata,
-            v.expected_asset_count
+            v.version_kind, v.expected_asset_count, img.id AS image_id, img.expected_asset_count AS image_pages
        FROM sources s
        LEFT JOIN source_versions v
          ON v.source_id = s.id AND v.is_primary = 1
+       LEFT JOIN source_versions img ON v.version_kind = 'pdf' AND img.source_id = s.id
+         AND img.id = v.id || '-img' AND img.version_kind = 'iiif_manifest'
       ORDER BY s.title ASC`,
   );
 
@@ -244,21 +250,25 @@ export async function listLibraryCatalog(): Promise<LibraryCatalogEntry[]> {
 
   return rows.map((row) => {
     const metadata = parseMetadata(row.metadata);
-    const found = row.version_id ? byVersion.get(row.version_id) : undefined;
+    const primary = row.version_id ? byVersion.get(row.version_id) : undefined;
+    const imported = row.version_kind === 'pdf' && isImportUrl(row.manifest_url);
+    const found = imported ? byVersion.get(row.image_id ?? '') : primary;
+    const document = imported ? primary?.document : null;
     const { effective, original } = effectiveFieldValues(row, metadata, overridesBySource.get(row.id) ?? {});
     return {
       source: correctedSource(row, effective),
       versionId: row.version_id,
-      manifestUrl: row.manifest_url,
+      manifestUrl: imported ? null : row.manifest_url,
+      importedPdf: imported ? { bytes: document?.bytes ?? null, imageVersionId: row.image_id } : undefined,
       thumbnailUrl: metadata.thumbnailUrl,
       fields: effective,
       original,
       // Quante pagine ha l'opera. Lo scaricamento lo scrive leggendo il
       // manifesto; prima di allora vale quello che la biblioteca aveva
       // dichiarato all'aggiunta, che è già salvato nei metadati.
-      expectedPages: row.expected_asset_count ?? metadata.itemCount,
+      expectedPages: document?.pages ?? row.image_pages ?? row.expected_asset_count ?? metadata.itemCount,
       localPages: found ? principalPages(found) : 0,
-      localBytes: found ? inventoryBytes(found) : 0,
+      localBytes: (document?.bytes ?? 0) + (found ? inventoryBytes(found) : 0),
       // Le misure presenti: servono a distinguere «completo a 2000, più tre a
       // piena risoluzione» da «libro incompleto».
       sizes: found?.sizes ?? [],

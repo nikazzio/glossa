@@ -11,6 +11,10 @@ Transcriptions → Translations → Export (see `docs-dev/ROADMAP_2_0.md`).
 The interface, in-app guide and developer documentation are written in
 Italian; public documentation is published in Italian and English.
 
+## Decisioni automatiche visibili all’utente
+
+Quando Glossa sceglie una copia, abilita o disabilita un comando o cambia comportamento in base ai dati disponibili, l’interfaccia deve spiegare quale condizione ha determinato la scelta. Usare lo stato, il testo del comando o un tooltip accessibile anche a comando disabilitato. Distinguere una condizione verificata, una verifica in corso o fallita e un dato assente. Documentare la regola nell’architettura e, quando riguarda il modo di usare l’app, nella guida utente e nella guida in app. Aggiornare queste spiegazioni insieme al comportamento.
+
 ## Stack
 
 - **Frontend:** React 19, TypeScript, Tailwind CSS v4, Zustand, Radix UI, Vite.

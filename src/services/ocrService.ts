@@ -15,7 +15,8 @@ import {
   type TranscriptionSegment,
 } from './transcriptionService';
 import type { ViewerVersionRef } from './libraryService';
-import type { CacheRequest } from './cacheService';
+import { hasLocalPage, type CacheRequest } from './cacheService';
+import { isImportUrl, PAGE_NOT_EXTRACTED } from './importedCopies';
 import type { Workspace } from '../types';
 import { useConfigStore } from '../stores/configStore';
 
@@ -38,7 +39,7 @@ import { useConfigStore } from '../stores/configStore';
 
 type OcrWorkspace = Pick<Workspace, 'ocrDefaultPrompt' | 'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrSeparateNotes'>;
 
-export type OcrUnavailableReason = 'noDigitization' | 'noModelConfigured';
+export type OcrUnavailableReason = 'noDigitization' | 'needsExtractedPages' | 'noModelConfigured';
 
 /** Perché il comando OCR è disattivato, se lo è — il motivo va nel
  *  suggerimento del comando, non in un testo a parte. Non dipende dal
@@ -49,6 +50,8 @@ export function ocrUnavailableReason(
   provider: string,
   model: string,
 ): OcrUnavailableReason | null {
+  // Un PDF importato si legge dalle pagine estratte, non dal documento.
+  if (viewerRef?.versionKind === 'pdf') return 'needsExtractedPages';
   if (!viewerRef || viewerRef.versionKind !== 'iiif_manifest' || !viewerRef.sourceUrl) {
     return 'noDigitization';
   }
@@ -121,6 +124,17 @@ async function buildPageInput(params: BuildPageInputParams): Promise<OcrPageJobI
   const size = String(image.edge);
   const cacheRequest = pageRequest(viewerRef, page, size, pageSourceUrl(page.imageService, size, presentation2));
   const localRequests = image.mode === 'local' ? await localRequestsFor(viewerRef, page) : [];
+  if (isImportUrl(viewerRef.sourceUrl)) {
+    const candidates = [...localRequests, cacheRequest];
+    let available = false;
+    for (const request of candidates) {
+      if (await hasLocalPage(request)) {
+        available = true;
+        break;
+      }
+    }
+    if (!available) throw new Error(PAGE_NOT_EXTRACTED);
+  }
   return {
     segmentId: segment.id,
     documentId: document.id,

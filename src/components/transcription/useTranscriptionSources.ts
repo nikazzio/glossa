@@ -6,6 +6,8 @@ import {
 } from '../../services/libraryService';
 import { listIIIFProviders } from '../../services/iiifProviderService';
 import { versionInventory } from '../../services/inventoryService';
+import { extractedVersionId, isImportUrl } from '../../services/importedCopies';
+import { useJobsStore } from '../../stores/jobsStore';
 import { logger } from '../../utils/logger';
 import type { WorkIdentityData } from '../common/WorkIdentity';
 
@@ -22,9 +24,12 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
   const [viewerLoading, setViewerLoading] = useState(false);
   const [bookInfo, setBookInfo] = useState<BookHeaderInfo | null>(null);
   const [siblingVersion, setSiblingVersion] = useState<ViewerVersionRef | null>(null);
+  const [extractedRef, setExtractedRef] = useState<ViewerVersionRef | null>(null);
   const [siblingPageCount, setSiblingPageCount] = useState<number | null>(null);
   const [activeSource, setActiveSource] = useState<'main' | 'sibling'>('main');
   const [manualUnlinked, setManualUnlinked] = useState(false);
+
+  const extractionStatus = useJobsStore((state) => state.jobs.find((job) => job.id === `extract:${sourceVersionId}`)?.status);
 
   // Un documento creato senza digitalizzazione non ha un visore. Negli altri
   // casi la copia si risolve dal deposito, fonte di verità per il provider.
@@ -46,9 +51,15 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
     return () => { cancelled = true; };
   }, [sourceVersionId]);
 
+  useEffect(() => {
+    setActiveSource('main');
+    setManualUnlinked(false);
+  }, [sourceVersionId]);
+
   // Titolo e autore si leggono una volta per opera. Insieme si cerca una sola
   // copia dell'altro tipo, perché due manifesti avrebbero comandi indistinti.
   useEffect(() => {
+    setExtractedRef(null);
     if (!viewerRef) {
       setBookInfo(null);
       setSiblingVersion(null);
@@ -56,12 +67,10 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
       return;
     }
     let cancelled = false;
-    setActiveSource('main');
-    setManualUnlinked(false);
     setSiblingVersion(null);
     setSiblingPageCount(null);
     Promise.all([getLibrarySourceDetail(viewerRef.sourceId), listIIIFProviders()])
-      .then(([sourceDetail, providers]) => {
+      .then(async ([sourceDetail, providers]) => {
         if (cancelled) return;
         setBookInfo({
           work: {
@@ -75,15 +84,29 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
           providerLabel: providers.find((provider) => provider.key === viewerRef.providerKey)?.label,
         });
 
-        const sibling = sourceDetail.versions.find(
+        const extracted = viewerRef.versionKind === 'pdf'
+          ? sourceDetail.versions.find((version) => version.id === extractedVersionId(viewerRef.versionId)
+            && version.versionKind === 'iiif_manifest' && isImportUrl(version.sourceUrl))
+          : undefined;
+        const inventory = extracted ? await versionInventory(extracted.id).catch((error: unknown) => {
+          logger.warn('transcription.extractedInventory.failed', { error });
+          return null;
+        }) : null;
+        if (cancelled) return;
+        const readable = inventory?.hasManifest && inventory.sizes.some((size) => size.pages > 0);
+        const resolvedExtracted = (readable && extracted) ? await getVersionForViewer(extracted.id) : null;
+        if (cancelled) return;
+        setExtractedRef(resolvedExtracted);
+        const sibling = (resolvedExtracted ? extracted : undefined) ?? sourceDetail.versions.find(
           (version) =>
-            version.versionKind !== viewerRef.versionKind &&
+            version.id !== extracted?.id && version.versionKind !== viewerRef.versionKind &&
             (version.versionKind === 'iiif_manifest' || version.versionKind === 'pdf') &&
             version.sourceUrl,
         );
         if (!sibling) return;
 
-        getVersionForViewer(sibling.id)
+        if (resolvedExtracted?.versionId === sibling.id) setSiblingVersion(resolvedExtracted);
+        else getVersionForViewer(sibling.id)
           .then((resolved) => { if (!cancelled) setSiblingVersion(resolved); })
           .catch((error: unknown) => {
             logger.error('transcription.siblingVersion.loadFailed', { versionId: sibling.id, error });
@@ -108,10 +131,13 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
         }
       });
     return () => { cancelled = true; };
-  }, [viewerRef]);
+  }, [viewerRef, extractionStatus]);
 
   return {
     viewerRef,
+    ocrRef: viewerRef?.versionId !== sourceVersionId ? null
+      : viewerRef?.versionKind === 'pdf' && extractedRef?.versionId === extractedVersionId(viewerRef.versionId)
+        ? extractedRef : viewerRef,
     viewerLoading,
     bookInfo,
     siblingVersion,
