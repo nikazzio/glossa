@@ -104,6 +104,8 @@ export function CopiesSection({
   const pdfLocal = !!documentVersion && localPdfIds.includes(documentVersion.id);
   const remoteImages = imageVersions.filter((version) => version.versionKind === 'iiif_manifest'
     && version.sourceUrl && !isImportUrl(version.sourceUrl));
+  const pendingDeclarations = remoteImages.filter((version) =>
+    !documents.some((pdf) => pdf.declarationOrigin === version.id));
   const extracted = imageVersions.find((version) => version.id === `${documentVersion?.id}-img`);
   const readingPdf = Boolean(documentVersion && openVersionId === documentVersion.id);
   const opened = readingPdf && shownPage ? extracted : imageVersions.find((version) => version.id === openVersionId && version.versionKind === 'iiif_manifest');
@@ -140,8 +142,10 @@ export function CopiesSection({
         locked={extracting && opened.id === extracted?.id} capRevision={capRevision} onRefresh={onRefresh} />}
       {(documents.length ? documents : [null]).map((pdf, index) => {
         const images = imageVersions.find((version) => version.id === pdf?.id + '-img');
+        const origin = remoteImages.find((version) => version.id === pdf?.declarationOrigin);
         return <DocumentBlock key={pdf?.id ?? 'absent'} name={documents.length > 1 ? 'PDF ' + (index + 1) : 'PDF'}
-          sourceId={detail.source.id} imagesVersion={remoteImages[0] ?? null} otherImages={remoteImages.slice(1)}
+          sourceId={detail.source.id} manifests={index === 0 ? pendingDeclarations : []}
+          manifestProviderKey={origin?.providerKey ?? (remoteImages.length === 1 ? remoteImages[0].providerKey : null)}
           documentVersion={pdf} extractedVersionId={images?.id} onChanged={onRefresh} reloadToken={reloadToken}>
           {images ? renderDetails(images) : <InactiveImageFiles reason={t('areas.library.noExtractedImages')} />}
         </DocumentBlock>;

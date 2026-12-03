@@ -476,7 +476,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                                 view={view}
                                 selected={selection.selected.has(entry.source.id)}
                                 selecting={selection.selected.size > 0}
-                                providerLabel={entry.providerKey ? providerLabel(entry.providerKey) : undefined}
+                                providerLabel={providerLabel}
                                 workspaces={workspaces}
                                 onToggleLink={(workspaceId, linked) => void toggleLink(entry.source.id, workspaceId, linked)}
                                 collections={collections}

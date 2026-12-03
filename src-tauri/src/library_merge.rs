@@ -260,11 +260,11 @@ mod tests {
           INSERT INTO source_versions(id,source_id,label,version_kind,is_primary) VALUES
             ('p1','a','primary','pdf',1),('p2','b','primary','pdf',1),
             ('p1-img','a','extracted','iiif_manifest',0),('p2-img','b','extracted','iiif_manifest',0);
-          INSERT INTO source_pages(id,source_version_id,position) VALUES ('g1','p1-img',7),('g2','p2-img',7);
+          INSERT INTO source_pages(id,source_version_id,position) VALUES ('g1','p1-img',6),('g2','p2-img',6);
           INSERT INTO transcription_documents(id,source_version_id,title,workspace_id) VALUES
             ('d1','p1-img','A','w'),('d2','p2-img','B','w');
           INSERT INTO transcription_segments(id,document_id,position,source_page_id) VALUES
-            ('s1','d1',7,'g1'),('s2','d2',7,'g2');
+            ('s1','d1',6,'g1'),('s2','d2',6,'g2');
           INSERT INTO transcription_revisions(id,segment_id,revision_number,text,created_by) VALUES ('r2','s2',1,'lettura','ocr');
           INSERT INTO transcription_notes(id,segment_id,type,content,origin) VALUES ('n2','s2','note','dubbio','user');
           INSERT INTO excluded_pages(version_id,page_index) VALUES ('p2-img',3);").expect("fixture");
@@ -317,7 +317,18 @@ mod tests {
             ),
             2
         );
-        assert_eq!(count("SELECT COUNT(*) FROM transcription_documents d JOIN transcription_segments s ON s.document_id=d.id JOIN source_pages p ON p.id=s.source_page_id AND p.source_version_id=d.source_version_id WHERE s.position=7"),2);
+        assert_eq!(
+            count(
+                "SELECT COUNT(*) FROM transcription_documents d
+                 JOIN transcription_segments s ON s.document_id=d.id
+                 JOIN source_pages p ON p.id=s.source_page_id AND p.source_version_id=d.source_version_id
+                 JOIN source_versions v ON v.id=p.source_version_id
+                 WHERE v.source_id='a' AND s.position=6 AND p.position=6
+                 AND ((d.id='d1' AND p.id='g1' AND v.id='p1-img')
+                   OR (d.id='d2' AND p.id='g2' AND v.id='p2-img'))"
+            ),
+            2
+        );
         assert_eq!(
             count("SELECT COUNT(*) FROM excluded_pages WHERE version_id='p2-img' AND page_index=3"),
             1

@@ -254,6 +254,8 @@ contributors, rights, provenance — are written on a single line separated by
 
 ## Compare and merge
 
+When you open **Copies**, Glossa checks each manifest that does not yet have a registered PDF. Use **Check PDF availability** to repeat the search. In the catalogue **Details**, copies of the same type have distinct numbers, with labels and provenance where available.
+
 Select two works in any catalogue view and choose **Compare and merge**. Read their evidence side by side. A shared manifest identifies a declared digitisation. Each scan or PDF keeps its own pagination, including any extra service pages. Missing information is shown separately from differences.
 
 Select the base record and the values to display. Manual corrections take precedence over library data. Choose between conflicting corrections. **Keep both** closes the comparison. **Confirm merge** combines collection and workspace links and opens the result. You can merge works even when their bibliographic details differ. If a job is using a copy, let it finish or cancel it in Jobs and retry.

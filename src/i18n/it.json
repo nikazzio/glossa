@@ -1844,6 +1844,8 @@
       "documentNotHere": "PDF non presente sul disco",
       "documentNotHereHint": "Scaricalo dalla sezione PDF della scheda dell'opera.",
       "documentChecking": "verifica in corso",
+      "documentDeclared": "PDF dichiarato dalla biblioteca",
+      "noOtherDeclaredPdf": "Nessun altro PDF dichiarato dai manifesti verificati",
       "documentNoManifest": "Nessun PDF sul computer",
       "documentField": "PDF",
       "documentDownloaded": "scaricato",
@@ -3290,6 +3292,7 @@
             "title": "Confronta e unisci",
             "paragraphs": [
               "Seleziona due opere e apri Confronta e unisci. Confronta le fonti e scegli i valori da mostrare. Tieni entrambe chiude senza scrivere. Conferma unione conserva le copie, i PDF, le estrazioni e le trascrizioni. Uno stesso manifesto indica una provenienza dichiarata. Le pagine restano legate alla sequenza originaria.",
+              "In Copie, Glossa cerca i PDF dichiarati dai manifesti che non hanno ancora una copia PDF registrata. Usa Verifica disponibilità del PDF per ripetere la ricerca. Nei Dettagli del catalogo, ogni copia dello stesso tipo ha un numero e mostra l’etichetta e la provenienza quando disponibili.",
               "Clicca una colonna per ordinare, poi cliccala ancora per invertire la freccia. I valori mancanti restano in fondo. Nelle tre viste la selezione resta disponibile."
             ]
           }

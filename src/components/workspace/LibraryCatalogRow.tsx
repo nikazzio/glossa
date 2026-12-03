@@ -10,7 +10,8 @@ import { SourceActionBar } from './SourceActionBar';
 import { useSourceActions } from './useSourceActions';
 import { ListPicker } from './ListPicker';
 import { humanSize } from '../../utils';
-import type { LibraryCatalogEntry, SourceCollection, Workspace } from '../../types';
+import type { CatalogCopy, LibraryCatalogEntry, SourceCollection, Workspace } from '../../types';
+import { isImportUrl } from '../../services/pdfImportService';
 
 /** Come si sceglie una riga: da sola, aggiungendola o togliendola, oppure fino a lei. */
 export type RowPick = 'only' | 'toggle' | 'range';
@@ -18,13 +19,18 @@ export type RowPick = 'only' | 'toggle' | 'range';
 /** Quanti collegamenti si vedono su una copertina prima del «+N». */
 const GRID_CHIPS = 2;
 
+function copyKind(copy: CatalogCopy) {
+  if (copy.versionKind !== 'iiif_manifest') return copy.versionKind;
+  return isImportUrl(copy.sourceUrl) ? 'extracted' : 'iiif_manifest';
+}
+
 /** Il tipo dei dati trascinati da una riga: gli identificativi delle opere. */
 export const DRAGGED_SOURCES = 'application/x-glossa-sources';
 
 interface LibraryCatalogRowProps {
   entry: LibraryCatalogEntry;
   view: 'list' | 'grid';
-  providerLabel?: string;
+  providerLabel: (key: string) => string;
   selected: boolean;
   /** Almeno una riga è scelta: la casella di scelta resta visibile su tutte. */
   selecting: boolean;
@@ -166,7 +172,7 @@ export function LibraryCatalogRow({
               <Tooltip label={entry.source.title} variant="panel">
                 <span className="line-clamp-2 font-display text-lg italic leading-snug text-editorial-ink">{entry.source.title}</span>
               </Tooltip>
-              <span className="block text-sm text-editorial-muted">{[imprint(entry.fields.origin_place, entry.fields.publisher), providerLabel].filter(Boolean).join(' · ')}</span>
+              <span className="block text-sm text-editorial-muted">{[imprint(entry.fields.origin_place, entry.fields.publisher), entry.providerKey && providerLabel(entry.providerKey)].filter(Boolean).join(' · ')}</span>
             </span>
           </button>
 
@@ -218,11 +224,20 @@ export function LibraryCatalogRow({
             {entry.copies?.length ? (
               <ul className={isGrid ? 'space-y-2' : 'grid gap-3 @2xl:grid-cols-2 @4xl:grid-cols-3'}>
                 {entry.copies.map((copy) => {
-                  const type = copy.versionKind === 'pdf' ? 'PDF' : t(copy.sourceUrl?.startsWith('glossa-import:')
-                    ? 'areas.library.extractedImages' : 'areas.library.libraryImages');
+                  const kind = copyKind(copy);
+                  const sameKind = entry.copies?.filter((other) => copyKind(other) === kind) ?? [];
+                  const type = kind === 'pdf' ? 'PDF' : t(kind === 'extracted'
+                    ? 'areas.library.extractedImages' : kind === 'iiif_manifest'
+                      ? 'areas.library.libraryImages' : `areas.library.versionKindLabels.${kind}`);
+                  const namedLabel = copy.declaredLabel ?? copy.label;
+                  const label = namedLabel !== copy.id && !/^(?:primary|document|PDF)(?: \(\d+\))?$/i.test(namedLabel)
+                    ? namedLabel : null;
+                  const heading = sameKind.length > 1
+                    ? [`${type} ${sameKind.indexOf(copy) + 1}`, label, copy.providerKey && providerLabel(copy.providerKey)].filter(Boolean).join(' · ')
+                    : type;
                   return (
                     <li key={copy.id} className="min-w-0 border-l border-rule pl-3 text-sm">
-                      <p className="font-medium text-editorial-ink [overflow-wrap:anywhere]">{type}</p>
+                      <p className="font-medium text-editorial-ink [overflow-wrap:anywhere]">{heading}</p>
                       <p className="flex flex-wrap gap-x-3 text-editorial-muted">
                         {copy.pages !== null && <span>{t('areas.library.pageCountShort', { count: copy.pages })}</span>}
                         <span>{copy.bytes ? humanSize(copy.bytes) : t('areas.library.availabilityRemoteShort')}</span>

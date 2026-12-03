@@ -1844,6 +1844,8 @@
       "documentNotHere": "PDF not on disk",
       "documentNotHereHint": "Download it from the PDF section of the work record.",
       "documentChecking": "checking",
+      "documentDeclared": "PDF declared by the library",
+      "noOtherDeclaredPdf": "No other PDFs declared by the checked manifests",
       "documentNoManifest": "No PDF on this computer",
       "documentField": "PDF",
       "documentDownloaded": "downloaded",
@@ -3290,6 +3292,7 @@
             "title": "Compare and merge",
             "paragraphs": [
               "Select two works and open Compare and merge. Inspect the sources and choose which values to display. Keep both closes without saving. Confirm merge keeps copies, PDFs, extracted images and transcriptions. A shared manifest identifies a declared origin. Pages stay linked to their original sequence.",
+              "In Copies, Glossa looks for PDFs declared by manifests that do not yet have a registered PDF. Use Check PDF availability to repeat the search. In the catalogue Details, copies of the same type are numbered and show their labels and provenance when available.",
               "Click a column to sort, then click again to reverse the arrow. Missing values stay last. Selection follows you across views."
             ]
           }

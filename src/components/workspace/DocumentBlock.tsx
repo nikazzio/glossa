@@ -22,28 +22,28 @@ import type { LibrarySourceVersion } from '../../types';
 /** Esito della verifica presso la biblioteca. */
 type Availability = 'unverified' | 'checking' | 'available' | 'unavailable';
 
-/** Disponibilità del documento unico e operazioni sul file PDF. */
+/** Disponibilità delle dichiarazioni e operazioni sulla singola copia PDF. */
 export function DocumentBlock({
   children,
   name = 'PDF',
   sourceId,
-  imagesVersion,
+  manifests,
+  manifestProviderKey,
   documentVersion,
   extractedVersionId = null,
-  otherImages,
   onChanged,
   reloadToken = 0,
 }: {
   children?: ReactNode;
   name?: string;
   sourceId: string;
-  /** La copia a immagini: da qui si legge il manifesto per la verifica. */
-  imagesVersion: LibrarySourceVersion | null;
+  /** Le copie online per cui manca ancora un PDF dichiarato. */
+  manifests: LibrarySourceVersion[];
+  manifestProviderKey?: string | null;
   /** La copia PDF registrata, quando la biblioteca l'ha dichiarata. */
   documentVersion: LibrarySourceVersion | null;
   /** La copia a immagini nata dall'estrazione delle pagine del PDF, se c'è. */
   extractedVersionId?: string | null;
-  otherImages?: LibrarySourceVersion[];
   onChanged: () => void;
   reloadToken?: number;
 }) {
@@ -57,8 +57,9 @@ export function DocumentBlock({
   const [inspected, setInspected] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
 
-  const providerKey = documentVersion?.providerKey ?? imagesVersion?.providerKey ?? 'generic';
+  const providerKey = documentVersion?.providerKey ?? manifestProviderKey ?? 'generic';
   const documentVersionId = documentVersion?.id ?? null;
+  const hasManifests = manifests.length > 0;
 
   // Quanto c'è sul disco di questa copia lo dice il deposito, non il catalogo.
   useEffect(() => {
@@ -86,40 +87,38 @@ export function DocumentBlock({
 
   const verify = useCallback(
     async (fresh: boolean) => {
-      if (!imagesVersion?.sourceUrl) return;
+      if (!hasManifests) return;
       setAvailability('checking');
-      try {
-        let allRead = true;
-        for (const version of [imagesVersion, ...(otherImages ?? [])]) {
-          if (!version.sourceUrl) continue;
+      const results = await Promise.all(manifests.map(async (version) => {
+        if (!version.sourceUrl) return { checked: false, added: false };
+        try {
           const facts = await readManifestFacts(version.providerKey ?? 'generic', version.sourceUrl, { fresh });
           if (!facts.document) {
-            if (facts.openable === null) allRead = false;
-            continue;
+            return { checked: facts.openable !== null, added: false };
           }
-          setAvailability('available');
           const added = await registerDeclaredDocument(sourceId, {
             manifestVersionId: version.id, manifestUrl: version.sourceUrl, url: facts.document.url, label: facts.document.label, providerKey: version.providerKey ?? null,
           });
-          if (added) onChanged();
-          return;
+          return { checked: true, added };
+        } catch (error: unknown) {
+          logger.debug('library.document.checkFailed', { reason: errorMessage(error) });
+          return { checked: false, added: false };
         }
-        setAvailability(allRead ? 'unavailable' : 'unverified');
-      } catch (error: unknown) {
-        logger.debug('library.document.checkFailed', { reason: errorMessage(error) });
-        setAvailability('unverified');
-      }
+      }));
+      const added = results.some((result) => result.added);
+      setAvailability(!results.every((result) => result.checked) ? 'unverified' : added ? 'available' : 'unavailable');
+      if (added) onChanged();
     },
-    [imagesVersion, otherImages, sourceId, onChanged],
+    [hasManifests, manifests, sourceId, onChanged],
   );
 
   // All'apertura vale quello che si sa già: se la verifica è stata fatta in
   // questa sessione non si richiede niente alla biblioteca.
   const verifyOnOpen = useEffectEvent(() => { void verify(false); });
-  const manifestAddresses = [imagesVersion, ...(otherImages ?? [])].map((v) => v?.sourceUrl).join(' ');
+  const manifestAddresses = JSON.stringify(manifests.map((v) => [v.id, v.sourceUrl, v.providerKey]));
   useEffect(() => {
-    if (!documentVersionId) verifyOnOpen();
-  }, [sourceId, documentVersionId, manifestAddresses]);
+    verifyOnOpen();
+  }, [sourceId, manifestAddresses]);
 
   const extractJob = jobs.find((entry) => entry.id === `extract:${documentVersionId}`);
   const extracting = Boolean(extractJob && !isTerminal(extractJob));
@@ -259,19 +258,20 @@ export function DocumentBlock({
   };
 
   // Uno stato solo, con le parole che descrivono la situazione vera.
+  const verificationStatus = t(availability === 'checking'
+    ? 'areas.library.documentChecking'
+    : availability === 'available'
+      ? 'areas.library.documentDeclared'
+      : availability === 'unavailable'
+        ? documentVersion ? 'areas.library.noOtherDeclaredPdf' : 'areas.library.documentUnavailable'
+        : hasManifests ? 'areas.library.documentUnverified' : 'areas.library.documentNoManifest');
   const status = documentVersion
     ? local
       ? t(local.importedFrom === 'local_file' || isImportUrl(documentVersion.sourceUrl) ? 'areas.library.documentImported' : 'areas.library.documentDownloaded')
       : downloading
         ? t('areas.library.documentDownloading')
         : t(isImportUrl(documentVersion.sourceUrl) ? 'areas.library.pdfNotOnComputer' : 'areas.library.documentNotDownloaded')
-    : availability === 'checking'
-      ? t('areas.library.documentChecking')
-      : availability === 'unavailable'
-        ? t('areas.library.documentUnavailable')
-        : imagesVersion?.sourceUrl
-          ? t('areas.library.documentUnverified')
-          : t('areas.library.documentNoManifest');
+    : verificationStatus;
 
   const checkingDisk = Boolean(documentVersionId && inspected !== documentVersionId && !readFailed);
   const blocked = busy || downloading || readFailed || checkingDisk;
@@ -291,9 +291,9 @@ export function DocumentBlock({
     <>
       <InspectorSection label={name} icon={HardDrive}>
         <div className="flex flex-wrap items-center gap-1">
-          <IconButton size="sm" disabled={!readFailed && !countsFailed && (Boolean(documentVersion) || !imagesVersion?.sourceUrl || availability === 'checking')}
+          <IconButton size="sm" disabled={!readFailed && !countsFailed && (!hasManifests || availability === 'checking')}
             ariaLabel={t(readFailed || countsFailed ? 'common.retry' : 'areas.library.documentVerify')}
-            title={readFailed || countsFailed ? t('common.retry') : reason('areas.library.documentVerify', documentVersion || !imagesVersion?.sourceUrl ? diskStatus : '')}
+            title={readFailed || countsFailed ? t('common.retry') : reason('areas.library.documentVerify', hasManifests ? verificationStatus : diskStatus)}
             onClick={() => {
               if (readFailed || countsFailed) { setReloadTick((tick) => tick + 1); onChanged(); }
               else void verify(true);
@@ -313,6 +313,7 @@ export function DocumentBlock({
         </div>
         <div className="space-y-1">
           <StatBlock label={t('areas.library.statusField')} value={diskStatus} />
+          {documentVersion && hasManifests && <StatBlock label={t('areas.library.documentVerify')} value={verificationStatus} />}
           <StatRow label={t('areas.library.pagesField')} value={local?.pages != null ? t('areas.library.pageCount', { count: local.pages }) : '—'} />
           <StatRow label={t('areas.library.localVersionSpace')} value={local ? humanSize(local.bytes) : '—'} />
         </div>

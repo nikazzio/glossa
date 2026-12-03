@@ -91,7 +91,7 @@ function renderBlock(props: Partial<Parameters<typeof DocumentBlock>[0]> = {}) {
   return render(
     <DocumentBlock
       sourceId="s1"
-      imagesVersion={imagesVersion}
+      manifests={props.documentVersion ? [] : [imagesVersion]}
       documentVersion={null}
       onChanged={vi.fn()}
       {...props}
@@ -144,7 +144,7 @@ describe('DocumentBlock', () => {
   });
 
   it('senza indirizzo della digitalizzazione non interroga nessuno', async () => {
-    renderBlock({ imagesVersion: null });
+    renderBlock({ manifests: [] });
 
     expect(await screen.findByText(/areas\.library\.documentNoManifest/)).toBeInTheDocument();
     expect(mockFacts).not.toHaveBeenCalled();

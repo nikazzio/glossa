@@ -1,7 +1,6 @@
 mod app_log;
 mod backup;
 mod db;
-mod library_merge;
 mod deepl;
 mod documents;
 mod download;
@@ -12,6 +11,7 @@ mod images;
 mod jobs;
 mod keystore;
 mod languages;
+mod library_merge;
 mod llm;
 mod ocr;
 mod optimize;

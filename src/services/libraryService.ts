@@ -119,6 +119,7 @@ interface SourceVersionRow {
   is_primary: number;
   created_at: string;
   expected_asset_count: number | null;
+  declaration_origin: string | null;
 }
 
 function rowToSource(row: SourceRow): LibrarySource {
@@ -155,6 +156,8 @@ function rowToVersion(row: SourceVersionRow, metadata: SourceMetadata): LibraryS
     createdAt: row.created_at,
     expectedPages: row.expected_asset_count ?? metadata.itemCount,
     providerKey: metadata.providerKey,
+    declarationOrigin: row.declaration_origin ?? null,
+    declaredLabel: metadata.declaredLabel,
   };
 }
 
@@ -304,6 +307,7 @@ interface SourceMetadata {
    * percorso verrebbe rifiutata.
    */
   providerKey: string | null;
+  declaredLabel: string | null;
   /** Quante pagine dichiarava la biblioteca quando l'opera è stata aggiunta. */
   itemCount: number | null;
   language: string | null;
@@ -356,6 +360,7 @@ export function parseMetadata(raw: string | null): SourceMetadata {
     creator: null,
     date: null,
     providerKey: null,
+    declaredLabel: null,
     itemCount: null,
     language: null,
     subjects: [],
@@ -385,6 +390,7 @@ export function parseMetadata(raw: string | null): SourceMetadata {
       creator: text(record.creator),
       date: text(record.date),
       providerKey: text(record.providerKey),
+      declaredLabel: text(record.declaredLabel),
       itemCount:
         typeof record.itemCount === 'number' && Number.isFinite(record.itemCount)
           ? record.itemCount
@@ -716,7 +722,7 @@ export async function getLibrarySourceDetail(sourceId: string): Promise<LibraryS
   }
 
   const versionRows = await select<SourceVersionRow & { metadata: string | null }>(
-    `SELECT id, source_id, label, version_kind, source_url, metadata, is_primary, created_at, expected_asset_count
+    `SELECT id, source_id, label, version_kind, source_url, metadata, is_primary, created_at, expected_asset_count, declaration_origin
        FROM source_versions WHERE source_id = $1`,
     [sourceId],
   );

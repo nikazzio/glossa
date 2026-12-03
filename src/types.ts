@@ -332,6 +332,8 @@ export interface LibrarySourceVersion {
   expectedPages: number | null;
   /** Chiave della biblioteca nel registro dei provider, per questa copia. */
   providerKey: string | null;
+  declarationOrigin?: string | null;
+  declaredLabel?: string | null;
 }
 
 export interface LibrarySourceDetail {

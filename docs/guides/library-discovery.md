@@ -269,3 +269,5 @@ Seleziona due opere in elenco, in griglia o in tabella e scegli **Confronta e un
 Scegli la scheda di base e il valore da mostrare per ciascun conflitto. Le correzioni manuali prevalgono sui dati della biblioteca. Due correzioni diverse richiedono una scelta. **Tieni entrambe** chiude il confronto. **Conferma unione** riunisce i collegamenti a raccolte e workspace e apre il risultato. Anche con differenze rilevanti la decisione spetta a te. Se un lavoro usa le copie, attendine la fine o annullalo in Lavori e riprova.
 
 In **Copie** ritrovi i documenti distinti, le pagine già scaricate o estratte e le trascrizioni, con le loro note. Le schede precedenti restano consultabili. In tabella clicca un’intestazione per ordinare e clicca di nuovo per invertire la direzione. La freccia indica l’ordine, i dati mancanti restano ultimi e le pagine si riferiscono alla copia principale.
+
+Quando apri **Copie**, Glossa cerca il PDF di ogni manifesto che ancora non ne ha uno registrato. Puoi ripetere la ricerca con **Verifica disponibilità del PDF**. Nei **Dettagli** del catalogo, le copie dello stesso tipo hanno numeri distinti e, quando disponibili, etichetta e provenienza.
