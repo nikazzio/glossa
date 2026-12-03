@@ -65,6 +65,7 @@ export function CopiesSection({
   detail,
   entry,
   onRefresh,
+  onManifestImported,
   openVersionId = null,
   viewedLocalSize = null,
   onViewLocalSize,
@@ -72,11 +73,12 @@ export function CopiesSection({
   provider,
   shownPage = null,
   pageStatus = null,
-  pdfLocal,
+  localPdfIds,
 }: {
   detail: LibrarySourceDetail;
   entry?: LibraryCatalogEntry;
   onRefresh: () => void;
+  onManifestImported?: () => void;
   /** Cambia quando qualcosa fuori da questa scheda ha toccato i file — una
    *  pagina conservata dal visore: le versioni locali si rileggono. */
   reloadToken?: number;
@@ -94,14 +96,18 @@ export function CopiesSection({
    *  diversa da `shownPage`. */
   pageStatus?: PageStatus | null;
   /** Il PDF è disponibile sul disco per estrarre o ripristinare pagine. */
-  pdfLocal: boolean;
+  localPdfIds: string[];
 }) {
   const { t } = useTranslation();
   const imageVersions = detail.versions.filter((version) => version.versionKind !== 'pdf')
     .sort((left, right) => Number(isImportUrl(left.sourceUrl)) - Number(isImportUrl(right.sourceUrl)));
-  const documentVersion = detail.versions.find((version) => version.versionKind === 'pdf') ?? null;
+  const documents = detail.versions.filter((version) => version.versionKind === 'pdf');
+  const documentVersion = documents.find((v) => openVersionId === v.id || openVersionId === v.id + '-img');
+  const pdfLocal = !!documentVersion && localPdfIds.includes(documentVersion.id);
   const remoteImages = imageVersions.filter((version) => version.versionKind === 'iiif_manifest'
     && version.sourceUrl && !isImportUrl(version.sourceUrl));
+  const pendingDeclarations = remoteImages.filter((version) =>
+    !documents.some((pdf) => pdf.declarationOrigin === version.id));
   const extracted = imageVersions.find((version) => version.id === `${documentVersion?.id}-img`);
   const readingPdf = Boolean(documentVersion && openVersionId === documentVersion.id);
   const opened = readingPdf && shownPage ? extracted : imageVersions.find((version) => version.id === openVersionId && version.versionKind === 'iiif_manifest');
@@ -113,12 +119,12 @@ export function CopiesSection({
     if (version.versionKind !== 'iiif_manifest') return t(`areas.library.versionKindLabels.${version.versionKind}`);
     return remoteImages.length > 1 ? t('areas.library.namedLibraryImages', { name: version.label }) : t('areas.library.libraryImages');
   };
-  const renderDetails = (version: LibrarySourceVersion) => (
+  const renderDetails = (version: LibrarySourceVersion, parent = documents.find(v => v.id + '-img' === version.id)) => (
     <>
       <CopyDetails
         version={version}
-        documentVersion={documentVersion}
-        pdfLocal={pdfLocal}
+        documentVersion={parent ?? null}
+        pdfLocal={!!parent && localPdfIds.includes(parent.id)}
         onCapChanged={() => setCapRevision((value) => value + 1)}
         entry={entry && version.id === entry.versionId ? entry : undefined}
         onRefresh={onRefresh}
@@ -136,17 +142,17 @@ export function CopiesSection({
         pdfContext={readingPdf}
         restorePdfId={pdfLocal && opened.id === extracted?.id ? documentVersion?.id : undefined}
         locked={extracting && opened.id === extracted?.id} capRevision={capRevision} onRefresh={onRefresh} />}
-      <DocumentBlock
-        sourceId={detail.source.id}
-        imagesVersion={remoteImages[0] ?? null}
-        otherImages={remoteImages.slice(1)}
-        documentVersion={documentVersion}
-        extractedVersionId={extracted?.id}
-        onChanged={onRefresh}
-        reloadToken={reloadToken}
-      >
-        {extracted ? renderDetails(extracted) : <InactiveImageFiles reason={t('areas.library.noExtractedImages')} />}
-      </DocumentBlock>
+      {(documents.length ? documents : [null]).map((pdf, index) => {
+        const images = imageVersions.find((version) => version.id === pdf?.id + '-img');
+        const origin = remoteImages.find((version) => version.id === pdf?.declarationOrigin);
+        return <DocumentBlock key={pdf?.id ?? 'absent'} name={documents.length > 1 ? 'PDF ' + (index + 1) : 'PDF'}
+          sourceId={detail.source.id} manifests={index === 0 ? pendingDeclarations : []}
+          manifestProviderKey={origin?.providerKey ?? (remoteImages.length === 1 ? remoteImages[0].providerKey : null)}
+          documentVersion={pdf} extractedVersionId={images?.id} onChanged={onRefresh}
+          onManifestImported={onManifestImported} reloadToken={reloadToken}>
+          {images ? renderDetails(images) : <InactiveImageFiles reason={t('areas.library.noExtractedImages')} />}
+        </DocumentBlock>;
+      })}
       {remoteImages.length === 0 && (
         <InspectorSection label={t('areas.library.libraryImages')} icon={Images}>
           <div className="flex items-center gap-2">
@@ -157,7 +163,7 @@ export function CopiesSection({
           <InactiveImageFiles reason={t('areas.library.noOnlineImages')} />
         </InspectorSection>
       )}
-      {imageVersions.filter((version) => version !== extracted).map((version) => (
+      {imageVersions.filter((version) => !documents.some((pdf) => pdf.id + '-img' === version.id)).map((version) => (
         <InspectorSection key={version.id} label={versionLabel(version)} icon={Images}>
           {renderDetails(version)}
         </InspectorSection>
@@ -388,7 +394,10 @@ function CopyDetails({
     });
   }, [version.id]);
 
+  const seenDownload = useRef(completedDownloadKey);
   useEffect(() => {
+    if (seenDownload.current === completedDownloadKey) return;
+    seenDownload.current = completedDownloadKey;
     if (!completedDownload) return;
     const kept = sizeTagOfConfig(completedDownload.config) ?? DEFAULT_SIZE_CAP;
     void consolidate(kept).catch((error: unknown) => {

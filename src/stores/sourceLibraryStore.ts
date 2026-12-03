@@ -50,6 +50,7 @@ async function registerDocumentIfDeclared(
     const facts = await readManifestFacts(providerKey ?? 'generic', manifestUrl, { fresh });
     if (!facts.document) return;
     await registerDeclaredDocument(sourceId, {
+      manifestUrl,
       url: facts.document.url,
       label: facts.document.label,
       providerKey,

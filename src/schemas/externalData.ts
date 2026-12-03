@@ -22,11 +22,13 @@ export const BACKUP_TABLES = [
   'project_glossaries',
   'glossary_entries',
   'sources',
+  'source_merges',
   'source_field_overrides',
   'source_collections',
   'source_collection_items',
   'library_saved_views',
   'source_versions',
+  'excluded_pages',
   'source_pages',
   'workspace_items',
   'glossary_entry_overrides',
@@ -64,7 +66,7 @@ const backupTableSchema = z.array(backupRowSchema);
 
 // Tabelle nate dopo il formato corrente: un backup precedente non le ha, e
 // vale come «nessuna riga» invece di essere rifiutato.
-const TABLES_ADDED_LATER: ReadonlySet<BackupTable> = new Set(['transcription_notes']);
+const TABLES_ADDED_LATER: ReadonlySet<BackupTable> = new Set(['transcription_notes', 'source_merges', 'excluded_pages']);
 
 const backupTablesShape = Object.fromEntries(
   BACKUP_TABLES.map((table) => [

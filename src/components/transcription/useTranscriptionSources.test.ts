@@ -15,8 +15,9 @@ describe('OCR di una trascrizione collegata al PDF', () => {
       providerKey: 'generic', sourceUrl: 'glossa-import:v1' };
     const images: ViewerVersionRef = { ...pdf, versionKind: 'iiif_manifest',
       versionId: 'v1-img', sourceUrl: 'glossa-import:v1-img' };
+    const otherImages: ViewerVersionRef = { ...images, versionId: 'v2-img', sourceUrl: 'glossa-import:v2-img' };
     const remote: ViewerVersionRef = { ...images, versionId: 'remote', sourceUrl: 'https://example.org/manifest' };
-    const versions = [pdf, remote, images];
+    const versions = [pdf, otherImages, remote, images];
     sourceDetail.mockResolvedValue({ source: { title: 'Opera' },
       versions: versions.map((ref) => ({ ...ref, id: ref.versionId, expectedPages: 2 })),
     });

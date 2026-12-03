@@ -11,6 +11,7 @@ mod images;
 mod jobs;
 mod keystore;
 mod languages;
+mod library_merge;
 mod llm;
 mod ocr;
 mod optimize;
@@ -172,6 +173,8 @@ pub fn run() {
             backup::read_backup,
             backup::export_backup_snapshot,
             db::execute_transaction,
+            library_merge::library_merge_preview,
+            library_merge::merge_library_sources,
             storage_config::get_data_dir,
             storage_config::choose_data_dir_folder,
             languages::languages_fetch_sources,

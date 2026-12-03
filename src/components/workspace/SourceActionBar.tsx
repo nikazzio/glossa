@@ -33,7 +33,7 @@ interface SourceActionBarProps {
  */
 export function SourceActionBar({ entry, actions, size = 'sm', variant = 'menu', leading }: SourceActionBarProps) {
   const { t } = useTranslation();
-  const { busy, runningJob, archived, summary } = actions;
+  const { busy, runningJob, activityJob, archived, summary } = actions;
   const hasLocalPages = entry.localPages > 0;
   const { icon: downloadIcon, label: downloadLabel } = downloadIconAndLabel(actions, 14, t);
 
@@ -88,9 +88,9 @@ export function SourceActionBar({ entry, actions, size = 'sm', variant = 'menu',
   // computer lo dice già la riga sotto il titolo.
   const progress = (
     <span className="mr-1 flex h-6 w-6 items-center justify-center text-xs text-editorial-muted">
-      {runningJob && (
-        <Tooltip label={t('areas.library.downloadRunning')} side="top">
-          <span className="text-editorial-accent">{Math.round(runningJob.progress * 100)}%</span>
+      {activityJob && (
+        <Tooltip label={t('jobs.type.' + activityJob.jobType, { defaultValue: activityJob.jobType })} side="top">
+          <span className="text-editorial-accent">{Math.round(activityJob.progress * 100)}%</span>
         </Tooltip>
       )}
     </span>
@@ -102,7 +102,7 @@ export function SourceActionBar({ entry, actions, size = 'sm', variant = 'menu',
       variant={variant}
       size={size}
       leading={leading}
-      status={progress}
+      status={activityJob || variant === 'inline' ? progress : undefined}
     />
   );
 }

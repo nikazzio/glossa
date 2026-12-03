@@ -204,13 +204,15 @@ function providerKeyOf(metadata: string | null): string | null {
 /** Importa il PDF scelto come copia PDF di un'opera già in Biblioteca che non
  *  ne ha una sul computer. La riga PDF dichiarata dalla biblioteca, se c'è, si
  *  riempie; altrimenti se ne crea una. */
-export async function importPdfIntoWork(sourceId: string, pdfPath: string): Promise<string> {
+export async function importPdfIntoWork(sourceId: string, pdfPath: string, targetId?: string): Promise<string> {
   const versions = await select<VersionRow & { version_kind: string }>(
     'SELECT id, metadata, is_primary, version_kind FROM source_versions WHERE source_id = $1',
     [sourceId],
   );
   const primary = versions.find((row) => row.is_primary === 1) ?? versions[0];
-  const declared = versions.find((row) => row.version_kind === 'pdf');
+  const pdfs = versions.filter((row) => row.version_kind === 'pdf');
+  const declared = targetId ? pdfs.find((row) => row.id === targetId) : pdfs[0];
+  if ((targetId && !declared) || (!targetId && pdfs.length > 1)) throw new Error('pdf_choice_required');
   const providerKey = providerKeyOf(declared?.metadata ?? null) ?? providerKeyOf(primary?.metadata ?? null) ?? LOCAL_IMPORT_PROVIDER;
   const versionId = declared?.id ?? generateId('sver');
   if (declared && !providerKeyOf(declared.metadata)) {
@@ -237,11 +239,12 @@ export async function importPdfIntoWork(sourceId: string, pdfPath: string): Prom
 
 /** Carica in seguito il manifesto di un'opera importata: riempie i dati della
  *  biblioteca e lascia intatte le correzioni a mano. */
-export async function importSourceManifest(sourceId: string, manifestPath: string): Promise<void> {
-  const [pdf] = await select<VersionRow>(
+export async function importSourceManifest(sourceId: string, manifestPath: string, targetId?: string): Promise<void> {
+  const pdfs = await select<VersionRow>(
     "SELECT id, metadata, is_primary FROM source_versions WHERE source_id = $1 AND version_kind = 'pdf'",
     [sourceId],
   );
+  const pdf = targetId ? pdfs.find((row) => row.id === targetId) : pdfs.length === 1 ? pdfs[0] : null;
   if (!pdf) throw new Error('pdf_version_not_found');
   const providerKey = providerKeyOf(pdf.metadata) ?? LOCAL_IMPORT_PROVIDER;
   const file = await invoke<unknown>('import_source_manifest', {
@@ -254,7 +257,7 @@ export async function importSourceManifest(sourceId: string, manifestPath: strin
     ?? (metadataText(pdf.metadata, 'manifestUrl') ? null : metadataText(pdf.metadata, 'pageUrl'));
   const metadata = manifestMetadata(file, providerKey, previousOverride);
   await runInTransaction(async (run) => {
-    await run(
+    if (pdf.is_primary) await run(
       `UPDATE sources SET title = COALESCE(NULLIF(?2, ''), title), primary_language = COALESCE(?3, primary_language),
          description = COALESCE(?4, description), updated_at = CURRENT_TIMESTAMP WHERE id = ?1`,
       [sourceId, file.preview.title, file.preview.language, file.preview.description],

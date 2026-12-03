@@ -265,3 +265,13 @@ esteso al passaggio del mouse.
 Da lì si chiede anche il manifest della biblioteca: non viene riversato com’è —
 per quello c’è il suo indirizzo — ma letto e mostrato come dichiarazione
 sull’opera, con numero di pagine, descrizione, voci del catalogo e diritti.
+
+## Confronta e unisci
+
+Seleziona due opere in elenco, in griglia o in tabella e scegli **Confronta e unisci**. La finestra affianca i dati e mostra dove Glossa ha letto ciascuna prova. Una segnatura mancante resta un dato da completare. Un identificativo di scansione comune indica la stessa digitalizzazione dichiarata. Due PDF possono comunque avere pagine di servizio o numerazioni diverse.
+
+Scegli la scheda di base e il valore da mostrare per ciascun conflitto. Le correzioni manuali prevalgono sui dati della biblioteca. Due correzioni diverse richiedono una scelta. **Tieni entrambe** chiude il confronto. **Conferma unione** riunisce i collegamenti a raccolte e workspace e apre il risultato. Anche con differenze rilevanti la decisione spetta a te. Se un lavoro usa le copie, attendine la fine o annullalo in Lavori e riprova.
+
+In **Copie** ritrovi i documenti distinti, le pagine già scaricate o estratte e le trascrizioni, con le loro note. Le schede precedenti restano consultabili. In tabella clicca un’intestazione per ordinare e clicca di nuovo per invertire la direzione. La freccia indica l’ordine, i dati mancanti restano ultimi e le pagine si riferiscono alla copia principale.
+
+Quando apri **Copie**, Glossa cerca il PDF di ogni manifesto che ancora non ne ha uno registrato. Puoi ripetere la ricerca con **Verifica disponibilità del PDF**. Nei **Dettagli** del catalogo, le copie dello stesso tipo hanno numeri distinti e, quando disponibili, etichetta e provenienza.

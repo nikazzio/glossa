@@ -533,6 +533,8 @@ classi condivise stanno in `ui/catalogStyles.ts`. Un catalogo nuovo copia la
 Biblioteca pezzo per pezzo: nessuna riga, scaffale o barra di comandi scritta
 a mano.
 
+In Biblioteca il menu «Altri comandi» sta in alto a destra sulla copertina. Griglia ed elenco raccolgono fase, disponibilità e dati delle copie in una sola sezione «Dettagli» richiudibile con `InspectorSection`. Le righe dell’elenco hanno un bordo e uno spazio fra opere. La sezione occupa tutta la larghezza e affianca le copie quando lo spazio lo consente. In griglia le copertine si allineano in alto e ciascuna cresce con i propri dettagli. Le sezioni si aprono e chiudono gradualmente. Le schede del pannello destro entrano con una breve dissolvenza. Entrambe le transizioni rispettano la preferenza di movimento ridotto.
+
 Nelle Trascrizioni la riga apre con il **nome** della trascrizione in
 `font-display` corsivo `text-lg`, e sotto l'opera in forma compatta
 (`WorkIdentity` `header`: autore · anno · luogo, tipografo, titolo su una
@@ -914,3 +916,9 @@ comuni; importazione a vuoto con IconButton. Tab indisponibili aria-disabled,
 focusabili per il motivo e mai attivabili. Dettagli tecnici di errore nel log.
 
 Le ricerche non disponibili durante modifica sono disabilitate con motivo accessibile. Nelle provenienze, nomi e titoli lunghi vanno a capo con `StatBlock`, senza invadere la colonna.
+
+### Confronto tra opere nella Biblioteca
+
+La griglia limita la larghezza della scheda e usa una fascia verticale per la copertina intera. Anno e autore precedono il titolo editoriale. L’elenco separa identità bibliografica, conteggi per copia e comandi. I dettagli delle misure si aprono da tastiera. La tabella usa intestazioni ferme, freccia direzionale e stato accessibile, con disponibilità e fase in colonne distinte.
+
+Il confronto si apre dalla barra di selezione in un dialog ampio. Allinea i campi delle due opere, distingue coincidenze, assenze e differenze con parole e dichiara origine e motivo delle scelte. Le sezioni dei fatti, dei lavori e del risultato si possono richiudere. La conferma riporta sempre la scheda risultante.

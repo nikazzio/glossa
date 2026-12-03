@@ -34,7 +34,10 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
   const jobs = useJobsStore((state) => state.jobs);
   const applyChange = useJobsStore((state) => state.applyChange);
 
-  const runningJob = jobs.find((job) => job.id === `download:${entry.versionId}` && !isTerminal(job));
+  const versionIds = entry.copies?.map(copy => copy.id) ?? [entry.versionId];
+  const activityJob = jobs.find(job => !isTerminal(job) && versionIds.some(id => id &&
+    (job.id === 'download:' + id || job.id === 'extract:' + id || job.id === 'pdf:' + id || job.id.startsWith('optimize:' + id + ':'))));
+  const runningJob = jobs.find(job => !isTerminal(job) && job.id === 'download:' + entry.versionId);
   const jobState = runningJob ? stillReasonOf(runningJob) : null;
   const archived = entry.source.status === 'archived';
 
@@ -254,6 +257,7 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
   return {
     busy,
     runningJob,
+    activityJob,
     jobState,
     archived,
     summary,

@@ -15,6 +15,7 @@ import {
   SOURCE_FIELDS,
   type AddSourceToLibraryInput,
   type LibraryCatalogEntry,
+  type CatalogCopy,
   type LibrarySource,
   type LibrarySourceDetail,
   type LibrarySourceVersion,
@@ -79,7 +80,7 @@ function baseFieldValue(
  * Niki ha corretto, il valore mostrato è il suo e l'originale della
  * biblioteca resta in `original`; altrove resta il valore di base.
  */
-function effectiveFieldValues(
+export function effectiveFieldValues(
   row: SourceDetailRow,
   metadata: SourceMetadata,
   overrides: SourceFieldValues,
@@ -119,6 +120,7 @@ interface SourceVersionRow {
   is_primary: number;
   created_at: string;
   expected_asset_count: number | null;
+  declaration_origin: string | null;
 }
 
 function rowToSource(row: SourceRow): LibrarySource {
@@ -155,6 +157,8 @@ function rowToVersion(row: SourceVersionRow, metadata: SourceMetadata): LibraryS
     createdAt: row.created_at,
     expectedPages: row.expected_asset_count ?? metadata.itemCount,
     providerKey: metadata.providerKey,
+    declarationOrigin: row.declaration_origin ?? null,
+    declaredLabel: metadata.declaredLabel,
   };
 }
 
@@ -248,6 +252,22 @@ export async function listLibraryCatalog(): Promise<LibraryCatalogEntry[]> {
   const collectionsBySource = await collectionsOfMany(rows.map((row) => row.id));
   const stages = await workStagesOfMany();
 
+  const versions = await select<SourceVersionRow & { metadata: string | null }>(
+    'SELECT * FROM source_versions ORDER BY source_id, is_primary DESC, created_at, id',
+  );
+  const copiesBySource = new Map<string, CatalogCopy[]>();
+  for (const row of versions) {
+    const version = rowToVersion(row, parseMetadata(row.metadata));
+    const local = byVersion.get(row.id);
+    const copies = copiesBySource.get(row.source_id) ?? [];
+    copies.push({
+      ...version, pages: local?.document?.pages ?? version.expectedPages,
+      localPages: local ? principalPages(local) : 0, bytes: local ? inventoryBytes(local) : 0,
+      principalSize: local?.principal ?? null, sizes: local?.sizes ?? [], hasDocument: Boolean(local?.document),
+    });
+    copiesBySource.set(row.source_id, copies);
+  }
+
   return rows.map((row) => {
     const metadata = parseMetadata(row.metadata);
     const primary = row.version_id ? byVersion.get(row.version_id) : undefined;
@@ -257,6 +277,7 @@ export async function listLibraryCatalog(): Promise<LibraryCatalogEntry[]> {
     const { effective, original } = effectiveFieldValues(row, metadata, overridesBySource.get(row.id) ?? {});
     return {
       source: correctedSource(row, effective),
+      copies: copiesBySource.get(row.id) ?? [],
       versionId: row.version_id,
       manifestUrl: imported ? null : row.manifest_url,
       importedPdf: imported ? { bytes: document?.bytes ?? null, imageVersionId: row.image_id } : undefined,
@@ -266,7 +287,7 @@ export async function listLibraryCatalog(): Promise<LibraryCatalogEntry[]> {
       // Quante pagine ha l'opera. Lo scaricamento lo scrive leggendo il
       // manifesto; prima di allora vale quello che la biblioteca aveva
       // dichiarato all'aggiunta, che è già salvato nei metadati.
-      expectedPages: document?.pages ?? row.image_pages ?? row.expected_asset_count ?? metadata.itemCount,
+      expectedPages: primary?.document?.pages ?? row.image_pages ?? row.expected_asset_count ?? metadata.itemCount,
       localPages: found ? principalPages(found) : 0,
       localBytes: (document?.bytes ?? 0) + (found ? inventoryBytes(found) : 0),
       // Le misure presenti: servono a distinguere «completo a 2000, più tre a
@@ -277,7 +298,7 @@ export async function listLibraryCatalog(): Promise<LibraryCatalogEntry[]> {
       // La chiave scritta nel deposito vince su quella nei metadati: le fonti
       // aggiunte prima che la provenienza venisse salvata hanno i file sotto
       // una chiave e i metadati vuoti.
-      providerKey: found?.providerKey ?? metadata.providerKey,
+      providerKey: found?.providerKey ?? primary?.providerKey ?? metadata.providerKey,
       workspaces: workspacesBySource.get(row.id) ?? [],
       collections: collectionsBySource.get(row.id) ?? [],
       stage: stages.get(row.id) ?? 'none',
@@ -296,6 +317,7 @@ interface SourceMetadata {
    * percorso verrebbe rifiutata.
    */
   providerKey: string | null;
+  declaredLabel: string | null;
   /** Quante pagine dichiarava la biblioteca quando l'opera è stata aggiunta. */
   itemCount: number | null;
   language: string | null;
@@ -342,12 +364,13 @@ function rawFields(value: unknown): Record<string, string[]> {
 
 /** I metadati arrivano da cataloghi esterni: si legge quello che c'è e si
  *  ignora il resto, invece di fidarsi della forma. */
-function parseMetadata(raw: string | null): SourceMetadata {
+export function parseMetadata(raw: string | null): SourceMetadata {
   const nothing: SourceMetadata = {
     thumbnailUrl: null,
     creator: null,
     date: null,
     providerKey: null,
+    declaredLabel: null,
     itemCount: null,
     language: null,
     subjects: [],
@@ -377,6 +400,7 @@ function parseMetadata(raw: string | null): SourceMetadata {
       creator: text(record.creator),
       date: text(record.date),
       providerKey: text(record.providerKey),
+      declaredLabel: text(record.declaredLabel),
       itemCount:
         typeof record.itemCount === 'number' && Number.isFinite(record.itemCount)
           ? record.itemCount
@@ -488,25 +512,10 @@ export async function listLibrarySourceUrls(): Promise<{ sourceUrl: string; sour
   return rows.map((row) => ({ sourceUrl: row.source_url, sourceId: row.source_id }));
 }
 
-/**
- * Registra il PDF che la biblioteca dichiara, come copia a sé dell'opera.
- *
- * È una copia distinta da quella a immagini: le due non promettono la stessa
- * identità di pagina. Di PDF però **ce n'è uno solo per opera** — quello del
- * manifesto — e il database lo impone con un indice unico parziale: qui si
- * aggiorna la copia esistente invece di affiancarne una seconda.
- *
- * L'identità della copia è il **tipo**, non l'etichetta né l'indirizzo: una
- * biblioteca che cambia l'indirizzo del suo PDF non deve produrre due copie di
- * cui una morta, e l'etichetta remota non è un identificativo (la tabella ha
- * un vincolo di unicità proprio sull'etichetta).
- *
- * Restituisce `true` quando qualcosa è cambiato: copia nuova o indirizzo
- * aggiornato.
- */
+/** Il manifesto che dichiara il PDF ne mantiene l’identità anche dopo un’unione. */
 export async function registerDeclaredDocument(
   sourceId: string,
-  document: { url: string; label: string | null; providerKey?: string | null },
+  document: { url: string; label: string | null; providerKey?: string | null; manifestUrl?: string; manifestVersionId?: string },
 ): Promise<boolean> {
   if (!isValidUrl(document.url)) return false;
   // La biblioteca si scrive nei metadati della copia: è lei a decidere sotto
@@ -517,33 +526,31 @@ export async function registerDeclaredDocument(
     providerKey: document.providerKey ?? null,
     declaredLabel: document.label,
   });
+  const originQuery = `SELECT id FROM source_versions WHERE source_id = $1 AND version_kind = 'iiif_manifest'
+    AND source_url NOT LIKE 'glossa-import:%' AND ($2 IS NULL OR source_url = $2) AND ($3 IS NULL OR id = $3)
+    ORDER BY is_primary DESC, id LIMIT 1`;
   const [existing] = await select<{ id: string; source_url: string | null }>(
-    "SELECT id, source_url FROM source_versions WHERE source_id = $1 AND version_kind = 'pdf'",
-    [sourceId],
+    `SELECT id, source_url FROM source_versions WHERE declaration_origin = (${originQuery})`,
+    [sourceId, document.manifestUrl ?? null, document.manifestVersionId ?? null],
   );
-
   if (existing) {
     if (existing.source_url === document.url) return false;
-    await execute(
-      'UPDATE source_versions SET source_url = $1, metadata = $2 WHERE id = $3',
-      [document.url, metadata, existing.id],
-    );
-    logger.info('library.document.updated', { sourceId });
+    await execute('UPDATE source_versions SET source_url = $1, metadata = $2 WHERE id = $3',
+      [document.url, metadata, existing.id]);
     return true;
   }
-
+  const id = generateId('sver');
   await execute(
-    'INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, is_primary) VALUES ($1, $2, $3, $4, $5, $6, 0)',
-    [generateId('sver'), sourceId, DOCUMENT_VERSION_LABEL, 'pdf', document.url, metadata],
+    `INSERT INTO source_versions (id, source_id, label, version_kind, source_url, metadata, declaration_origin)
+       SELECT $4, source_id, CASE WHEN EXISTS(SELECT 1 FROM source_versions WHERE source_id=$1 AND label=$5)
+         THEN $4 ELSE $5 END, $6, $7, $8, id FROM source_versions WHERE id = (${originQuery})
+       ON CONFLICT(declaration_origin) WHERE declaration_origin IS NOT NULL
+       DO UPDATE SET source_url = excluded.source_url, metadata = excluded.metadata`,
+    [sourceId, document.manifestUrl ?? null, document.manifestVersionId ?? null, id, 'PDF', 'pdf', document.url, metadata],
   );
   logger.info('library.document.registered', { sourceId });
   return true;
 }
-
-/** L'etichetta della copia PDF. Fissa: la tabella impone etichette distinte
- *  dentro la stessa opera, e quella dichiarata dalla biblioteca può coincidere
- *  con una già usata. Quella dichiarata resta nei metadati. */
-const DOCUMENT_VERSION_LABEL = 'PDF';
 
 export async function addSourceToLibrary(
   input: AddSourceToLibraryInput,
@@ -718,10 +725,14 @@ export async function getLibrarySourceDetail(sourceId: string): Promise<LibraryS
        FROM sources WHERE id = $1`,
     [sourceId],
   );
-  if (!source) throw new Error('library_source_not_found');
+  if (!source) {
+    const [redirect] = await select<{ result_id: string }>('SELECT result_id FROM source_merges WHERE retired_id=$1',[sourceId]);
+    if (redirect) return getLibrarySourceDetail(redirect.result_id);
+    throw new Error('library_source_not_found');
+  }
 
   const versionRows = await select<SourceVersionRow & { metadata: string | null }>(
-    `SELECT id, source_id, label, version_kind, source_url, metadata, is_primary, created_at, expected_asset_count
+    `SELECT id, source_id, label, version_kind, source_url, metadata, is_primary, created_at, expected_asset_count, declaration_origin
        FROM source_versions WHERE source_id = $1`,
     [sourceId],
   );

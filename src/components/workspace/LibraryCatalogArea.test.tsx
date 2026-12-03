@@ -13,6 +13,10 @@ import { EMPTY_LIBRARY_FILTERS } from '../../utils/libraryCatalogFilters';
 import { EMPTY_SOURCE_FIELDS } from '../../types';
 import { enqueueOptimization } from '../../services/optimizeService';
 import { versionInventory } from '../../services/inventoryService';
+import { invoke } from '@tauri-apps/api/core';
+import { readManifestFacts } from '../../hooks/useManifestFacts';
+import { registerDeclaredDocument } from '../../services/libraryService';
+import type { CatalogCopy, LibrarySourceDetail, LibrarySourceVersion } from '../../types';
 import '../../test/i18n-mock';
 
 vi.mock('sonner', () => ({
@@ -23,7 +27,13 @@ vi.mock('sonner', () => ({
   },
 }));
 
-vi.mock('../../services/libraryService', () => ({
+vi.mock('../../hooks/useManifestFacts', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../hooks/useManifestFacts')>(),
+  readManifestFacts: vi.fn(),
+}));
+
+vi.mock('../../services/libraryService', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../services/libraryService')>(),
   listLibraryCatalog: vi.fn().mockResolvedValue([]),
   removeSourceFromLibrary: vi.fn().mockResolvedValue(undefined),
   setSourceArchived: vi.fn().mockResolvedValue(undefined),
@@ -35,6 +45,7 @@ vi.mock('../../services/libraryService', () => ({
   addSourceToLibrary: vi.fn(),
   getLibrarySourceDetail: vi.fn(),
   setWorkspaceSourceLink: vi.fn(),
+  registerDeclaredDocument: vi.fn(),
 }));
 
 // L'inventario del deposito passa dal motore: nelle prove non c'è, e la scheda
@@ -165,12 +176,16 @@ describe('LibraryCatalogArea', () => {
     // chiamata identica fatta dal caso precedente farebbe passare
     // un'asserzione anche se in questo caso non è successo niente.
     vi.clearAllMocks();
+    vi.mocked(invoke).mockReset();
     vi.mocked(confirm).mockResolvedValue(true);
     vi.mocked(deleteSourceFiles).mockResolvedValue({ deletedFiles: 3, freedBytes: 8_200_000 });
     vi.mocked(enqueueOptimization).mockReset();
     // Le versioni locali si leggono sempre dal motore: ogni caso dichiara cosa
     // c'è nel deposito, e chi non lo dichiara parte da «niente sul disco».
     vi.mocked(versionInventory).mockResolvedValue(null);
+    vi.mocked(readManifestFacts).mockResolvedValue({
+      openable: null, document: null, pages: null, samplePixels: null, renderings: [],
+    });
     useSourceLibraryStore.setState({
       catalog: [], detail: null, addingUrls: new Set(), addedManifestUrls: new Set(), error: null,
       catalogLoading: false, catalogError: null, detailLoading: false, detailError: null,
@@ -1470,5 +1485,165 @@ describe('LibraryCatalogArea', () => {
         expect.objectContaining({ providerKey: 'unknown' }),
       ),
     );
+  });
+
+  it('apre e richiude solo i dettagli del libro scelto in griglia e in elenco', () => {
+    const books = [entry(), entry({ source: { ...entry().source, id: 's2', title: 'Secondo libro' } })];
+    useSourceLibraryStore.setState({ catalog: books });
+    render(<LibraryCatalogArea />);
+
+    for (const view of ['Grid', 'List']) {
+      fireEvent.click(screen.getByRole('button', { name: 'areas.library.view' + view }));
+      const [first, second] = screen.getAllByRole('button', { name: 'areas.library.catalogDetails' });
+      const body = document.getElementById(first.getAttribute('aria-controls')!);
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(first);
+      expect(first).toHaveAttribute('aria-expanded', 'true');
+      expect(body).toHaveAttribute('aria-hidden', 'false');
+      expect(second).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(first);
+      expect(body).toHaveAttribute('inert');
+    }
+  });
+
+  it('distingue due PDF con lo stesso numero di pagine nei dettagli del catalogo', async () => {
+    const pdf: CatalogCopy = {
+      id: 'pdf-a', sourceId: 's1', label: 'PDF', versionKind: 'pdf', sourceUrl: 'https://x.test/a.pdf',
+      isPrimary: true, createdAt: '2026-01-01', expectedPages: 210, providerKey: 'gallica',
+      declaredLabel: 'Facsimile', pages: 210, localPages: 0, bytes: 0, sizes: [],
+      hasDocument: false, principalSize: null,
+    };
+    const { listIIIFProviders } = await import('../../services/iiifProviderService');
+    vi.mocked(listIIIFProviders).mockResolvedValueOnce([{
+      key: 'gallica', label: 'Gallica', aliases: [], placeholder: '', isEnabled: true,
+      resolver: '', searchHandler: null, supportsDirectResolution: false, supportsSearch: false,
+      kind: 'library', availability: 'directOnly', siteSearch: '', searchFields: [],
+    }]);
+    useSourceLibraryStore.setState({ catalog: [entry({ copies: [
+      pdf,
+      { ...pdf, id: 'pdf-b', label: 'PDF (2)', sourceUrl: 'https://x.test/b.pdf', declaredLabel: 'Edizione di servizio' },
+    ] })] });
+    render(<LibraryCatalogArea />);
+    fireEvent.click(screen.getByRole('button', { name: 'areas.library.catalogDetails' }));
+    expect(await screen.findByText('PDF 1 · Facsimile · Gallica')).toBeInTheDocument();
+    expect(screen.getByText('PDF 2 · Edizione di servizio · Gallica')).toBeInTheDocument();
+  });
+
+  it('verifica tutti i manifesti senza PDF anche quando la scheda ha già un PDF registrato', async () => {
+    const manifest: LibrarySourceVersion = {
+      id: 'm1', sourceId: 's1', label: 'Gallica', versionKind: 'iiif_manifest',
+      sourceUrl: 'https://x.test/m1.json', isPrimary: true, createdAt: '2026-01-01',
+      expectedPages: 210, providerKey: 'gallica',
+    };
+    const pending = ['m2', 'm3', 'm4'].map((id) => ({
+      ...manifest, id, label: id, isPrimary: false, sourceUrl: `https://x.test/${id}.json`,
+    }));
+    const detail: LibrarySourceDetail = {
+      ...EMPTY_DETAIL_METADATA, source: entry().source, linkedWorkspaceIds: [], creator: null,
+      date: null, original: {}, collections: [], versions: [
+        manifest, ...pending,
+        { ...manifest, id: 'pdf-a', versionKind: 'pdf', sourceUrl: 'https://x.test/a.pdf', declarationOrigin: 'm1' },
+      ],
+    };
+    const registered: LibrarySourceVersion[] = [];
+    const service = await import('../../services/libraryService');
+    vi.mocked(service.getLibrarySourceDetail).mockImplementation(async () => ({
+      ...detail, versions: [...detail.versions, ...registered],
+    }));
+    vi.mocked(readManifestFacts).mockImplementation(async (_provider, url) => ({
+      openable: url.includes('m3') ? null : true, pages: 210, samplePixels: null, renderings: [],
+      document: url.includes('m3') ? null : {
+        url: url.replace('.json', '.pdf'), label: 'Facsimile', format: 'application/pdf',
+      },
+    }));
+    vi.mocked(registerDeclaredDocument).mockImplementation(async (_sourceId, declaration) => {
+      registered.push({
+        ...manifest, id: `pdf-${declaration.manifestVersionId}`, versionKind: 'pdf',
+        sourceUrl: declaration.url, declarationOrigin: declaration.manifestVersionId,
+      });
+      return true;
+    });
+    const user = userEvent.setup();
+    render(<LibraryCatalogArea itemId="s1" />);
+    await user.click(await screen.findByRole('tab', { name: 'areas.library.copiesTab' }));
+
+    await waitFor(() => {
+      expect(registerDeclaredDocument).toHaveBeenCalledTimes(2);
+      for (const id of ['m2', 'm4']) {
+        expect(registerDeclaredDocument).toHaveBeenCalledWith('s1', {
+          manifestVersionId: id, manifestUrl: `https://x.test/${id}.json`, url: `https://x.test/${id}.pdf`,
+          label: 'Facsimile', providerKey: 'gallica',
+        });
+      }
+    });
+    expect(await screen.findByText('PDF 3')).toBeInTheDocument();
+    expect(readManifestFacts).not.toHaveBeenCalledWith('gallica', manifest.sourceUrl, expect.anything());
+    const [retry] = screen.getAllByRole('button', { name: 'areas.library.documentVerify' });
+    await waitFor(() => expect(retry).toBeEnabled());
+    await user.click(retry);
+    expect(readManifestFacts).toHaveBeenCalledWith('gallica', 'https://x.test/m3.json', { fresh: true });
+    expect(registerDeclaredDocument).toHaveBeenCalledTimes(2);
+  });
+
+  it('conferma l’unione e apre la scheda restituita dal motore', async () => {
+    const service = await import('../../services/libraryService');
+    const first = entry();
+    const second = entry({ source: { ...first.source, id: 's2', title: 'Seconda edizione' } });
+    const preview = [first, second].map(({ source }) => ({
+      source: { ...source, primary_language: null, external_ref: null, description: null },
+      corrections: [], versions: [], collections: [], workspaces: [], documents: [],
+    }));
+    vi.mocked(invoke).mockImplementation(async (command) => {
+      if (command === 'library_merge_preview') return preview;
+      if (command === 'merge_library_sources') return 's1';
+      throw new Error(command);
+    });
+    vi.mocked(service.getLibrarySourceDetail).mockResolvedValueOnce({
+      ...EMPTY_DETAIL_METADATA, source: { ...first.source, title: 'Scheda risultante' },
+      versions: [], linkedWorkspaceIds: [], creator: null, date: null, original: {}, collections: [],
+    } satisfies LibrarySourceDetail);
+    useSourceLibraryStore.setState({ catalog: [first, second] });
+    useUiStore.setState({ libraryView: 'grid' });
+
+    function LibraryRoute() {
+      const location = useUiStore((state) => state.location);
+      return <LibraryCatalogArea itemId={location.area === 'library' ? location.itemId : undefined} />;
+    }
+
+    const user = userEvent.setup();
+    render(<LibraryRoute />);
+    fireEvent.click(screen.getByText(first.source.title), { ctrlKey: true });
+    fireEvent.click(screen.getByText(second.source.title), { ctrlKey: true });
+    await user.click(screen.getByRole('button', { name: 'merge.title' }));
+    const confirmMerge = await screen.findByRole('button', { name: 'merge.confirm' });
+    await waitFor(() => expect(confirmMerge).toBeEnabled());
+    await user.click(confirmMerge);
+
+    expect(invoke).toHaveBeenCalledWith('merge_library_sources', {
+      request: expect.objectContaining({ baseId: 's1', retiredId: 's2', expected: preview }),
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Scheda risultante' })).toBeInTheDocument();
+    expect(service.getLibrarySourceDetail).toHaveBeenCalledWith('s1');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('mantiene due opere scelte passando da griglia a tabella e chiude il confronto senza unire', async () => {
+    const { act } = await import('@testing-library/react');
+    const books = [entry(), entry({ source: { ...entry().source, id: 's2', title: 'Seconda edizione' } })];
+    useSourceLibraryStore.setState({ catalog: books });
+    useUiStore.setState({ libraryView: 'grid' });
+    render(<LibraryCatalogArea />);
+
+    fireEvent.click(screen.getByText('Book of Hours'), { ctrlKey: true });
+    fireEvent.click(screen.getByText('Seconda edizione'), { ctrlKey: true });
+    act(() => useUiStore.setState({ libraryView: 'table' }));
+
+    const command = screen.getByRole('button', { name: 'merge.title' });
+    expect(command).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.click(command);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'merge.keep' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'merge.title' })).toBeInTheDocument();
   });
 });

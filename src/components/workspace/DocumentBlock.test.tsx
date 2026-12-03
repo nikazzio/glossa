@@ -91,7 +91,7 @@ function renderBlock(props: Partial<Parameters<typeof DocumentBlock>[0]> = {}) {
   return render(
     <DocumentBlock
       sourceId="s1"
-      imagesVersion={imagesVersion}
+      manifests={props.documentVersion ? [] : [imagesVersion]}
       documentVersion={null}
       onChanged={vi.fn()}
       {...props}
@@ -134,6 +134,7 @@ describe('DocumentBlock', () => {
 
     await waitFor(() =>
       expect(registerDeclaredDocument).toHaveBeenCalledWith('s1', {
+        manifestVersionId: imagesVersion.id, manifestUrl: imagesVersion.sourceUrl,
         url: 'https://example.test/opera.pdf',
         label: 'PDF',
         providerKey: 'gallica',
@@ -143,7 +144,7 @@ describe('DocumentBlock', () => {
   });
 
   it('senza indirizzo della digitalizzazione non interroga nessuno', async () => {
-    renderBlock({ imagesVersion: null });
+    renderBlock({ manifests: [] });
 
     expect(await screen.findByText(/areas\.library\.documentNoManifest/)).toBeInTheDocument();
     expect(mockFacts).not.toHaveBeenCalled();
@@ -268,7 +269,7 @@ describe('DocumentBlock', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'areas.library.importPdfAction' }));
 
-    await waitFor(() => expect(importPdfIntoWork).toHaveBeenCalledWith('s1', '/scaricati/opera.pdf'));
+    await waitFor(() => expect(importPdfIntoWork).toHaveBeenCalledWith('s1', '/scaricati/opera.pdf', 'v-pdf'));
     expect(onChanged).toHaveBeenCalled();
   });
 });

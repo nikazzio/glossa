@@ -98,9 +98,7 @@ appears in place of the spinner, with the same block.
 ## Switching source, images or PDF
 
 If the work has both copies, two commands in the viewer's bar switch
-between them. If the two declare the same number of pages, the switch is
-smooth: same numbering, the text follows. If the number doesn't match,
-switching to the secondary copy detaches the viewer from the text — browse
+between them. The PDF and its own extracted sequence stay synchronised when their page counts agree. On an independent scan, browse
 it freely to find what you need, while the text pages through its own
 arrows, which appear next to the page title only when text and viewer are
 detached. Switching back to the main copy restores the link on its own. In a

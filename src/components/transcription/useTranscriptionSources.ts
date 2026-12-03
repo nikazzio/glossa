@@ -97,9 +97,14 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
         const resolvedExtracted = (readable && extracted) ? await getVersionForViewer(extracted.id) : null;
         if (cancelled) return;
         setExtractedRef(resolvedExtracted);
-        const sibling = (resolvedExtracted ? extracted : undefined) ?? sourceDetail.versions.find(
+        const parentPdf = viewerRef.versionKind === 'iiif_manifest' && isImportUrl(viewerRef.sourceUrl)
+          ? sourceDetail.versions.find((version) => version.versionKind === 'pdf'
+            && extractedVersionId(version.id) === viewerRef.versionId)
+          : undefined;
+        const related = resolvedExtracted ? extracted : parentPdf;
+        const sibling = related ?? sourceDetail.versions.find(
           (version) =>
-            version.id !== extracted?.id && version.versionKind !== viewerRef.versionKind &&
+            !isImportUrl(version.sourceUrl) && version.versionKind !== viewerRef.versionKind &&
             (version.versionKind === 'iiif_manifest' || version.versionKind === 'pdf') &&
             version.sourceUrl,
         );
@@ -112,6 +117,7 @@ export function useTranscriptionSources(sourceVersionId: string | null) {
             logger.error('transcription.siblingVersion.loadFailed', { versionId: sibling.id, error });
             if (!cancelled) setSiblingVersion(null);
           });
+        if (!related) return;
         if (sibling.versionKind === 'iiif_manifest') {
           setSiblingPageCount(sibling.expectedPages);
         } else {
