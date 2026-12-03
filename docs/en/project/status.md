@@ -26,7 +26,7 @@ your installed version with the
 | --- | --- |
 | Transcription | The transcription studio, OCR/HTR and page-level revision do not yet form a complete workflow |
 | Source to translation | Transfer from an approved transcription to translation is incomplete |
-| PDFs in the Library | Metadata is available; downloading and integrated viewing are not |
+| PDFs in the Library | PDFs offered by the library can be downloaded and viewed. Files over 256 MB open in the system viewer |
 | Individual pages | Saving the current page is supported; advanced management and multiple-page selection are incomplete |
 | Search | Capabilities vary by source; metadata filtering is local and coverage depends on the queried services |
 | Workspace transfer | Backups replace application data rather than exporting and importing one workspace |
