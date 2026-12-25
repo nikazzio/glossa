@@ -63,10 +63,13 @@ vi.mock('@tauri-apps/plugin-sql', () => ({
 }));
 
 // Mock i18n — returns the key itself
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-    i18n: { language: 'en', changeLanguage: vi.fn() },
-  }),
-  initReactI18next: { type: '3rdParty', init: vi.fn() },
-}));
+vi.mock('react-i18next', () => {
+  const t = (key: string) => key;
+  return {
+    useTranslation: () => ({
+      t,
+      i18n: { language: 'en', changeLanguage: vi.fn() },
+    }),
+    initReactI18next: { type: '3rdParty', init: vi.fn() },
+  };
+});

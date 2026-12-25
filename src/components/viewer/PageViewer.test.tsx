@@ -156,6 +156,12 @@ describe('PageViewer', () => {
     expect(screen.getByRole('button', { name: 'areas.library.viewerRetry' })).toBeInTheDocument();
   });
 
+  it('per una pagina importata assente indica come estrarla', async () => {
+    vi.mocked(cacheService.cachedImage).mockRejectedValue(new Error('page_not_local'));
+    render(<PageViewer sourceId="source-1" versionId="pdf-img" manifestUrl="glossa-import:pdf-img" providerKey="local_import" />);
+    expect(await screen.findByText('transcription.assist.pageNotExtracted')).toBeInTheDocument();
+  });
+
   it('un pezzo perso non cancella una pagina che si vede già', async () => {
     render(<PageViewer sourceId="source-1" versionId="sver-1" manifestUrl="https://example.test/manifest" providerKey={null} />);
     await screen.findByText('areas.library.viewerPageOf · P1');

@@ -8,7 +8,13 @@ const dbMocks = vi.hoisted(() => ({
 
 vi.mock('./dbService', () => dbMocks);
 
+vi.mock('./inventoryService', async (original) => ({
+  ...await original<typeof import('./inventoryService')>(),
+  libraryInventory: vi.fn(),
+}));
+const { libraryInventory } = await import('./inventoryService');
 const {
+  listLibraryCatalog,
   addSourceToLibrary,
   getLibrarySourceDetail,
   registerDeclaredDocument,
@@ -59,6 +65,21 @@ describe('metadati della fonte', () => {
         });
       },
     );
+  });
+
+  it('il PDF resta primario e il catalogo conta le immagini della copia estratta', async () => {
+    dbMocks.select.mockResolvedValueOnce([{ id: 's1', title: 'Libro', version_id: 'p',
+      manifest_url: 'glossa-import:p', version_kind: 'pdf', metadata: '{"itemCount":8}',
+      image_id: 'p-img', image_pages: 3 }]);
+    vi.mocked(libraryInventory).mockResolvedValue([
+      { versionId: 'p', providerKey: 'generic', principal: null, hasManifest: false, sizes: [],
+        document: { bytes: 42, pages: 3, sourceUrl: null, downloadedAt: null, extractionTooLarge: false } },
+      { versionId: 'p-img', providerKey: 'generic', principal: 'max', hasManifest: true, document: null,
+        sizes: [{ sizeTag: 'max', pages: 2, bytes: 21, missing: 0, derived: false }] },
+    ]);
+    const [book] = await listLibraryCatalog();
+    expect(book).toMatchObject({ versionId: 'p', expectedPages: 3, localPages: 2, localBytes: 63,
+      manifestUrl: null, importedPdf: { bytes: 42, imageVersionId: 'p-img' } });
   });
 
   it('salva anche i dati che oggi nessuna schermata mostra', async () => {

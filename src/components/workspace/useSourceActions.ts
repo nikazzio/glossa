@@ -34,10 +34,15 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
   const jobs = useJobsStore((state) => state.jobs);
   const applyChange = useJobsStore((state) => state.applyChange);
 
-  const runningJob = jobs.find((job) => job.id === `download:${entry.versionId}` && !isTerminal(job));
+  const versionIds = entry.copies?.map(copy => copy.id) ?? [entry.versionId];
+  const activityJob = jobs.find(job => !isTerminal(job) && versionIds.some(id => id &&
+    (job.id === 'download:' + id || job.id === 'extract:' + id || job.id === 'pdf:' + id || job.id.startsWith('optimize:' + id + ':'))));
+  const runningJob = jobs.find(job => !isTerminal(job) && job.id === 'download:' + entry.versionId);
   const jobState = runningJob ? stillReasonOf(runningJob) : null;
   const archived = entry.source.status === 'archived';
 
+  const imagesId = entry.importedPdf ? entry.importedPdf.imageVersionId : entry.versionId;
+  const imageBytes = entry.localBytes - (entry.importedPdf?.bytes ?? 0);
   const principal = entry.sizes.find((size) => size.sizeTag === entry.principalSize);
   const summary = summarizeAvailability(
     entry.localPages,
@@ -79,10 +84,10 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
   };
 
   const verify = async () => {
-    if (!entry.versionId) return;
+    if (!imagesId) return;
     setBusy(true);
     try {
-      const inventory = await versionInventory(entry.versionId);
+      const inventory = await versionInventory(imagesId);
       const principalSize = inventory?.sizes.find((size) => size.sizeTag === inventory.principal);
       if (!principalSize) {
         toast.info(t('areas.library.verifyNothing'));
@@ -96,6 +101,10 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
       const missing = Math.max(0, expected - principalSize.pages - principalSize.missing);
       if (missing === 0) {
         toast.success(t('areas.library.verifyIntact', { count: principalSize.pages }));
+        return;
+      }
+      if (entry.importedPdf) {
+        toast.info(t('areas.library.recoverImages'));
         return;
       }
       const confirmed = await confirm({
@@ -128,10 +137,10 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
    * smontato.
    */
   const runFreeSpace = async (trackBusy = true) => {
-    if (!entry.versionId) return;
+    if (!imagesId) return;
     if (trackBusy) setBusy(true);
     try {
-      const freed = await freeVersionPages(await providerKey(), entry.versionId);
+      const freed = await freeVersionPages(await providerKey(), imagesId);
       toast.success(t('areas.library.freeSpaceDone', { size: humanSize(freed.freedBytes) }));
       handlers.onRefresh();
     } catch (error: unknown) {
@@ -147,9 +156,9 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
   };
 
   const freeSpace = async () => {
-    if (!entry.versionId) return;
+    if (!imagesId) return;
     const confirmed = await confirm({
-      title: t('areas.library.freeSpaceTitle', { size: humanSize(entry.localBytes) }),
+      title: t('areas.library.freeSpaceTitle', { size: humanSize(imageBytes) }),
       message: t('areas.library.freeSpaceMessage'),
       confirmLabel: t('areas.library.freeSpaceConfirm'),
       danger: true,
@@ -182,7 +191,7 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
     }
     if (entry.localPages === 0) return;
     const alsoFree = await confirm({
-      title: t('areas.library.archiveFreeTitle', { size: humanSize(entry.localBytes) }),
+      title: t('areas.library.archiveFreeTitle', { size: humanSize(imageBytes) }),
       message: t('areas.library.archiveFreeMessage'),
       confirmLabel: t('areas.library.freeSpaceConfirm'),
       danger: true,
@@ -191,10 +200,10 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
   };
 
   const optimise = async () => {
-    if (!entry.versionId || !entry.principalSize) return;
+    if (!imagesId || !entry.principalSize) return;
     setBusy(true);
     try {
-      const job = await enqueueOptimization(entry.versionId, entry.principalSize);
+      const job = await enqueueOptimization(imagesId, entry.principalSize);
       applyChange(job);
       toast.success(t('areas.library.optimizeQueued'));
     } catch (error: unknown) {
@@ -248,6 +257,7 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
   return {
     busy,
     runningJob,
+    activityJob,
     jobState,
     archived,
     summary,

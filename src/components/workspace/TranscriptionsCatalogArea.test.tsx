@@ -1,20 +1,39 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TranscriptionsCatalogArea } from './TranscriptionsCatalogArea';
 import { listTranscriptionCatalog, type TranscriptionCatalogEntry } from '../../services/transcriptionCatalogService';
-import { renameDocument, setDocumentStatus } from '../../services/transcriptionService';
+import { getDocument, getSegmentByPosition, listRevisions, renameDocument, setDocumentStatus } from '../../services/transcriptionService';
+import { getLibrarySourceDetail, getVersionForViewer } from '../../services/libraryService';
 import { useUiStore } from '../../stores/uiStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
-import { EMPTY_SOURCE_FIELDS, type LibraryCatalogEntry, type Workspace } from '../../types';
+import { EMPTY_SOURCE_FIELDS, type LibraryCatalogEntry, type LibrarySourceVersion, type Workspace } from '../../types';
 import '../../test/i18n-mock';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock('../../services/transcriptionCatalogService', () => ({ listTranscriptionCatalog: vi.fn() }));
 vi.mock('../../services/transcriptionService', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../services/transcriptionService')>(),
+  getDocument: vi.fn(),
+  getSegmentByPosition: vi.fn(),
+  listRevisions: vi.fn(),
   renameDocument: vi.fn().mockResolvedValue(undefined),
   setDocumentStatus: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('../../services/libraryService', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../services/libraryService')>(),
+  getLibrarySourceDetail: vi.fn(),
+  getVersionForViewer: vi.fn(),
+}));
+vi.mock('../viewer/PageViewer', () => ({
+  PageViewer: ({ versionId, onPageChange }: {
+    versionId: string;
+    onPageChange: (page: { index: number; label: string; total: number }) => void;
+  }) => (
+    <button onClick={() => onPageChange({ index: 6, label: '7', total: 14 })}>
+      Pagina 7 · {versionId}
+    </button>
+  ),
 }));
 vi.mock('../../services/iiifProviderService', () => ({
   listIIIFProviders: vi.fn().mockResolvedValue([{ key: 'gallica', label: 'Gallica' }]),
@@ -104,5 +123,62 @@ describe('TranscriptionsCatalogArea', () => {
     const row = (await screen.findByText('Appunti')).closest('article') as HTMLElement;
     await user.click(within(row).getByRole('button', { name: 'areas.transcriptions.catalog.archive' }));
     await waitFor(() => expect(setDocumentStatus).toHaveBeenCalledWith('td-2', 'archived'));
+  });
+
+  it('riapre due trascrizioni della stessa opera a pagina 7 sulle rispettive copie originali', async () => {
+    const copies = [
+      { ...catalog[0], document: { ...catalog[0].document, source_version_id: 'p1-img' } },
+      {
+        ...catalog[0],
+        document: { ...catalog[0].document, id: 'td-2', title: 'Duello — seconda copia', source_version_id: 'p2-img' },
+      },
+    ];
+    const source = work().source;
+    const versions: LibrarySourceVersion[] = copies.map(({ document }, index) => {
+      const id = document.source_version_id;
+      return {
+        id, sourceId: source.id, label: document.title, versionKind: 'iiif_manifest',
+        sourceUrl: `glossa-import:${id}`, providerKey: 'local_import', isPrimary: index === 0,
+        createdAt: source.createdAt, expectedPages: 14,
+      };
+    });
+    vi.mocked(listTranscriptionCatalog).mockResolvedValue(copies);
+    vi.mocked(getDocument).mockImplementation(async (id) => copies.find(({ document }) => document.id === id)?.document ?? null);
+    vi.mocked(getLibrarySourceDetail).mockResolvedValue({
+      source, creator: 'Marozzo, Achille', versions, linkedWorkspaceIds: [],
+      date: '1536', original: {}, collections: [], language: 'it', subjects: [], publisher: null,
+      volume: null, contributors: [], rights: [], physicalDescription: null, holdingInstitution: null,
+      catalogUrl: null, pageUrl: null, description: null, providerKey: null, originPlace: null,
+      provenance: [], notes: null, series: null, genreForm: [], standardIdentifier: null,
+      coverage: [], relatedWorks: [],
+    });
+    vi.mocked(getVersionForViewer).mockImplementation(async (id) => {
+      const version = versions.find((candidate) => candidate.id === id);
+      if (!version) return null;
+      return { ...version, versionId: version.id };
+    });
+    vi.mocked(getSegmentByPosition).mockImplementation(async (id, position) => position === 6 ? {
+      id: `segment-${id}`, document_id: id, position, label: '7',
+      source_page_id: `page-${id}`, approved_revision_id: null,
+    } : null);
+    vi.mocked(listRevisions).mockImplementation(async (id) => [{
+      id: `revision-${id}`, segment_id: id, revision_number: 1, text: `Testo di ${id}`,
+      created_by: 'user', derived_from_revision_id: null, content_hash: id,
+      consolidated_name: null, created_at: '2026-01-01 10:00:00',
+    }]);
+
+    function TranscriptionsRoute() {
+      const location = useUiStore((state) => state.location);
+      return <TranscriptionsCatalogArea documentId={location.area === 'transcriptions' ? location.documentId : undefined} />;
+    }
+
+    render(<TranscriptionsRoute />);
+    for (const { document } of copies) {
+      fireEvent.click(await screen.findByText(document.title));
+      fireEvent.click(await screen.findByRole('button', { name: `Pagina 7 · ${document.source_version_id}` }));
+      await waitFor(() => expect(screen.getByPlaceholderText('transcription.textPlaceholder')).toHaveValue(`Testo di segment-${document.id}`));
+      expect(getSegmentByPosition).toHaveBeenCalledWith(document.id, 6);
+      fireEvent.click(screen.getByRole('button', { name: 'transcription.backToCatalogue' }));
+    }
   });
 });

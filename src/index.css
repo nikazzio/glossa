@@ -563,3 +563,14 @@ a[data-footnote-backref] {
   font-size: var(--doc-font-size, 0.9375rem);
   line-height: var(--doc-line-height, 2);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .library-tab-content {
+    animation: library-tab-enter 180ms ease-out;
+  }
+
+  @keyframes library-tab-enter {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

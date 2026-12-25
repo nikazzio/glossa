@@ -14,7 +14,9 @@ use crate::jobs::{ErrorKind, JobError, Outcome, Recovery, ResourceClass};
 use crate::llm::pipeline::resolve_provider;
 use crate::llm::prompts::build_ocr_prompt;
 use crate::llm::provider::LlmRequest;
-use crate::llm::types::{ImageAttachment, StructuredPrompt};
+use crate::llm::types::{
+    AnthropicConfig, GeminiCacheConfig, ImageAttachment, ProviderRuntimeConfig, StructuredPrompt,
+};
 use crate::ocr::log::{write_ocr_log, OcrLogEntry, OcrPhase};
 use crate::ocr::revisions::write_ocr_revision;
 
@@ -42,6 +44,11 @@ pub struct OcrPageConfig {
     #[serde(default)]
     pub ollama_base_url: Option<String>,
     pub image_edge: u32,
+    /// Note separate dal testo (impostazione del workspace al momento della
+    /// messa in coda): il prompt chiede le note a piè di pagina e la risposta
+    /// le cede alla scheda Note.
+    #[serde(default)]
+    pub separate_notes: bool,
     /// Copie già sul computer da inviare così come sono, in ordine di
     /// preferenza (vuoto = immagine ottimizzata). Senza indirizzo remoto:
     /// quella che manca non si scarica, si passa alla successiva.
@@ -244,6 +251,7 @@ impl OcrJobHandler {
 
         let structured = build_ocr_prompt(
             &page.prompt,
+            page.separate_notes,
             ImageAttachment {
                 bytes: image.bytes,
                 media_type: image.media_type.to_string(),
@@ -266,13 +274,14 @@ impl OcrJobHandler {
         )
         .await?;
 
+        let provider_options = ocr_provider_options();
         let request = LlmRequest {
             model: &page.model,
             structured: &structured,
             api_key: &api_key,
             json_mode: false,
             json_schema_strict: false,
-            provider_options: None,
+            provider_options: Some(&provider_options),
         };
 
         let client = match provider.http_client() {
@@ -308,11 +317,29 @@ impl OcrJobHandler {
         }
 
         let segment_id = page.segment_id.clone();
-        let text = response.content.clone();
+        let extracted = page
+            .separate_notes
+            .then(|| crate::ocr::notes::extract_notes(&response.content));
+        let text = extracted.as_ref().map_or_else(
+            || response.content.clone(),
+            |notes| notes.clean_text.clone(),
+        );
+        let notes_summary = extracted.as_ref().and_then(|notes| notes.stats.summary());
+        let characters = text.chars().count();
         let write_result = ctx
             .with_database(move |conn| {
-                let before = crate::ocr::revisions::latest_revision_number(conn, &segment_id)?;
-                let revision = write_ocr_revision(conn, &segment_id, &text)?;
+                // Testo e note insieme: una revisione senza le sue note (o il
+                // contrario) lascerebbe la scheda Note fuori posto.
+                let tx = conn
+                    .unchecked_transaction()
+                    .map_err(|error| format!("transazione lettura automatica: {error}"))?;
+                let before = crate::ocr::revisions::latest_revision_number(&tx, &segment_id)?;
+                let revision = write_ocr_revision(&tx, &segment_id, &text)?;
+                if let Some(extracted) = &extracted {
+                    crate::ocr::notes::replace_model_notes(&tx, &segment_id, &extracted.notes)?;
+                }
+                tx.commit()
+                    .map_err(|error| format!("transazione lettura automatica: {error}"))?;
                 Ok(if Some(revision.revision_number) == before {
                     PageOutcome::Unchanged(revision.revision_number)
                 } else {
@@ -329,7 +356,6 @@ impl OcrJobHandler {
             }
         };
 
-        let characters = response.content.chars().count();
         let (level, message) = match outcome {
             PageOutcome::Written(number) => (
                 "success",
@@ -341,6 +367,10 @@ impl OcrJobHandler {
                     "testo identico alla revisione {number}: nessuna revisione nuova ({characters} caratteri)"
                 ),
             ),
+        };
+        let message = match notes_summary {
+            Some(summary) => format!("{message} · {summary}"),
+            None => message,
         };
 
         self.log(
@@ -511,6 +541,35 @@ impl Default for LogRow {
     }
 }
 
+/// Impostazioni di cache di ogni lettura OCR (#501). Anthropic: cache attiva
+/// con durata di 1 ora, perché fra una pagina e l'altra c'è il controllo a vista
+/// e possono passare 20-30 minuti; ogni lettura rinnova la durata gratis.
+/// OpenAI/DeepSeek non chiedono nulla: la chiave deriva dal blocco cacheable del
+/// prompt, quindi è per documento, come nella traduzione. Gemini: la cache
+/// esplicita va spenta in modo esplicito, perché senza opzioni il provider la
+/// attiva da sé sopra la soglia di token, e fa pagare la conservazione a ore;
+/// resta la cache implicita del servizio.
+/// L'indirizzo di Ollama passa da `resolve_provider`, non da qui.
+pub(crate) fn ocr_provider_options() -> ProviderRuntimeConfig {
+    ProviderRuntimeConfig {
+        ollama: None,
+        openai: None,
+        deepseek: None,
+        gemini: Some(GeminiCacheConfig {
+            explicit_caching: Some(false),
+            cache_ttl_seconds: None,
+            thinking_budget: None,
+            temperature: None,
+        }),
+        deepl: None,
+        anthropic: Some(AnthropicConfig {
+            temperature: None,
+            enable_caching: Some(true),
+            extended_cache_ttl: Some(true),
+        }),
+    }
+}
+
 /// Il prompt come lo vedrebbe il modello, per la riga di log: blocchi di
 /// sistema nell'ordine in cui partono, poi il messaggio utente. L'immagine non
 /// ci entra — nel log ne resta la riga con misura e peso.
@@ -524,6 +583,23 @@ fn readable_prompt(prompt: &StructuredPrompt) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ocr_calls_enable_the_one_hour_anthropic_cache_and_turn_off_gemini_explicit_cache() {
+        let options = ocr_provider_options();
+        let anthropic = options.anthropic.expect("anthropic options");
+        assert_eq!(anthropic.enable_caching, Some(true));
+        assert_eq!(anthropic.extended_cache_ttl, Some(true));
+        assert_eq!(anthropic.temperature, None);
+        assert!(options.openai.is_none());
+        assert!(options.deepseek.is_none());
+        let gemini = options.gemini.expect("gemini options");
+        assert_eq!(gemini.explicit_caching, Some(false));
+        assert_eq!(gemini.cache_ttl_seconds, None);
+        assert_eq!(gemini.thinking_budget, None);
+        assert_eq!(gemini.temperature, None);
+        assert!(options.ollama.is_none());
+    }
 
     #[test]
     fn a_rate_limit_is_retryable_and_a_bad_key_is_not() {

@@ -21,14 +21,14 @@ interface LinkChipProps {
  */
 export function LinkChip({ label, hint, onClick }: LinkChipProps) {
   return (
-    <span className="flex items-center gap-1 rounded-full border border-editorial-accent/40 bg-editorial-accent/8 py-0.5 pl-2 pr-1 text-xs text-editorial-accent">
-      {label}
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-editorial-accent/40 bg-editorial-accent/8 py-0.5 pl-2 pr-1 text-xs text-editorial-accent">
+      <span className="truncate" title={label}>{label}</span>
       <Tooltip label={hint} side="top">
         <button
           type="button"
           onClick={onClick}
           aria-label={hint}
-          className="flex items-center justify-center rounded-full p-0.5 transition-colors hover:bg-editorial-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent"
+          className="flex shrink-0 items-center justify-center rounded-full p-0.5 transition-colors hover:bg-editorial-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent"
         >
           <X size={11} aria-hidden="true" />
         </button>

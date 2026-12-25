@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, FileText, HardDriveDownload, Loader2, Maximize2, Minimize2, Trash2 } from 'lucide-react';
+import { AlertTriangle, FileText, HardDriveDownload, Loader2, Maximize2, Minimize2, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { IconButton, SectionLabel, Spinner, StatRow } from '../ui';
+import { enqueuePdfExtraction } from '../../services/pdfImportService';
+import { useJobsStore } from '../../stores/jobsStore';
 import { keepViewerPage } from '../../services/cacheService';
 import { excludePage, includePage } from '../../services/excludedPagesService';
 import { MAX_SIZE, pageSourceUrl } from '../../services/iiifViewerService';
@@ -14,7 +16,7 @@ import type { PageStatus } from '../viewer/PageViewer';
 import type { LibrarySourceVersion } from '../../types';
 
 /** Quale comando sta girando: uno per volta, e si vede quale. */
-type PageCommand = 'keep' | 'max' | 'book';
+type PageCommand = 'keep' | 'max' | 'book' | 'restore';
 
 /** La pagina che il visore sta mostrando di questa copia. */
 export interface ShownPage {
@@ -37,6 +39,10 @@ export interface ShownPage {
 export function OpenPageSection({
   version,
   providerKey,
+  extracted = false,
+  pdfContext = false,
+  restorePdfId,
+  locked = false,
   shownPage,
   pageStatus = null,
   bookSize,
@@ -45,6 +51,10 @@ export function OpenPageSection({
 }: {
   version: LibrarySourceVersion;
   providerKey: string;
+  extracted?: boolean;
+  pdfContext?: boolean;
+  restorePdfId?: string;
+  locked?: boolean;
   /** Nulla quando il visore mostra un'altra copia, o nessuna. */
   shownPage: ShownPage | null;
   /** La pagina che il visore sta aprendo o ha appena fallito, quando è
@@ -60,11 +70,13 @@ export function OpenPageSection({
 }) {
   const { t } = useTranslation();
   const [copies, setCopies] = useState<PageCopy[]>([]);
+  const [readFailed, setReadFailed] = useState(false);
   const [reading, setReading] = useState(false);
   const [running, setRunning] = useState<PageCommand | null>(null);
   /** Quale misura sta eliminando: comando per riga, non per l'intera pagina. */
   const [removingSizeTag, setRemovingSizeTag] = useState<string | null>(null);
-  const pageIndex = shownPage?.index ?? null;
+  const displayIndex = pageStatus?.index ?? shownPage?.index ?? null;
+  const pageIndex = displayIndex === null ? null : displayIndex + 1;
 
   // Una richiesta lenta per la pagina di prima non deve scrivere sopra quella
   // vera della pagina corrente: si cambia pagina rapidamente prima che la
@@ -75,21 +87,25 @@ export function OpenPageSection({
     const id = ++requestId.current;
     if (pageIndex === null) {
       setCopies([]);
+      setReading(false);
+      setReadFailed(false);
       return;
     }
     setReading(true);
     try {
       const result = await pageLocalCopies(providerKey, version.id, pageIndex);
       if (id !== requestId.current) return;
+      setReadFailed(false);
       setCopies(result);
     } catch (error) {
       if (id !== requestId.current) return;
+      setReadFailed(true);
       logger.warn('library.page.copiesFailed', { reason: errorMessage(error) });
       setCopies([]);
     } finally {
       if (id === requestId.current) setReading(false);
     }
-  }, [providerKey, version.id, pageIndex]);
+  }, [providerKey, version, pageIndex]);
 
   useEffect(() => {
     void load();
@@ -116,14 +132,14 @@ export function OpenPageSection({
    *  senza misura le cancella tutte, ed è esattamente quello che una riga
    *  singola non deve fare. */
   const removeCopy = async (sizeTag: string) => {
-    if (!shownPage) return;
+    if (!shownPage || pageIndex === null) return;
     setRemovingSizeTag(sizeTag);
     try {
-      await forgetPage(providerKey, version.id, shownPage.index, sizeTag);
+      await forgetPage(providerKey, version.id, pageIndex, sizeTag);
       // Esclusa solo quando non ne resta più nessuna: un libro con due misure
       // sulla stessa pagina non deve smettere di riscaricarla finché non se ne
       // va anche l'ultima.
-      if (copies.length <= 1) await excludePage(version.id, shownPage.index);
+      if (copies.length <= 1) await excludePage(version.id, pageIndex);
       await load();
       onChanged();
     } catch (error) {
@@ -143,11 +159,11 @@ export function OpenPageSection({
    * misura davvero quella pagina.
    */
   const keepAt = async (requested: string) => {
-    if (!shownPage) return;
+    if (!shownPage || pageIndex === null) return;
     await keepViewerPage({
       kind: 'page',
       versionId: version.id,
-      index: shownPage.index,
+      index: pageIndex,
       size: targetSize,
       remoteUrl: pageSourceUrl(shownPage.imageService, requested, shownPage.presentation2),
       providerKey,
@@ -155,7 +171,7 @@ export function OpenPageSection({
     // Riammessa solo a scaricamento riuscito: se la biblioteca non risponde, la
     // pagina non torna davvero e non deve nemmeno sembrare rientrata — uno
     // scaricamento del libro intero, nel frattempo, la salterebbe ancora.
-    await includePage(version.id, shownPage.index);
+    await includePage(version.id, pageIndex);
   };
 
   // "C'è una copia" per abilitare i comandi in alto: quale misura, quando ce
@@ -176,39 +192,41 @@ export function OpenPageSection({
   // di prima: appena si sceglie una pagina nuova il numero cambia subito,
   // con l'icona che dice se è ancora in corso o appena fallita. Niente riga
   // in più: la stessa intestazione porta tutto.
-  const displayIndex = pageStatus?.index ?? shownPage?.index ?? null;
-  const idle = displayIndex === null || pageStatus !== null || running !== null;
+  const idle = locked || readFailed || reading || displayIndex === null || pageStatus !== null || running !== null;
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionLabel
           icon={pageStatus?.state === 'error' ? AlertTriangle : pageStatus?.state === 'loading' ? Loader2 : FileText}
           iconSpinning={pageStatus?.state === 'loading'}
           iconTone={pageStatus?.state === 'error' ? 'danger' : 'accent'}
           label={
             displayIndex !== null
-              ? t('areas.library.openPageSection', { page: displayIndex + 1 })
+              ? t(pdfContext ? 'areas.library.extractedPageNumber' : 'areas.library.openPageSection', { page: displayIndex + 1 })
               : t('areas.library.openPageSectionIdle')
           }
         />
-        <span className="flex shrink-0 items-center gap-1">
-          <IconButton
-            size="sm"
-            disabled={idle || page !== null}
-            title={t('areas.library.pageKeep')}
-            onClick={() => void act('keep', () => keepAt(targetSize))}
-          >
-            {running === 'keep' ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <HardDriveDownload size={13} />
-            )}
+        <span className="flex flex-wrap items-center gap-1">
+          <IconButton size="sm"
+            disabled={Boolean(page) || (extracted
+              ? !restorePdfId || locked || reading || readFailed || running !== null || pageIndex === null || pageStatus?.state === 'loading'
+              : idle)}
+            title={extracted ? t(page ? 'areas.library.alreadyLocal' : restorePdfId ? 'areas.library.restorePdfPage' : 'areas.library.recoverNeedsPdf',
+              { page: pageIndex ?? '—' }) : t('areas.library.pageKeep')}
+            onClick={() => {
+              if (extracted && restorePdfId && pageIndex !== null) {
+                void act('restore', async () => {
+                  useJobsStore.getState().applyChange(await enqueuePdfExtraction(restorePdfId, pageIndex));
+                });
+              } else if (!extracted) void act('keep', () => keepAt(targetSize));
+            }}>
+            {running === 'keep' || running === 'restore' ? <Loader2 className="animate-spin" size={13} /> : <HardDriveDownload size={13} />}
           </IconButton>
           <IconButton
             size="sm"
-            disabled={idle || bookAtMax || pageAboveBook}
-            title={t('areas.library.pageTakeAtMax')}
+            disabled={extracted || idle || bookAtMax || pageAboveBook}
+            title={t(extracted ? 'areas.library.pdfFixedResolution' : 'areas.library.pageTakeAtMax')}
             onClick={() => void act('max', () => keepAt(MAX_SIZE))}
           >
             {running === 'max' ? (
@@ -219,8 +237,8 @@ export function OpenPageSection({
           </IconButton>
           <IconButton
             size="sm"
-            disabled={idle || bookAtMax || !pageAboveBook}
-            title={t('areas.library.pageBackToBookSize')}
+            disabled={extracted || idle || bookAtMax || !pageAboveBook}
+            title={t(extracted ? 'areas.library.pdfFixedResolution' : 'areas.library.pageBackToBookSize')}
             onClick={() => void act('book', () => keepAt(targetSize))}
           >
             {running === 'book' ? (
@@ -232,6 +250,17 @@ export function OpenPageSection({
         </span>
         </div>
 
+        {readFailed && <div className="flex flex-wrap items-center justify-between gap-2">
+          <span role="status" className="text-xs text-editorial-warning">{t('areas.library.inventoryFailed')}</span>
+          <IconButton title={t('common.retry')} size="sm" onClick={() => void load()}><RefreshCw size={13} /></IconButton>
+        </div>}
+        {copies.length === 0 && <div className="flex flex-wrap items-center justify-between gap-2">
+          <dl className="min-w-0 flex-1 space-y-1">
+            <StatRow label={t('areas.library.pageSizeField')} value="—" />
+            <StatRow label={t('areas.library.localVersionSpace')} value="—" />
+          </dl>
+          <IconButton size="sm" disabled title={t('areas.library.noLocalImages')}><Trash2 size={13} /></IconButton>
+        </div>}
         {reading ? (
           <Spinner size={12} className="flex items-center gap-2 text-xs text-editorial-muted" />
         ) : (
@@ -243,7 +272,7 @@ export function OpenPageSection({
             // situazioni.
             <div className="space-y-2">
               {copies.map((copy) => (
-                <div key={`${copy.sizeTag}-${copy.derived ? 'derived' : 'native'}`} className="flex items-center justify-between gap-2">
+                <div key={`${copy.sizeTag}-${copy.derived ? 'derived' : 'native'}`} className="flex flex-wrap items-center justify-between gap-2">
                   <dl className="min-w-0 flex-1 space-y-1 pl-0.5">
                     <StatRow
                       label={t('areas.library.pageSizeField')}
@@ -261,8 +290,8 @@ export function OpenPageSection({
                   <IconButton
                     size="sm"
                     tone="danger"
-                    disabled={running !== null || removingSizeTag !== null || pageStatus !== null}
-                    title={t('areas.library.pageRemove')}
+                    disabled={locked || running !== null || removingSizeTag !== null || pageStatus !== null}
+                    title={t(extracted ? 'areas.library.excludePdfPage' : 'areas.library.pageRemove')}
                     onClick={() => void removeCopy(copy.sizeTag)}
                   >
                     {removingSizeTag === copy.sizeTag ? (

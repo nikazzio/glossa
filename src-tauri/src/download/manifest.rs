@@ -119,10 +119,47 @@ pub fn parse(bytes: &[u8]) -> Result<Manifest, JobError> {
     })
 }
 
+/// I canvas della sequenza presentata dalla biblioteca, anche quando le
+/// immagini sono file diretti o il canvas non ha un servizio scaricabile.
+fn canvases(root: &Value) -> Option<&Vec<Value>> {
+    root.get("items")
+        .or_else(|| root.pointer("/sequences/0/canvases"))?
+        .as_array()
+}
+
+pub(crate) fn canvas_labels(bytes: &[u8]) -> Option<Vec<Option<String>>> {
+    let root: Value = serde_json::from_slice(bytes).ok()?;
+    let (type_key, manifest_type, canvas_type, id_key) = if root.get("items").is_some() {
+        ("type", "Manifest", "Canvas", "id")
+    } else {
+        ("@type", "sc:Manifest", "sc:Canvas", "@id")
+    };
+    let valid_type = |resource: &Value, expected: &str| match resource.get(type_key) {
+        Some(kind) => kind.as_str() == Some(expected),
+        None => type_key == "@type",
+    };
+    if !valid_type(&root, manifest_type) {
+        return None;
+    }
+    let canvases = canvases(&root)?;
+    if canvases.is_empty()
+        || canvases.iter().any(|canvas| {
+            canvas.get(id_key).and_then(Value::as_str).is_none() || !valid_type(canvas, canvas_type)
+        })
+    {
+        return None;
+    }
+    Some(
+        canvases
+            .iter()
+            .map(|canvas| label_of(canvas.get("label")))
+            .collect(),
+    )
+}
+
 /// Presentation 3.0: `items` di Canvas, ognuno con la sua pittura.
 fn parse_presentation_3(root: &Value) -> Vec<Page> {
-    root.get("items")
-        .and_then(Value::as_array)
+    canvases(root)
         .map(|canvases| {
             canvases
                 .iter()
@@ -154,11 +191,7 @@ fn parse_presentation_3(root: &Value) -> Vec<Page> {
 /// Presentation 2.1: molte biblioteche non hanno ancora migrato, e ignorarle
 /// vorrebbe dire non scaricare da loro.
 fn parse_presentation_2(root: &Value) -> Vec<Page> {
-    root.get("sequences")
-        .and_then(Value::as_array)
-        .and_then(|sequences| sequences.first())
-        .and_then(|sequence| sequence.get("canvases"))
-        .and_then(Value::as_array)
+    canvases(root)
         .map(|canvases| {
             canvases
                 .iter()

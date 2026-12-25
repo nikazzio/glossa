@@ -402,6 +402,10 @@ tipografo («Lyon : F. Juste») non si ripete. Un dato di stato si scrive solo
 quando dice qualcosa: il PDF si segna quando c'è, lo stato completo sta nella
 riga aperta.
 
+Nell’ispettore dell’opera, `InspectorSection` definisce le sezioni richiudibili delle schede. L’intera riga del titolo apre e chiude il contenuto, con freccia a destra, focus da tastiera e stato espanso accessibile. I comandi autonomi stanno accanto al pulsante. Le sezioni principali hanno un filetto orizzontale; quelle interne, come «Dati tecnici», usano un rientro e un filetto verticale. Chiudere mantiene montati i contenuti per preservare bozze e lavori in corso.
+
+Nella scheda Copie digitali, «Visualizza» usa pulsanti a icona con tooltip e stato premuto per la copia in lettura. I posti delle copie assenti restano disabilitati. La pagina aperta ha comandi propri, seguiti dal PDF e dalle sequenze di immagini. La risoluzione di download sta accanto al comando di scaricamento. Subito dopo il PDF, «Immagini estratte dal PDF» raccoglie comando, conteggio e stato dell’estrazione. Ogni copia contiene i propri dati tecnici richiudibili. I collegamenti comuni all’opera chiudono il pannello. I tooltip di recupero ed eliminazione precisano quali pagine vengono toccate.
+
 ### Provenienza di un dato: parola + pallino
 
 Quando un'informazione ha più provenienze possibili, la **parola** dice solo la
@@ -528,6 +532,8 @@ passaggio, in gruppi divisi da un filetto, `inline` nella riga a elenco,
 classi condivise stanno in `ui/catalogStyles.ts`. Un catalogo nuovo copia la
 Biblioteca pezzo per pezzo: nessuna riga, scaffale o barra di comandi scritta
 a mano.
+
+In Biblioteca il menu «Altri comandi» sta in alto a destra sulla copertina. Griglia ed elenco raccolgono fase, disponibilità e dati delle copie in una sola sezione «Dettagli» richiudibile con `InspectorSection`. Le righe dell’elenco hanno un bordo e uno spazio fra opere. La sezione occupa tutta la larghezza e affianca le copie quando lo spazio lo consente. In griglia le copertine si allineano in alto e ciascuna cresce con i propri dettagli. Le sezioni si aprono e chiudono gradualmente. Le schede del pannello destro entrano con una breve dissolvenza. Entrambe le transizioni rispettano la preferenza di movimento ridotto.
 
 Nelle Trascrizioni la riga apre con il **nome** della trascrizione in
 `font-display` corsivo `text-lg`, e sotto l'opera in forma compatta
@@ -762,7 +768,7 @@ spiegazione fisso: il perché sta nei suggerimenti dei titoli, delle righe e dei
 comandi, e un comando spento dice il motivo («Modifica prompt — esistono già
 traduzioni», «Rifinisci… — manca la chiave di X»). Le icone di categoria della
 taratura (ragionamento, temperatura) sono muted dentro un `Hint`, mai in ocra.
-La pipeline usa `PipelinePromptEditor`; OCR mantiene `AuditPromptEditor`. La spiegazione la porta il titolo della carta (`Hint` con `children`, come `SectionLabel`), nessuna «i» separata; vista di lettura fino a 12 righe. Accanto al titolo `PromptSourceLabel`: Predefinito / Personalizzato / Template «nome», riconosciuto confrontando il testo (`describePromptSource`); niente pillola «Personalizzato». Campi di modifica dei prompt alti 16 righe. Un suggerimento Radix non intercetta mai il puntatore (regola CSS sul contenitore) e quello sul nome della pipeline resta chiuso a menu aperto. I modelli salvati stanno in
+La pipeline usa `PipelinePromptEditor`; la lettura automatica usa `PromptPanel` (vedi «Pannello del prompt»). La spiegazione la porta il titolo della carta (`Hint` con `children`, come `SectionLabel`), nessuna «i» separata; vista di lettura fino a 12 righe. Accanto al titolo `PromptSourceLabel`: Predefinito / Personalizzato / Template «nome», riconosciuto confrontando il testo (`describePromptSource`); niente pillola «Personalizzato». Campi di modifica dei prompt alti 16 righe. Un suggerimento Radix non intercetta mai il puntatore (regola CSS sul contenitore) e quello sul nome della pipeline resta chiuso a menu aperto. I modelli salvati stanno in
 due `ClickPopover` (`PromptTemplateMenus`), il libro con `CatalogSearchField` e
 `PopoverItem`, il segnalibro con `RenameField`; niente eliminazione lì, si
 elimina nelle risorse linguistiche. La conferma applica testo ed eventuali impostazioni del modello insieme; annullare scarta entrambi.
@@ -799,6 +805,50 @@ testata non cresce per ospitare comandi in più. I comandi di vista di una
 pagina (fasi, confronto) stanno in colonna nel margine destro della pagina,
 `IconButton` xs con suggerimento a sinistra, fermi mentre il testo scorre; il
 margine è uguale sulle due pagine anche dove la colonna non c'è.
+
+### Editor della pagina
+
+`components/editor/PageEditor` è l'editor dei testi lunghi (oggi pagina di
+trascrizione e testo delle note). Textarea nativa sopra uno strato con gli
+stessi caratteri, dove i passaggi annotati sono `mark.hl-annot`: un solo colore
+per tutte le note, il tipo sta nel suggerimento e nella scheda della nota.
+
+- Due modalità, **Scrivi** e **Leggi** (Markdown reso, passaggi evidenziati);
+  niente vista affiancata, accanto c'è già l'immagine.
+- Comandi in colonna nel margine destro (`IconButton` xs, suggerimento a
+  sinistra): modalità, nota sul testo selezionato (Ctrl/⌘+Alt+N), un
+  `ClickPopover` con formattazione e dimensione del testo, copia. La barra sopra
+  il foglio resta per titolo, verifica e salvataggio.
+- Le modifiche dei comandi passano come digitazione (`insertText`), così
+  l'annulla del sistema resta valido.
+- Variante `compact` senza margine e senza Leggi, per il testo di una nota.
+
+### Pannello del prompt
+
+`components/prompt/PromptPanel` è il pannello di un prompt (oggi lettura
+automatica: scheda OCR dello Studio e impostazioni OCR del workspace). Niente
+carta propria: titoletto `SectionLabel` con filetto, provenienza accanto in
+`text-xs`, testo in lettura (sei righe, «leggi tutto»), in modifica una sola
+textarea `FIELD_MONO`. Comandi in modifica: rifinisci, template, ripristina,
+salva (spunta, Ctrl+Invio), scarta (X, Esc); tooltip espliciti su cosa salvano.
+La bozza può stare in chi monta il pannello (`draft`/`onDraftChange`) per
+sopravvivere a un cambio di scheda. `PromptTemplateLibrary`: ricerca, usa,
+aggiorna con il testo attuale, elimina con conferma in riga, salva come nuovo.
+L'editor dei prompt della traduzione (`PipelinePromptEditor` con
+`PromptTemplateMenus`) passa a questo pannello nel riordino della traduzione.
+
+### Note della trascrizione
+
+Scheda Note della colonna Strumenti: filtro per tipo con `ChoiceDots` (un
+pallino per tipo, conteggio nel nome), gruppi `PanelSection` Pagina / Nel testo /
+Da riagganciare (quest'ultimo attenuato), una riga per nota con icona e nome
+del tipo in `text-caption` maiuscolo, passaggio in corsivo, testo; comandi al
+passaggio (trova, aggancia, modifica, elimina con conferma in riga). Colore del
+tipo neutro (`charcoal`), il Dubbio in `warning`.
+
+Il comando di lettura della pagina sta sopra le schede (`beforeTabs`), grande
+(`h-14 w-14`) come l'avvio dello Studio di traduzione, con servizio, modello e
+costo dell'ultima lettura accanto.
 
 ## Accessibilità
 
@@ -866,3 +916,9 @@ comuni; importazione a vuoto con IconButton. Tab indisponibili aria-disabled,
 focusabili per il motivo e mai attivabili. Dettagli tecnici di errore nel log.
 
 Le ricerche non disponibili durante modifica sono disabilitate con motivo accessibile. Nelle provenienze, nomi e titoli lunghi vanno a capo con `StatBlock`, senza invadere la colonna.
+
+### Confronto tra opere nella Biblioteca
+
+La griglia limita la larghezza della scheda e usa una fascia verticale per la copertina intera. Anno e autore precedono il titolo editoriale. L’elenco separa identità bibliografica, conteggi per copia e comandi. I dettagli delle misure si aprono da tastiera. La tabella usa intestazioni ferme, freccia direzionale e stato accessibile, con disponibilità e fase in colonne distinte.
+
+Il confronto si apre dalla barra di selezione in un dialog ampio. Allinea i campi delle due opere, distingue coincidenze, assenze e differenze con parole e dichiara origine e motivo delle scelte. Le sezioni dei fatti, dei lavori e del risultato si possono richiudere. La conferma riporta sempre la scheda risultante.

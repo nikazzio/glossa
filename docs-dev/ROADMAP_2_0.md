@@ -10,27 +10,60 @@ misure multiple, Home con casella di ricerca, Ricerca come voce autonoma e
 Statistiche dentro Analisi. Le superfici condividono le regole
 di leggibilità e il pannello OCR distingue la scelta dell’immagine dalle istruzioni.
 
-Le issue #311 (modifica dei prompt salvati) e #489 (contesto e lingue) sono
-chiuse. Le epic ancora aperte non indicano che le loro fondamenta siano da rifare.
-Lo Studio di traduzione è accettabile per questa fase; rifiniture UI/UX rimandate.
+La beta serve al lavoro personale del maintainer. Si possono sostituire le
+soluzioni sperimentali e rimuovere i percorsi superati. I documenti, le note,
+le traduzioni e le raccolte usati per lavorare devono restare recuperabili.
 
-## Ordine dei prossimi interventi
+## Percorso fino alla 2.0.0
 
-1. **Cartella predefinita degli export (#375).** Preferenza proposta nei dialoghi
-   di salvataggio, modificabile per ogni file. Nessuno spostamento dei file esistenti.
-   È una funzione piccola ancora da realizzare, non una consegna già conclusa.
-2. **Filtri del visore e preset (#221).** Zoom, pan e cambio fonte esistono;
-   restano luminosità, contrasto, saturazione, tonalità, inversione e scala di grigi.
-   I filtri non devono alterare gli originali. Ritaglio e corpus visivo restano separati.
-3. **Selezione multipagina e OCR (#388/#220).** Definire insieme selezione e
-   azioni collettive: intervalli, pagine non contigue, seleziona tutto/azzera,
-   numero di pagine visibile. Riutilizzare i comandi singoli e la coda esistente.
-   Restano OCR da PDF e contesto delle pagine vicine. Lo Studio e l’OCR della
-   pagina singola sono già disponibili.
+1. **Completare la Trascrizione.** L’importazione di PDF locali, con manifesto
+   IIIF facoltativo, e l’estrazione delle pagine sono disponibili (#509).
+   La Biblioteca permette di confrontare e unire due opere conservando le
+   copie digitali distinte e le trascrizioni collegate (#510). Nella prova di
+   riferimento, importare il PDF di Sanuto come opera, estrarre le pagine e
+   leggerne una con OCR. Verificare anche confronto e unione di due opere.
+   Lavorare sulla minuta, rivederla e ottenere un testo approvato, mantenendo
+   note, dubbi e riferimenti alla carta (#502). Scegliere sui materiali reali
+   quali fasi e controlli servono. Editor di pagina, prompt per
+   documento e note separate sono già disponibili. Il passo si chiude quando si
+   può consegnare un documento unico, con pagine in ordine, segni di pagina e
+   note fedeli allo Studio (#500). Definire formato e destinazione in questo
+   passaggio (#375).
+2. **Applicare le decisioni al resto dell’app.** Portare l’editor condiviso
+   nel testo di partenza e in quello tradotto, poi nella pagina della fonte in
+   Biblioteca (#503). Portare il pannello dei prompt in Traduzione e verificare
+   quali comandi e note possano essere condivisi. Collegare la trascrizione
+   approvata alla traduzione conservando versione, fonte e workspace (#224, #189).
+   Verificare su un’opera che si possa passare da testo approvato a traduzione,
+   revisione ed export. Aggiornare guide e design system con ciascun intervento.
+3. **Rivedere e snellire il codice.** Ripartire dall’app integrata dopo il
+   passo 2. La PR #506 resta sospesa. Eliminare editor e comandi sostituiti,
+   codice inutilizzato e duplicazioni. Confrontare i rilievi su navigazione e
+   interfaccia (#210, #485) con l’app attuale. Verificare il problema dei
+   processi che restano attivi alla chiusura (#495) e correggerlo dove si
+   riproduce. Evitare strati di retrocompatibilità per i prototipi dismessi.
+4. **Rilasciare la 2.0.0.** Provare il percorso completo sui materiali reali,
+   anche dopo salvataggio, chiusura e riavvio. Verificare interruzione e ripresa,
+   backup e recupero dei dati coperti, app installata sui sistemi supportati,
+   guide IT/EN e controlli automatici. Il deposito e le credenziali richiedono
+   conservazione separata. Il tag e la pubblicazione richiedono una decisione
+   esplicita del maintainer. La PR automatica #386 prepara il rilascio.
 
-#485 raccoglie più interventi: restano il ripensamento del collasso della barra
-e gli altri rilievi storici, da confrontare prima con l’app attuale. Di #210
-vanno verificati i criteri residui prima di chiuderla.
+Ogni modifica funzionale passa da una specifica OpenSpec approvata. Il lavoro
+quotidiano resta pagina per pagina, con controllo a vista. La lettura in serie
+(#499) e il contesto OCR dalle pagine vicine sono estensioni successive.
+
+## Dopo la 2.0.0
+
+Il primo intervento unisce tre operazioni su una scansione difficile:
+migliorarne la leggibilità (#221), ritagliare un segno conservandone posizione
+e fonte (#222), ritrovarlo e confrontarlo con altre occorrenze (#223). Scegliere
+insieme il percorso e provare regolazioni di luce, contrasto, gamma e colori
+sui materiali del maintainer. Il catalogo delle evidenze visive conserva
+categorie, note e provenienza e si collega al corpus testuale (#208, #209).
+
+Le sezioni seguenti raggruppano le altre richieste per ambito. L’ordine interno
+si decide quando si riprende quell’ambito.
 
 ## Ricerca e Biblioteca
 
@@ -50,16 +83,12 @@ aggiunta e non filtro dei cataloghi remoti.
 - Residui da valutare sui casi reali: filtri per campo, retry configurabili,
   archiviazione/eliminazione delle ricerche, paginazione server dei risultati,
   confronto affiancato delle occorrenze e riepiloghi per workspace.
-- Deposito/metadati (#183/#187): rivalutare i residui di primo avvio, spazio
+- Deposito e metadati: rivalutare i residui di primo avvio, spazio
   libero, segnaposto cloud, spostamento, valori multipli e ottimizzazione per
   opera prima di implementarli. Le vecchie descrizioni non provano un’assenza attuale.
 
 ## Percorso fonte → trascrizione → traduzione
 
-- #222/#223 e #208/#209: ritaglio con coordinate e note, corpus di evidenze
-  visive riutilizzabili, collegato al corpus testuale ma distinto da esso.
-- #224/#189: creare una traduzione dal testo approvato preservando versione,
-  provenienza e workspace; non partire direttamente da immagini grezze.
 - #227: selezionare passaggi, pagine e sezioni anche multipagina; classificazione
   assistita con conferma, ricerca ibrida e analisi estese. Unità, revisioni,
   tag manuali, provenienza e misure multiple sono già nella fondazione.
@@ -69,16 +98,16 @@ aggiunta e non filtro dei cataloghi remoti.
 
 ## Export, portabilità e Analisi
 
-- #188/#225: Export Studio contestuale, profili e risultati tracciati; formati
+- #225: Export Studio contestuale, profili e risultati tracciati; formati
   base scelti dai casi d’uso, senza aspettare tutte le estensioni di #192.
 - #434: esportare/importare un workspace come nuovo contesto, rigenerando
   identificatori e collegamenti senza sovrascrivere gli altri. È distinto dal
   backup dell’intera app e non è un lavoro piccolo.
 - Import CSV dei glossari nel backend: residuo da affrontare nel percorso export/import.
-- #377/#379: oltre alle Statistiche presenti, esplorazione filtrabile, accesso
+- #379: oltre alle Statistiche presenti, esplorazione filtrabile, accesso
   agli oggetti di origine, confronti controllati e viste salvate.
 - #382/#380/#381: allineamento semantico, dataset versionati e modelli locali;
-  priorità e minimo necessario alla beta da definire sui materiali reali.
+  priorità da definire sui materiali reali.
   L’addestramento resta esterno. Confronti fra testimoni, vocabolari multilingui
   e tag automatici sono estensioni successive.
 
@@ -92,7 +121,7 @@ aggiunta e non filtro dei cataloghi remoti.
 - Aggiornamenti di librerie rimandati, per rischio:
   - medio: `quick-xml` (import Word, ricerca Gallica/MDZ), `reqwest` (tutte le
     chiamate di rete), `schemars` (schemi delle risposte strutturate), `rand`;
-    interfaccia: `lucide-react` 1, `@iconify-icons/game-icons` 2, `i18next`/`react-i18next`,
+    interfaccia: `lucide-react` 1, `@iconify-icons/game-icons` 2, `react-i18next`,
     `motion`; strumenti: ESLint 10, Vitest 5, jsdom, jest-dom;
   - alto: `aes-gcm`/`argon2` (cifratura di backup e chiavi) e `keyring` 4
     (chiavi API salvate), da provare con backup e chiavi reali;
@@ -100,25 +129,13 @@ aggiunta e non filtro dei cataloghi remoti.
     versione di Node usata;
   - bloccati: `sqlx`, `rusqlite`, `libsqlite3-sys`, `gtk` (legato a Tauri).
 - #410/#402: evoluzione delle risposte strutturate senza duplicare il contratto esistente.
-- #495: chiudere i processi rimasti attivi alla chiusura dell’app.
 - #496: spostare il comando di aggiornamento dell’app, oggi nella guida; posizione da decidere.
 - Da valutare separatamente: anteprima di audit/coerenza sul frammento, fasi configurabili.
-- #186/#446: Scriptoria resta riferimento tecnico; #383/#404 raccolgono
-  riferimenti di prodotto e approfondimenti bibliografici.
+- #186/#446: Scriptoria resta riferimento tecnico; #404 raccoglie
+  gli approfondimenti bibliografici sulle fonti antiche.
 - Nuovi formati, cloud, varianti dei prompt e altre estensioni restano nel backlog.
 
-## Criteri di completamento e distribuzione
-
-La beta resta privata: il numero di versione non misura la completezza.
-La PR automatica #386 è una proposta di rilascio, non il prossimo merge obbligatorio.
-
-Prima della distribuzione: percorso completo su materiali reali, salvataggio e
-riavvio, interruzione/ripresa, backup e recupero, prova installata sui sistemi
-supportati, limiti dei servizi dichiarati, guide IT/EN coerenti e controlli verdi.
-Il backup esclude deposito e credenziali; il ripristino non importa un singolo
-workspace. Le modifiche allo schema non autorizzano cancellazioni automatiche.
-Prima di distribuire all’esterno va fissata una politica stabile di migrazione.
-
-GitHub conserva requisiti e criteri delle singole attività; questa roadmap
-ne ordina le priorità. Architettura e guide descrivono il comportamento corrente.
-Le prove e le decisioni di sessione restano nei registri del progetto e nelle PR.
+- Traduzione e prompt: elaborazione di gruppi di file o frammenti (#24, #167),
+  DeepL Pro (#287), confronto di modelli (#6), riferimenti, variabili, storico
+  e suggerimenti per i prompt (#12, #16, #17, #18), storico dei cambiamenti
+  manuali (#141) e documenti cloud (#52).

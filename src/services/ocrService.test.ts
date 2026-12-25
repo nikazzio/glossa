@@ -1,5 +1,6 @@
+import { hasLocalPage } from './cacheService';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { startOcrForPage } from './ocrService';
+import { ocrUnavailableReason, startOcrForPage } from './ocrService';
 import { fetchViewerManifestWithRetry } from './iiifViewerService';
 import { enqueueOcrPages } from './jobsService';
 import type { ViewerPage } from './iiifViewerService';
@@ -14,6 +15,7 @@ vi.mock('./iiifViewerService', () => ({
 }));
 vi.mock('./inventoryService', () => ({ versionInventory: vi.fn(), readableLocalSize: vi.fn() }));
 vi.mock('./jobsService', () => ({ enqueueOcrPages: vi.fn() }));
+vi.mock('./cacheService', () => ({ hasLocalPage: vi.fn().mockResolvedValue(false) }));
 
 const manifestMock = vi.mocked(fetchViewerManifestWithRetry);
 const enqueueMock = vi.mocked(enqueueOcrPages);
@@ -57,7 +59,7 @@ describe('pagina inviata al modello', () => {
     await startOcrForPage({
       document,
       segment: segmentAt(position),
-      workspace: { ocrDefaultPrompt: '', ocrDefaultProvider: 'openai', ocrDefaultModel: 'gpt-5.6-terra' },
+      workspace: { ocrDefaultPrompt: '', ocrDefaultProvider: 'openai', ocrDefaultModel: 'gpt-5.6-terra', ocrSeparateNotes: true },
       viewerRef: {
         sourceId: 's1', versionId: 'v1', versionKind: 'iiif_manifest',
         sourceUrl: 'https://biblioteca.example/manifest.json', providerKey: 'gallica',
@@ -87,8 +89,45 @@ describe('pagina inviata al modello', () => {
     expect(sent.pageLabel).toBe('9');
   });
 
+  it('fissa nel lavoro le note separate del workspace al momento dell avvio', async () => {
+    const sent = await sentFor(0);
+
+    expect(sent.separateNotes).toBe(true);
+  });
+
   it('una pagina oltre la fine del libro non parte', async () => {
     await expect(sentFor(10)).rejects.toThrow('noDigitization');
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('legge dalla sequenza estratta conservando il documento e la posizione PDF', async () => {
+    const images = { sourceId: 's1', versionId: 'v1-img', versionKind: 'iiif_manifest' as const,
+      sourceUrl: 'glossa-import:v1-img', providerKey: 'local_import' };
+    vi.mocked(hasLocalPage).mockResolvedValueOnce(true);
+    await startOcrForPage({
+      document, segment: segmentAt(8), viewerRef: images,
+      workspace: { ocrDefaultPrompt: '', ocrDefaultProvider: 'openai', ocrDefaultModel: 'gpt-5.6-terra', ocrSeparateNotes: true },
+      pageLabel: '9', image: { edge: 2000, mode: 'optimized' },
+    });
+    expect(manifestMock).toHaveBeenCalledWith(images.sourceUrl, images.providerKey, images.versionId);
+    expect(enqueueMock.mock.calls[0][0][0]).toMatchObject({
+      documentId: 'td1', segmentId: 'ts8', cacheRequest: { versionId: 'v1-img', index: 9 },
+    });
+  });
+
+  it('una pagina non estratta di un PDF importato si ferma prima di mettere in coda', async () => {
+    await expect(startOcrForPage({
+      document,
+      segment: segmentAt(0),
+      workspace: { ocrDefaultPrompt: '', ocrDefaultProvider: 'openai', ocrDefaultModel: 'gpt-5.6-terra', ocrSeparateNotes: true },
+      viewerRef: {
+        sourceId: 's1', versionId: 'v1-img', versionKind: 'iiif_manifest',
+        sourceUrl: 'glossa-import:v1-img', providerKey: 'local_import',
+      },
+      pageLabel: '1',
+      image: { edge: 2000, mode: 'optimized' },
+    })).rejects.toThrow('pageNotExtracted');
+    expect(hasLocalPage).toHaveBeenCalledWith(expect.objectContaining({ size: '2000' }));
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 
@@ -99,7 +138,7 @@ describe('pagina inviata al modello', () => {
       await startOcrForPage({
         document: { ...document, ocr_provider: 'ollama', ocr_model: 'llava' },
         segment: segmentAt(0),
-        workspace: { ocrDefaultPrompt: '', ocrDefaultProvider: '', ocrDefaultModel: '' },
+        workspace: { ocrDefaultPrompt: '', ocrDefaultProvider: '', ocrDefaultModel: '', ocrSeparateNotes: false },
         viewerRef: {
           sourceId: 's1', versionId: 'v1', versionKind: 'iiif_manifest',
           sourceUrl: 'https://biblioteca.example/manifest.json', providerKey: 'gallica',
@@ -110,5 +149,23 @@ describe('pagina inviata al modello', () => {
     } finally {
       useConfigStore.setState({ ollamaBaseUrl: previousUrl });
     }
+  });
+});
+
+describe('motivo per cui la lettura automatica è spenta', () => {
+  const ref = (versionKind: 'iiif_manifest' | 'pdf', sourceUrl: string | null) => ({
+    sourceId: 'source-1',
+    versionId: 'sver-1',
+    versionKind,
+    sourceUrl,
+    providerKey: 'local_import',
+  });
+
+  it('su un documento aperto sul solo PDF chiede le pagine estratte', () => {
+    expect(ocrUnavailableReason(ref('pdf', 'glossa-import:sver-1'), 'anthropic', 'modello')).toBe('needsExtractedPages');
+  });
+
+  it('accetta le pagine estratte da un PDF importato come una copia a immagini', () => {
+    expect(ocrUnavailableReason(ref('iiif_manifest', 'glossa-import:sver-1-img'), 'anthropic', 'modello')).toBeNull();
   });
 });

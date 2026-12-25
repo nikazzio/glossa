@@ -5,11 +5,17 @@ discover and collect sources (Library), transcribe them with optional OCR/HTR
 assistance (Transcriptions), translate them through configurable LLM/DeepL
 pipelines with glossaries and phrase memory (Translations), and export the
 results. It is a private beta: the 2.x version numbers come from release-automation
-tests and do not indicate completeness. Product order of work: Library →
-Transcriptions → Translations → Export (see `docs-dev/ROADMAP_2_0.md`).
+tests and do not indicate completeness. The release order is documented in `docs-dev/ROADMAP_2_0.md`.
+Finish transcription and its export, apply its decisions across the app,
+then simplify the code before releasing 2.0.0. The maintainer is the sole
+user. Remove superseded implementations and preserve the maintainer’s work.
 
 The interface, in-app guide and developer documentation are written in
 Italian; public documentation is published in Italian and English.
+
+## Decisioni automatiche visibili all’utente
+
+Quando Glossa sceglie una copia, abilita o disabilita un comando o cambia comportamento in base ai dati disponibili, l’interfaccia deve spiegare quale condizione ha determinato la scelta. Usare lo stato, il testo del comando o un tooltip accessibile anche a comando disabilitato. Distinguere una condizione verificata, una verifica in corso o fallita e un dato assente. Documentare la regola nell’architettura e, quando riguarda il modo di usare l’app, nella guida utente e nella guida in app. Aggiornare queste spiegazioni insieme al comportamento.
 
 ## Stack
 

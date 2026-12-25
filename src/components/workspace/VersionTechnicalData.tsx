@@ -5,13 +5,17 @@ import {
   FileJson,
   Image,
   Landmark,
+  Link as LinkIcon,
   Library,
   Loader2,
   ScrollText,
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InspectorSection } from './InspectorSection';
 import { CopyButton, IconLink, Tooltip } from '../ui';
+import { isImportUrl } from '../../services/importedCopies';
+import { fetchViewerManifest } from '../../services/iiifViewerService';
 import { readManifestText } from '../../services/iiifProviderService';
 import { libraryItemUrl, libraryPageUrl } from '../../services/libraryLinks';
 import { summarizeManifest, type ManifestSummary } from '../../services/manifestSummary';
@@ -32,19 +36,31 @@ const LINK_ICONS: Record<string, LucideIcon> = {
   librarySite: Library,
 };
 
-/**
- * Tutto quello che di questa copia è un indirizzo, più il manifesto letto.
- *
- * Gli indirizzi erano sparsi: il manifesto qui, la pagina della biblioteca in
- * cima alla scheda, l'immagine da nessuna parte. Chi lavora con i manifesti li
- * vuole tutti insieme, copiabili e apribili. Il manifesto, quando lo si chiede,
- * si legge come dichiarazione della biblioteca sull'opera: il documento grezzo
- * è a un click, qui serve capirlo.
- */
-export function VersionTechnicalData({ version, detail, provider, shownPage }: {
+type TechnicalLink = { key: string; url: string };
+
+function webLinks(links: { key: string; url?: string | null }[]): TechnicalLink[] {
+  return links.filter((link): link is TechnicalLink => Boolean(link.url && /^https?:\/\//i.test(link.url)));
+}
+
+export function WorkLinks({ detail, provider }: { detail: LibrarySourceDetail; provider?: IIIFProvider }) {
+  const { t } = useTranslation();
+  const items = detail.pageUrl ? [detail.pageUrl] : detail.versions.map((version) =>
+    libraryItemUrl(version.providerKey, version.sourceUrl ?? ''));
+  const links = webLinks([
+    ...items.map((url) => ({ key: 'item', url })),
+    { key: 'catalog', url: detail.catalogUrl },
+    { key: 'librarySite', url: providerSiteUrl(provider?.siteSearch) },
+  ]);
+  const unique = links.filter((link, index) => links.findIndex((other) => other.url === link.url && other.key === link.key) === index);
+  return (
+    <InspectorSection label={t('areas.library.workLinks')} icon={LinkIcon} initiallyOpen={false}>
+      {unique.length ? <LinkList links={unique} /> : <p className="text-xs text-editorial-muted">{t('areas.library.noWorkLinks')}</p>}
+    </InspectorSection>
+  );
+}
+
+export function VersionTechnicalData({ version, shownPage }: {
   version: LibrarySourceVersion;
-  detail: LibrarySourceDetail;
-  provider?: IIIFProvider;
   shownPage?: ShownPage | null;
 }) {
   const { t } = useTranslation();
@@ -54,24 +70,24 @@ export function VersionTechnicalData({ version, detail, provider, shownPage }: {
 
   const manifestUrl = version.sourceUrl ?? '';
   const providerKey = version.providerKey;
-  const links: { key: string; url: string | null }[] = [
+  const local = isImportUrl(manifestUrl);
+  const shown = [
     { key: 'manifest', url: version.sourceUrl },
-    { key: 'item', url: detail.pageUrl ?? libraryItemUrl(providerKey, manifestUrl) },
-    { key: 'catalog', url: detail.catalogUrl },
-    {
-      key: 'shownPage',
-      url: shownPage ? libraryPageUrl(providerKey, manifestUrl, shownPage.index) : null,
-    },
-    { key: 'shownImage', url: shownPage?.imageUrl ?? null },
-    { key: 'librarySite', url: providerSiteUrl(provider?.siteSearch) },
-  ];
-  const shown = links.filter((link): link is { key: string; url: string } => Boolean(link.url));
+    { key: 'shownPage', url: shownPage && !local ? libraryPageUrl(providerKey, manifestUrl, shownPage.index) : null },
+    { key: 'shownImage', url: shownPage?.imageUrl },
+  ].filter((link): link is TechnicalLink => Boolean(link.url));
 
   async function loadManifest(): Promise<void> {
     if (manifest || loading || !version.sourceUrl || !providerKey) return;
     setLoading(true);
     try {
-      setManifest(summarizeManifest(await readManifestText(providerKey, version.sourceUrl)));
+      if (local) {
+        const data = await fetchViewerManifest(version.sourceUrl, providerKey, version.id);
+        const rights = [data.rights, data.attribution].filter((value): value is string => Boolean(value));
+        setManifest({ title: null, summary: null, pages: data.pages.length, fields: [], rights });
+      } else {
+        setManifest(summarizeManifest(await readManifestText(providerKey, version.sourceUrl)));
+      }
       setFailed(false);
     } catch (error) {
       logger.warn('library.manifestText.failed', { reason: errorMessage(error) });
@@ -81,39 +97,15 @@ export function VersionTechnicalData({ version, detail, provider, shownPage }: {
     }
   }
 
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && !local) return null;
 
   return (
-    <details className="border-t border-rule pt-2 text-xs text-editorial-muted">
-      <summary className="cursor-pointer font-semibold">{t('areas.library.technicalData')}</summary>
+    <InspectorSection label={t('areas.library.technicalData')} icon={FileJson} initiallyOpen={false} nested>
 
-      <ul className="mt-2 space-y-1">
-        {shown.map((link) => {
-          const Icon = LINK_ICONS[link.key] ?? ExternalLink;
-          const name = t(`areas.library.technicalLinks.${link.key}`);
-          return (
-            <li key={link.key} className="flex items-center gap-1.5">
-              <Tooltip label={name} side="left">
-                <span className="shrink-0 text-editorial-muted" role="img" aria-label={name}>
-                  <Icon size={13} aria-hidden="true" />
-                </span>
-              </Tooltip>
-              {/* Gli indirizzi sono lunghi e la colonna è stretta: per esteso
-                  si leggono al passaggio del mouse, senza aprire niente. */}
-              <Tooltip label={link.url} side="top">
-                <span className="min-w-0 flex-1 truncate text-editorial-ink">{link.url}</span>
-              </Tooltip>
-              <CopyButton text={link.url} size="xs" />
-              <IconLink size="xs" href={link.url} title={name} tooltipSide="left">
-                <ExternalLink size={12} />
-              </IconLink>
-            </li>
-          );
-        })}
-      </ul>
+      <LinkList links={shown} />
 
       {version.sourceUrl && providerKey && (
-        <div className="mt-2 border-t border-rule pt-2">
+        <div className="space-y-2 pt-1 text-xs text-editorial-muted">
           {/* Si preme la riga intera, segno e parole: un bersaglio da tredici
               pixel accanto a un testo inerte si sbaglia tutte le volte. */}
           <button
@@ -127,16 +119,16 @@ export function VersionTechnicalData({ version, detail, provider, shownPage }: {
             ) : (
               <ScrollText size={13} className="shrink-0" aria-hidden="true" />
             )}
-            <Tooltip label={manifest?.title ?? t('areas.library.manifestContent')} side="top">
+            <Tooltip label={manifest?.title ?? t(local ? 'areas.library.localManifestContent' : 'areas.library.manifestContent')} side="top">
               <span className="min-w-0 flex-1 truncate">
-                {manifest?.title ?? t('areas.library.manifestContent')}
+                {manifest?.title ?? t(local ? 'areas.library.localManifestContent' : 'areas.library.manifestContent')}
               </span>
             </Tooltip>
           </button>
 
           {failed && (
             <p role="alert" className="mt-1 text-editorial-danger">
-              {t('areas.library.manifestContentFailed')}
+              {t(local ? 'areas.library.localManifestFailed' : 'areas.library.manifestContentFailed')}
             </p>
           )}
 
@@ -158,7 +150,37 @@ export function VersionTechnicalData({ version, detail, provider, shownPage }: {
           )}
         </div>
       )}
-    </details>
+    </InspectorSection>
+  );
+}
+
+function LinkList({ links }: { links: TechnicalLink[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="mt-2 space-y-1 text-xs">
+      {links.map((link) => {
+        const Icon = LINK_ICONS[link.key] ?? ExternalLink;
+        const name = t(`areas.library.technicalLinks.${link.key}`);
+        return (
+          <li key={link.key + link.url} className="flex items-center gap-1.5">
+            <Tooltip label={name} side="left">
+              <span className="shrink-0 text-editorial-muted" role="img" aria-label={name}>
+                <Icon size={13} aria-hidden="true" />
+              </span>
+            </Tooltip>
+            {/* Gli indirizzi sono lunghi e la colonna è stretta: per esteso
+                si leggono al passaggio del mouse, senza aprire niente. */}
+            <Tooltip label={link.url} side="top">
+              <span className="min-w-0 flex-1 truncate text-editorial-ink">{link.url}</span>
+            </Tooltip>
+            <CopyButton text={link.url} size="xs" />
+            {/^https?:\/\//i.test(link.url) && <IconLink size="xs" href={link.url} title={name} tooltipSide="left">
+              <ExternalLink size={12} />
+            </IconLink>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

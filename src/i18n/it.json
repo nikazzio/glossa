@@ -1177,8 +1177,8 @@
     "removeDocument": "Rimuovi trascrizione",
     "sourceImages": "Immagini",
     "sourcePdf": "PDF",
-    "sourceImagesUnaligned": "Immagini (numerazione diversa dal PDF)",
-    "sourcePdfUnaligned": "PDF (numerazione diversa dalle immagini)",
+    "sourceImagesUnaligned": "Immagini · numerazione indipendente",
+    "sourcePdfUnaligned": "PDF · numerazione indipendente",
     "unlink": "Stacca testo e visore",
     "relink": "Riaggancia testo e visore",
     "textPrevPage": "Pagina precedente del testo",
@@ -1230,7 +1230,8 @@
       "history": "Storico",
       "summary": "Riepilogo",
       "assist": "OCR",
-      "log": "Log trascrizione"
+      "log": "Log trascrizione",
+      "notes": "Note"
     },
     "meta": {
       "page": "Pagina",
@@ -1239,16 +1240,34 @@
     },
     "summary": {
       "pagesWithText": "Pagine trascritte",
-      "words": "Parole trascritte",
       "verifiedPages": "Pagine verificate",
       "progress": "Avanzamento",
       "ocr": "Riconoscimento automatico",
-      "runs": "Letture completate",
+      "runs": "Letture",
       "loadFailed": "Impossibile caricare il riepilogo",
       "documentTitle": "Riepilogo documento",
       "pageSection": "Pagina",
       "pageVersions": "Versioni salvate",
-      "retry": "Riprova"
+      "retry": "Riprova",
+      "wordsAndCharacters": "Parole · caratteri",
+      "versionsSplit": "{{total}} ({{ocr}} lettura automatica, {{manual}} a mano)",
+      "versionsSplitImported": "{{total}} ({{ocr}} lettura automatica, {{manual}} a mano, {{imported}} importate)",
+      "pageReads": "Letture automatiche",
+      "pageReadsLast_one": "{{count}} · alle {{time}}",
+      "pageReadsLast_other": "{{count}} · ultima alle {{time}}",
+      "pageCost": "Costo della pagina",
+      "runsValue_one": "{{runs}} riuscite · {{errors}} errore",
+      "runsValue_other": "{{runs}} riuscite · {{errors}} errori",
+      "pagesRead": "Pagine lette",
+      "pagesReadValue_one": "{{pages}} ({{rereads}} riletta)",
+      "pagesReadValue_other": "{{pages}} ({{rereads}} rilette)",
+      "tokensSent": "Token inviati",
+      "tokensSentValue": "{{tokens}} · {{share}}% dalla cache",
+      "tokensReceived": "Token ricevuti",
+      "costValue": "≈ {{total}} · ≈ {{perPage}} a pagina",
+      "averageTime": "Tempo medio",
+      "averageTimeValue": "{{time}} a lettura",
+      "models": "Modelli"
     },
     "authorLabels": {
       "user": "Correzione manuale",
@@ -1264,7 +1283,7 @@
       "documentModel": "Modello",
       "documentPrompt": "Prompt OCR del documento",
       "readThisPage": "Leggi la pagina {{page}}",
-      "inheritWorkspace": "Eredita dal workspace",
+      "inheritWorkspace": "Torna a seguire il workspace",
       "saveFailed": "Salvataggio impostazioni OCR non riuscito",
       "jobStarted": "Lettura avviata: segui l'avanzamento nel pannello lavori",
       "jobStartFailed": "Avvio della lettura non riuscito",
@@ -1276,12 +1295,20 @@
       "imageModeHint": "Ottimizzata: ridotta e ricompressa. Copia sul computer: senza modifiche; se manca, si usa l’ottimizzata. Vale per questa sessione. L’immagine va al modello scelto.",
       "imageOptimized": "Ottimizzata · {{edge}} px",
       "imageLocal": "Copia sul computer",
-      "imageSettingsFailed": "Impossibile leggere le impostazioni dell’immagine"
+      "imageSettingsFailed": "Impossibile leggere le impostazioni dell’immagine",
+      "modelFromWorkspace": "dal workspace",
+      "modelFromDocument": "solo questo documento",
+      "refineNeedsKey": "manca la chiave del servizio",
+      "image": "Immagine inviata",
+      "needsExtractedPages": "Per la lettura automatica servono le pagine estratte dal PDF: estraile dalla scheda dell'opera in Biblioteca.",
+      "pageNotExtracted": "Questa pagina non è sul computer: estrai le pagine del PDF dalla scheda dell'opera."
     },
     "log": {
       "title": "Log trascrizione",
       "empty": "Nessuna lettura ancora.",
-      "cachedTokens": "{{count}} token dalla cache",
+      "sentTokens": "inviati {{sent}} token",
+      "sentTokensCached": "inviati {{sent}} token ({{cached}} dalla cache)",
+      "receivedTokens": "ricevuti {{received}}",
       "emptyFiltered": "Nessuna riga con questi filtri.",
       "unknownPage": "Pagina non indicata",
       "pageGroup": "Pagina {{page}}",
@@ -1310,7 +1337,78 @@
     "commandBlocked": "{{command}} — {{reason}}",
     "blockedEmptyPage": "Scrivi del testo prima di verificare",
     "blockedPageLoading": "Pagina in caricamento",
-    "blockedReading": "Lettura in corso"
+    "blockedReading": "Lettura in corso",
+    "notes": {
+      "types": {
+        "emendation": {
+          "label": "Intervento",
+          "hint": "Correzione di lapsus, ripetizione tolta, integrazione."
+        },
+        "doubt": {
+          "label": "Dubbio",
+          "hint": "Lettura incerta."
+        },
+        "addition": {
+          "label": "Aggiunta",
+          "hint": "A margine o fra le righe, con l'indicazione della mano."
+        },
+        "correction": {
+          "label": "Correzione",
+          "hint": "Correzione del testimone: «corretto su» o «corretto da», con l'indicazione della mano."
+        },
+        "typography": {
+          "label": "Resa grafica",
+          "hint": "Maiuscoletto, numeri romani, titoli."
+        },
+        "abbreviation": {
+          "label": "Abbreviazione",
+          "hint": "Abbreviazione non evidente, sciolta."
+        },
+        "note": {
+          "label": "Nota",
+          "hint": "Nota generica, anche per una nota del modello con un tipo non riconosciuto."
+        }
+      },
+      "type": "Tipo di nota",
+      "text": "Testo della nota",
+      "textPlaceholder": "Scrivi la nota…",
+      "save": "Salva la nota",
+      "cancel": "Annulla",
+      "confirmDelete": "Eliminare?",
+      "confirmDeleteYes": "Elimina la nota",
+      "confirmDeleteNo": "Annulla",
+      "reattach": "Aggancia al testo selezionato",
+      "reattachNeedsSelection": "Seleziona nel testo il passaggio a cui agganciarla",
+      "locate": "Trova nel testo",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "notFound": "non trovato nel testo",
+      "filter": "Filtra per tipo",
+      "filterAll": "Tutte ({{count}})",
+      "filterType": "{{type}} ({{count}})",
+      "addPageNote": "Nuova nota della pagina",
+      "newNote": "Nuova nota",
+      "groupPage": "Pagina",
+      "groupText": "Nel testo",
+      "groupDetached": "Da riagganciare",
+      "empty": "Nessuna nota su questa pagina.",
+      "emptyHint": "Seleziona un passaggio nel testo per annotarlo, o aggiungi una nota della pagina.",
+      "emptyFilter": "Nessuna nota di questo tipo.",
+      "saveFailed": "Nota non salvata"
+    },
+    "reread": {
+      "title": "Rileggere la pagina?",
+      "message": "La pagina è già stata letta. La nuova lettura crea una nuova versione del testo; quella attuale resta nello Storico.",
+      "messageNotes_one": "La pagina è già stata letta. La nuova lettura crea una nuova versione del testo e sostituisce la nota della lettura precedente. Le note scritte o corrette da te restano.",
+      "messageNotes_other": "La pagina è già stata letta. La nuova lettura crea una nuova versione del testo e sostituisce le {{count}} note della lettura precedente. Le note scritte o corrette da te restano.",
+      "confirm": "Rileggi"
+    },
+    "run": {
+      "lastReadCost": "Ultima lettura ≈ {{cost}}",
+      "lastReadNoPrice": "Ultima lettura: costo non noto",
+      "neverRead": "Mai letta automaticamente",
+      "openSettings": "Scegli servizio, modello e prompt"
+    }
   },
   "areas": {
     "translations": {
@@ -1452,7 +1550,7 @@
       "localVersionDerived": "Ricavata sul computer",
       "localVersionComplete": "Completa",
       "localVersionPartial": "Incompleta",
-      "localVersionNeverDownloaded": "Mai scaricata",
+      "localVersionNeverDownloaded": "Nessuna pagina salvata sul computer",
       "localVersionLastDownloadFailed": "Ultimo scaricamento fallito",
       "localVersionNotServed": "{{count}} non servite dalla biblioteca",
       "compressAction": "Ricomprimi le pagine",
@@ -1472,9 +1570,9 @@
       "filters": {
         "searchLabel": "Cerca in Biblioteca",
         "searchPlaceholder": "Cerca in tutti i dati: titolo, autore, tipografo, luogo, note…",
-        "availabilityRemote": "Solo online",
+        "availabilityRemote": "Solo in catalogo",
         "availabilityPartial": "Scaricate in parte",
-        "availabilityComplete": "Scaricate",
+        "availabilityComplete": "Sul computer",
         "clear": "Azzera i filtri",
         "noMatches": "Nessuna opera corrisponde ai filtri",
         "saveView": "Salva i filtri attuali come vista",
@@ -1487,7 +1585,12 @@
           "creator": "Per autore",
           "year": "Per anno",
           "added": "Aggiunte di recente",
-          "opened": "Aperte di recente"
+          "opened": "Aperte di recente",
+          "imprint": "Luogo e tipografo",
+          "provider": "Biblioteca",
+          "pages": "Pagine",
+          "availability": "Disponibilità",
+          "stage": "Fase"
         },
         "centuryValue": "{{century}} sec.",
         "all": {
@@ -1610,6 +1713,7 @@
       "sourceHoldingField": "Fondo e segnatura",
       "sourcePageUrlField": "Pagina web",
       "sourceCatalogUrlField": "Scheda del catalogo",
+      "catalogDetails": "Dettagli",
       "moreActions": "Altri comandi",
       "inspectorLabel": "Informazioni sull'opera",
       "inspectorPanelTitle": "Scheda dell'opera",
@@ -1620,6 +1724,8 @@
       "digitalizationLabel": "Digitalizzazione",
       "openOnLibrarySite": "Apri sul sito della biblioteca",
       "otherMetadata": "Altri metadati",
+      "workLinks": "Collegamenti dell’opera",
+      "noWorkLinks": "Nessun collegamento disponibile per questa opera.",
       "technicalData": "Dati tecnici",
       "notesPlaceholder": "Scrivi qui le tue note su quest'opera…",
       "notesSaving": "Salvataggio…",
@@ -1676,6 +1782,7 @@
         "notes": "Note"
       },
       "fieldGroups": {
+        "identity": "Identità dell’opera",
         "content": "Contenuto",
         "copy": "Esemplare",
         "provenance": "Provenienza",
@@ -1722,10 +1829,12 @@
       "documentNotHere": "PDF non presente sul disco",
       "documentNotHereHint": "Scaricalo dalla sezione PDF della scheda dell'opera.",
       "documentChecking": "verifica in corso",
-      "documentNoManifest": "verifica non possibile senza indirizzo IIIF",
+      "documentDeclared": "PDF dichiarato dalla biblioteca",
+      "noOtherDeclaredPdf": "Nessun altro PDF dichiarato dai manifesti verificati",
+      "documentNoManifest": "Nessun PDF sul computer",
       "documentField": "PDF",
       "documentDownloaded": "scaricato",
-      "documentNotDownloaded": "non scaricato",
+      "documentNotDownloaded": "Disponibile in biblioteca",
       "documentUnavailable": "non disponibile per quest'opera",
       "documentUnverified": "disponibilità non verificata",
       "documentVerify": "Verifica disponibilità del PDF",
@@ -1788,9 +1897,98 @@
         "imprint": "Luogo e tipografo",
         "provider": "Biblioteca",
         "pages": "Pagine",
-        "state": "Stato"
+        "state": "Stato",
+        "availability": "Disponibilità",
+        "stage": "Fase"
       },
-      "viewTable": "Tabella"
+      "viewTable": "Tabella",
+      "importPdfAction": "Importa un PDF dal computer",
+      "importPdfPick": "Scegli il PDF",
+      "importPdfDone": "PDF importato",
+      "importPdfInvalid": "Il file non è un PDF leggibile.",
+      "importPdfFailed": "Importazione non riuscita",
+      "importPdfTitle": "Importa un PDF",
+      "importPdfConfirm": "Importa",
+      "importPdfField": "PDF",
+      "importNoFile": "nessun file",
+      "importPdfFacts_one": "{{count}} pagina · {{size}}",
+      "importPdfFacts_other": "{{count}} pagine · {{size}}",
+      "importManifestField": "Manifesto",
+      "importManifestHint": "Il manifesto IIIF della biblioteca salvato dal browser: riempie i campi da solo. Facoltativo.",
+      "importManifestNone": "nessuno (facoltativo)",
+      "importManifestPick": "Scegli il manifesto",
+      "importManifestClear": "Togli il manifesto",
+      "importManifestUnreadable": "Il manifesto non si riesce a leggere.",
+      "importManifestDone": "Manifesto caricato",
+      "importManifestAction": "Carica il manifesto",
+      "importFromManifest": "dal manifesto",
+      "importTitleField": "Titolo",
+      "importCreatorField": "Autore",
+      "importDateField": "Data",
+      "importLanguageField": "Lingua",
+      "importPageUrlField": "Pagina della biblioteca",
+      "importExtractNow": "Estrai subito le pagine",
+      "importExtractNowHint": "Dopo l'importazione disegna ogni pagina del PDF come immagine, in sottofondo nei Lavori. Servono le immagini per la lettura automatica.",
+      "downloadResolutionHint": "Risoluzione da chiedere alla biblioteca per il download. La misura disponibile dipende dalla scansione.",
+      "inventoryFailed": "Non è stato possibile leggere i dati sul computer.",
+      "inventoryLoading": "Lettura dei dati sul computer…",
+      "restoreMissing": "Recupera dal PDF",
+      "extractedPageNumber": "Immagine estratta · pagina {{page}}",
+      "viewLibraryImagesReady": "Sequenza online registrata. La biblioteca viene contattata se occorre una pagina online.",
+      "viewExtractedReady": "Manifesto locale e pagine estratte disponibili sul computer.",
+      "viewPdfReady": "Il file PDF è disponibile sul computer.",
+      "viewLastKnown": "Copia disponibile all’ultima verifica. Glossa non è riuscita ad aggiornare i dati sul computer.",
+      "viewLibraryImagesUnavailable": "Questa scheda non ha una sequenza di immagini online con un indirizzo registrato.",
+      "viewExtractedUnavailable": "Sul computer servono il manifesto locale e almeno una pagina estratta.",
+      "localManifestContent": "Leggi il manifesto delle immagini estratte",
+      "localManifestFailed": "Impossibile leggere il manifesto delle immagini estratte.",
+      "noReadableCopy": "Nessuna copia leggibile",
+      "alreadyLocal": "Già presente sul computer",
+      "extractNotStarted": "Da avviare",
+      "extractPartialCount": "{{count}} di {{total}} pagine sul computer",
+      "extractPending": "Estrazione attiva nei Lavori",
+      "noExclusions": "Nessuna pagina esclusa",
+      "noLocalImages": "Nessuna immagine salvata sul computer",
+      "noOnlineImages": "Nessuna sequenza di immagini online",
+      "noExtractedImages": "Nessuna pagina estratta dal PDF",
+      "compressUnavailable": "Compressione non disponibile per questa misura nello stato attuale",
+      "pdfFixedResolution": "Le immagini estratte hanno la risoluzione del PDF",
+      "viewCopy": "Visualizza",
+      "localPdfOrigin": "PDF importato dal computer",
+      "libraryImages": "Immagini della biblioteca",
+      "namedLibraryImages": "Immagini della biblioteca · {{name}}",
+      "extractedImages": "Immagini estratte dal PDF",
+      "pdfPageImages": "Immagini sul computer",
+      "viewResolution": "Risoluzione in lettura",
+      "extractionLabel": "Estrazione",
+      "missingImages": "Pagine non estratte",
+      "recoverImages": "Estrai dal PDF le pagine mancanti. Le pagine tolte a mano restano escluse.",
+      "recoverNeedsPdf": "Importa o scarica il PDF per recuperare le pagine mancanti.",
+      "excludedPage": "Pagina da ripristinare",
+      "excludedPageNumber": "Pagina esclusa {{page}}",
+      "removeImportedPdf": "Il PDF viene rimosso dal computer. Le pagine già estratte restano disponibili. Per estrarre altre pagine occorrerà importare di nuovo il PDF.",
+      "pdfOnComputer": "PDF sul computer",
+      "importNoDownload": "Le pagine si estraggono dal PDF nella scheda dell’opera.",
+      "noDownloadableCopy": "Nessuna copia selezionata ha un manifesto da scaricare.",
+      "pdfNotOnComputer": "PDF assente dal computer",
+      "compressExtracted": "Le pagine vengono riscritte con le stesse dimensioni e qualità inferiore. Per ricrearle alla qualità originale occorrono il PDF e una nuova estrazione.",
+      "restoreUnavailable": "Per ripristinare la pagina serve il PDF sul computer e l’estrazione deve essere ferma.",
+      "restorePdfPage": "Ripristina dal PDF soltanto la pagina {{page}}. Le altre pagine escluse restano tali.",
+      "excludePdfPage": "Rimuovi questa misura della pagina. Se era l’unica, la pagina resterà esclusa dalle prossime estrazioni finché non la ripristini.",
+      "totalUnknown": "Totale da verificare",
+      "extractTooLarge": "Puoi estrarre le pagine da PDF fino a 512 MB.",
+      "pdfSourceUnknown": "Glossa non può verificare quale PDF ha generato le immagini presenti. Le pagine sono state conservate.",
+      "pdfSourceMismatch": "Le pagine estratte appartengono a un altro PDF. Per conservarne la numerazione, scegli il file originale.",
+      "extractAction": "Estrai le pagine",
+      "extractRunning": "Estrazione delle pagine in corso",
+      "extractDone": "Pagine estratte",
+      "extractIncomplete": "Pagine non estratte: {{pages}}. Riprova",
+      "extractFailed": "Estrazione non avviata",
+      "extractProgress": "estrazione {{done}} di {{total}}",
+      "documentImported": "importato dal computer",
+      "extractedPagesCopy": "Pagine estratte dal PDF importato: stanno solo sul computer.",
+      "primaryCopy": "Copia principale",
+      "reverseOrder": "Inverti ordinamento"
     },
     "transcriptions": {
       "title": "Trascrizioni",
@@ -1978,7 +2176,9 @@
       "ocrTab": "OCR",
       "ocrDefaultPromptHint": "Ogni documento parte da qui. Nello Studio il prompt si cambia da una pagina qualsiasi e vale per tutto il documento.",
       "ocrDefaultModel": "Modello OCR predefinito",
-      "ocrDefaultPrompt": "Prompt OCR predefinito"
+      "ocrDefaultPrompt": "Prompt OCR predefinito",
+      "ocrSeparateNotes": "Note separate dal testo",
+      "ocrSeparateNotesHint": "Il modello risponde in Markdown e mette ogni nota a piè di pagina. Glossa le sposta nella scheda Note e lascia il testo pulito."
     },
     "hub": {
       "lockedArea": "In arrivo nella versione 2.0"
@@ -2435,7 +2635,8 @@
             "title": "Scrivere e salvare",
             "paragraphs": [
               "Il testo si salva dopo 30 secondi senza modifiche. L'indicatore in basso a destra, nella barra di stato, distingue il testo ancora da salvare dal salvataggio in corso, riuscito o fallito; passandoci sopra leggi l'ora dell'ultimo salvataggio. Per salvare subito una versione nello storico usa il dischetto in cima al foglio, oppure Ctrl + S anche mentre scrivi; il comando resta spento quando non c'è niente di nuovo da salvare. Cambiando pagina o uscendo normalmente dallo Studio, il testo si salva subito; una chiusura forzata prima del salvataggio può perdere le ultime modifiche.",
-              "Quando il testo è pronto, segnalo come verificato con la spunta accanto al titolo della pagina: il testo si blocca, per non sovrascrivere per sbaglio una trascrizione già controllata. Torna in bozza in qualsiasi momento con lo stesso comando. Se la spunta è spenta, passandoci sopra leggi il motivo: pagina vuota, in caricamento o in lettura. Se un salvataggio non riesce, il dischetto diventa rosso e lo riprova."
+              "Quando il testo è pronto, segnalo come verificato con la spunta accanto al titolo della pagina: il testo si blocca, per non sovrascrivere per sbaglio una trascrizione già controllata. Torna in bozza in qualsiasi momento con lo stesso comando. Se la spunta è spenta, passandoci sopra leggi il motivo: pagina vuota, in caricamento o in lettura. Se un salvataggio non riesce, il dischetto diventa rosso e lo riprova.",
+              "Il foglio ha due modalità, nel margine destro della pagina: Scrivi, per modificare il testo, e Leggi, per vederlo formattato. Sotto ci sono i comandi del testo: nota sul passaggio selezionato, formattazione e dimensione del testo, copia."
             ]
           },
           {
@@ -2447,32 +2648,46 @@
           {
             "title": "Cambiare fonte, immagini o PDF",
             "paragraphs": [
-              "Se l'opera ha entrambe le copie, nella barra del visore compaiono due comandi per passare dall'una all'altra. Se dichiarano lo stesso numero di pagine il cambio è fluido, stessa numerazione. Se il numero non combacia, sulla copia secondaria il visore si stacca dal testo: si sfoglia liberamente, mentre il testo si sfoglia con le proprie frecce, che compaiono accanto al titolo della pagina solo quando testo e visore sono sganciati. Tornando sulla copia principale l'aggancio si ripristina da solo. Con la finestra stretta i comandi secondari del visore (cambio di copia, sgancio, solo file locali, apertura della pagina nel sito) passano nel menu con i tre puntini.",
+              "Quando consulti il PDF o le immagini estratte da quel PDF, il testo segue la pagina se i conteggi concordano. Su una sequenza indipendente sfogli il visore e il testo separatamente. Tornando alla copia originaria riprendi la pagina della trascrizione.",
               "Un terzo comando stacca il collegamento a prescindere dal numero di pagine, anche restando sulla copia principale: comodo per guardare una pagina diversa senza spostare il punto in cui si sta scrivendo."
             ]
           },
           {
             "title": "Riconoscimento automatico della pagina (OCR)",
             "paragraphs": [
-              "Nella scheda \"OCR\", a destra, puoi far leggere il testo della pagina aperta a un modello di intelligenza artificiale collegato — lo stesso meccanismo già usato per la traduzione, con chiavi e fornitori già configurati.",
+              "Il comando per leggere la pagina aperta sta in cima alla colonna a destra, sopra le schede, ed è visibile da ognuna: fa leggere il testo a un modello di intelligenza artificiale collegato — lo stesso meccanismo già usato per la traduzione, con chiavi e fornitori già configurati. Accanto trovi servizio e modello che leggeranno la pagina e il costo della sua ultima lettura.",
               "Il comando compare disattivato finché mancano le condizioni: la pagina deve appartenere a una digitalizzazione collegata al documento, e serve un fornitore e un modello che sappiano leggere le immagini, scelti per il documento o ereditati dalle impostazioni del workspace. Il motivo di un comando disattivato è nel suo stesso suggerimento.",
+              "Servizio e modello si scelgono nella scheda OCR; finché il documento segue il workspace sono spenti, con la scritta «dal workspace». Il comando «personalizza per questo documento» li rende modificabili solo per questo documento; usato di nuovo, il documento torna a seguire il workspace. Il nome del modello sopra le schede apre la scheda OCR.",
               "Il testo letto entra nello storico come una revisione normale, marcata \"Riconoscimento automatico\": non sovrascrive mai quello che c'è, resta modificabile come qualunque altra versione, e una correzione manuale successiva crea semplicemente la revisione dopo.",
-              "Il prompt che guida la lettura appartiene al documento: lo modifichi da una pagina qualsiasi e vale per tutte le sue pagine, non per gli altri documenti. Un documento nuovo parte dal prompt del workspace, scelto nelle impostazioni alla voce OCR, anche dalla libreria. Per riusarlo altrove salvalo nella libreria dal comando di modifica; il ripristino riporta il documento al prompt del workspace.",
-              "Dopo il prompt, la sezione «Immagine per l’OCR» mostra la scelta attiva accanto ai due selettori: ottimizzata (ridotta alla misura delle Impostazioni, scheda Trascrizioni, e ricompressa) o copia sul computer così com'è, la stessa del visore; se la copia manca parte l'ottimizzata. Si scelgono anche con le frecce della tastiera. La scelta di partenza sta nelle Impostazioni, qui vale per la sessione. Con il pannello chiuso il comando di lettura resta visibile.",
+              "Il prompt che guida la lettura appartiene al documento: lo modifichi da una pagina qualsiasi e vale per tutte le sue pagine, non per gli altri documenti. Un documento nuovo parte dal prompt del workspace, scelto nelle impostazioni alla voce OCR, anche dalla libreria. Per riusarlo altrove salvalo nella libreria dal comando di modifica; il ripristino riporta il documento al prompt del workspace. Il prompt è l’unica istruzione editoriale che riceve il modello: con le note separate dal testo Glossa aggiunge solo il formato delle note (vedi «Note della pagina»).",
+              "Per cambiare il prompt usa la matita: il testo resta in bozza, anche se cambi scheda, finché non lo salvi con la spunta (o Ctrl + Invio) o lo scarti con la X (o Esc). Salvare non crea un template. Accanto al titolo leggi da dove viene il testo: predefinito, personalizzato, un template, un template modificato, e se la bozza non è ancora salvata. Il libro apre i template della lettura automatica: usane uno, aggiornalo con il testo attuale, eliminalo (con conferma nella riga) o salva il testo come nuovo template.",
+              "Dopo il prompt, la sezione «Immagine inviata» ha due pallini: ottimizzata (ridotta alla misura delle Impostazioni, scheda Trascrizioni, e ricompressa) o copia sul computer così com'è, la stessa del visore; se la copia manca parte l'ottimizzata. Nome e misura sono nel suggerimento, e si scelgono anche con le frecce della tastiera. La scelta di partenza sta nelle Impostazioni, qui vale per la sessione. Con il pannello chiuso il comando di lettura resta visibile.",
               "Mentre una pagina viene letta il suo foglio si vela e resta in sola lettura, anche dopo che chiedi di annullare il lavoro, finché la lettura si ferma davvero. Il testo che stai ancora modificando su un'altra pagina non viene rimpiazzato quando il lavoro finisce; nella riga in alto una scritta color oro dice quale pagina è in lettura.",
               "La lettura parte in coda, come uno scaricamento: la trovi nel pannello lavori mentre procede, e puoi metterla in pausa o annullarla allo stesso modo. Un intoppo passeggero viene ritentato da solo; una chiave sbagliata o una risposta vuota no, perché riprovare darebbe la stessa risposta. Una risposta vuota di solito vuol dire che il modello non ha trovato testo sulla pagina.",
-              "Apri il pannello in basso e scegli \"Log trascrizione\" — compare solo qui, dentro un documento di trascrizione, speculare al Log traduzione. Ogni lettura lascia quattro righe: avvio, immagine inviata con misura reale, peso e provenienza, prompt inviato per intero, esito con durata, token, costo stimato e numero della revisione creata. In testa ci sono ricerca, filtri per tipo di riga e per livello, e il raggruppamento per pagina."
+              "Se la pagina è già stata letta, prima di rileggerla Glossa chiede conferma e dice quante note della lettura precedente verranno sostituite. Il testo precedente resta nello Storico.",
+              "Apri il pannello in basso e scegli \"Log trascrizione\" — compare solo qui, dentro un documento di trascrizione, speculare al Log traduzione. Ogni lettura lascia quattro righe: avvio, immagine inviata con misura reale, peso e provenienza, prompt inviato per intero, esito con durata, token inviati (e quanti dalla cache), token ricevuti, costo stimato, numero della revisione creata e, con le note separate, quante note sono arrivate e quante non si sono agganciate. In testa ci sono ricerca, filtri per tipo di riga e per livello, e il raggruppamento per pagina."
+            ]
+          },
+          {
+            "title": "Note della pagina",
+            "paragraphs": [
+              "Le note della trascrizione stanno nella scheda Note, a destra, separate dal testo: ogni nota ha un tipo, un testo e, se riguarda un passaggio, il passaggio annotato. Nel testo i passaggi annotati sono evidenziati con un solo colore; passandoci sopra leggi tipo e inizio della nota, e un clic apre la nota nella scheda.",
+              "I tipi sono Intervento, Dubbio (in ocra), Aggiunta, Correzione, Resa grafica, Abbreviazione e Nota, quello generico. Il filtro in cima alla scheda mostra un tipo solo, con il numero di note di ciascun tipo.",
+              "La scheda divide le note in tre gruppi: Pagina, per le note sulla pagina intera; Nel testo, in ordine di lettura; Da riagganciare, in grigio, per le note il cui passaggio non c'è più nel testo. Una nota non si perde mai: per riagganciarla seleziona il passaggio nel testo e usa il comando di aggancio sulla nota.",
+              "Per scrivere una nota seleziona un passaggio nel testo e usa il comando nota nel margine della pagina, oppure Ctrl + Alt + N; il comando + nella scheda aggiunge una nota della pagina intera. Su ogni nota, al passaggio del mouse, ci sono trova nel testo, modifica ed elimina.",
+              "Con le note separate dal testo, attive nelle impostazioni del workspace alla voce OCR, la lettura automatica chiede al modello di scrivere ogni nota a piè di pagina, con il tipo e il passaggio citato. Glossa le sposta nella scheda Note e lascia il testo pulito. Un tipo che Glossa non riconosce diventa Nota; un passaggio citato che non si trova va fra le note da riagganciare.",
+              "Quando modifichi il testo a mano, le note seguono i loro passaggi. Rileggendo la pagina, le note della lettura precedente vengono sostituite da quelle nuove; le note scritte o corrette da te restano."
             ]
           },
           {
             "title": "Storico e riepilogo",
             "paragraphs": [
-              "La colonna a destra ha tre schede: Storico, OCR e Riepilogo. Si apre sullo Storico.",
+              "La colonna a destra ha quattro schede: Note, Storico, OCR e Riepilogo. Si apre sulle Note.",
               "Ogni salvataggio resta nello storico della pagina: per ogni versione vedi chi l'ha scritta — correzione manuale, riconoscimento automatico o importazione —, quando, e se è la versione corrente o quella verificata.",
               "Il comando su ogni versione riporta il suo testo come nuovo salvataggio, senza sovrascrivere le versioni precedenti. Cambiando pagina, lo storico mostrato cambia con lei.",
               "Puoi consolidare una versione e darle un nome modificabile: compare nella sezione in alto senza duplicare il testo. Togliendo il nome torna nello storico ordinario.",
               "Puoi eliminare una vecchia versione singolarmente dopo conferma, oppure svuotare lo storico ordinario della pagina. La pulizia conserva le versioni consolidate, quella corrente e quella verificata. Queste ultime due non si possono eliminare, e il comando spento dice perché; eliminando una versione perdi la possibilità di ripristinarne il testo.",
-              "Il Riepilogo parte dalla pagina aperta — numero, etichetta della biblioteca se c'è, stato e versioni salvate — poi il documento: pagine con testo, parole, pagine verificate e avanzamento, letture OCR completate, token e costo stimato."
+              "Il Riepilogo ha tre sezioni. Pagina aperta: numero, etichetta della biblioteca se c'è, stato, versioni divise fra lettura automatica e mano e, se è stata letta, quante letture, l'ora dell'ultima e il costo. Documento: pagine trascritte e verificate, avanzamento, parole e caratteri. Lettura automatica: letture riuscite ed errori, pagine lette e rilette, token inviati con la quota dalla cache, token ricevuti, costo stimato totale e per pagina, tempo medio e modelli usati."
             ]
           }
         ]
@@ -2738,7 +2953,7 @@
             "paragraphs": [
               "Alcuni servizi possono riutilizzare parti ripetute delle richieste tramite una cache. Il risparmio dipende dal servizio, dal modello e dal riuso effettivo: non è garantito.",
               "La cache Anthropic è disattivata per impostazione predefinita. Puoi abilitarla nella pipeline e scegliere una durata estesa, valutando quanto spesso riusi le stesse istruzioni.",
-              "Le statistiche mostrano token, cache e costi calcolati quando questi dati sono disponibili. Un token è un’unità di testo usata dal modello, non necessariamente una parola. DeepL misura invece i caratteri fatturati.",
+              "Le statistiche mostrano token, cache e costi calcolati quando questi dati sono disponibili. Nel costo i token letti dalla cache valgono il loro prezzo ridotto, quando il listino del modello è noto. Un token è un’unità di testo usata dal modello, non necessariamente una parola. DeepL misura invece i caratteri fatturati.",
               "Nella colonna Strumenti, sotto i comandi, una riga riporta stima del prossimo lancio e speso sul frammento aperto; un clic apre il pannello dei costi, con una tabella per fase per ciascuno. Lo speso conta anche le chiamate al modello: un frammento ritradotto o un ciclo di revisione ne aggiungono, quindi non sono esecuzioni."
             ]
           }
@@ -2807,6 +3022,7 @@
               "Ctrl + Invio avvia l’azione di traduzione selezionata, anche da un campo di testo. In modalità frammento deve essere selezionato un frammento.",
               "Ctrl + S salva la traduzione aperta e le risorse linguistiche modificate, anche mentre scrivi nei fogli. Durante la traduzione automatica il salvataggio della traduzione viene rimandato.",
               "Nello Studio di trascrizione Ctrl + S salva subito una versione della pagina nello storico, anche mentre scrivi nel foglio.",
+              "Nello Studio di trascrizione Ctrl + Alt + N crea una nota sul passaggio selezionato nel foglio.",
               "Ctrl + E apre l’esportazione quando il documento contiene frammenti. Ctrl + virgola apre la configurazione della pipeline."
             ]
           },
@@ -3038,9 +3254,23 @@
             "title": "Il PDF dell’opera",
             "paragraphs": [
               "Alcune biblioteche, oltre alle immagini pagina per pagina, offrono la stessa opera come PDF. Nei risultati della ricerca la riga scrive «PDF disponibile» quando c'è. Aprendo la riga trovi lo stato completo — disponibile, non disponibile o non verificato se la biblioteca non ha risposto — con le pagine dichiarate e la misura in pixel della prima pagina, l'unico indizio sulla qualità della scansione prima di scaricare.",
-              "Nella scheda dell’opera il PDF è una riga della sezione del libro, sotto le copie a immagini: lì dice se è disponibile, se è già scaricato, quanto occupa e quante pagine ha. Il comando di verifica interroga di nuovo la biblioteca, per quando il PDF è stato pubblicato dopo; lo stesso controllo lo fa il riallineamento.",
-              "Dalla stessa riga scegli cosa visualizzare: il PDF oppure le immagini. In alto il visore dichiara sempre quale delle due stai guardando, perché le pagine del PDF e quelle della sequenza di immagini non corrispondono. Un PDF molto grande non si apre nel visore integrato: si apre con l’applicazione di sistema.",
+              "Nella scheda Copie digitali la voce PDF indica la disponibilità in biblioteca. Se hai il file sul computer, indica anche come è arrivato, quante pagine contiene e quanto occupa. Da qui puoi importare il PDF o scaricarlo, aprirlo esternamente o rimuoverlo.",
+              "Con «Visualizza» scegli tra PDF locale, immagini della biblioteca e immagini estratte. La numerazione delle immagini estratte segue il PDF. Le scansioni della biblioteca possono avere una numerazione diversa. Per i PDF molto grandi usa il lettore di sistema.",
               "La verifica ha sempre una scadenza: se la biblioteca è occupata o non risponde, lo stato resta «non verificato» e puoi riprovare. Nessuna attesa resta appesa e nessuna richiesta blocca le altre."
+            ]
+          },
+          {
+            "title": "Importare un PDF dal computer",
+            "paragraphs": [
+              "Quando una biblioteca blocca le richieste di Glossa ma ti lascia scaricare il PDF dal browser, puoi portarlo in Biblioteca come opera nuova. Premi l'icona di importazione accanto al titolo Biblioteca, scegli il PDF e scrivi almeno il titolo: la finestra mostra subito quante pagine ha il file e quanto pesa, oppure avvisa se non è un PDF leggibile.",
+              "Se hai salvato dal browser anche il manifesto IIIF dell'opera (il file .json che la biblioteca pubblica per ogni libro), sceglilo nella stessa finestra: titolo, autore, data e gli altri dati si compilano da soli e valgono come dati della biblioteca. I campi venuti dal manifesto hanno un piccolo segno; se ne cambi uno, il tuo valore diventa una correzione, come nella scheda. Il manifesto si può caricare anche dopo, dalla scheda dell'opera: riempie i dati della biblioteca e lascia le tue correzioni.",
+              "Con «Estrai subito le pagine» acceso, Glossa disegna ogni pagina del PDF come immagine alla risoluzione dell'originale, in sottofondo: il lavoro compare nei Lavori con avanzamento e pausa, e se chiudi l'app riparte dalla prima pagina mancante. Puoi anche avviarlo più tardi dall'icona «Estrai le pagine» nella sezione «Immagini estratte dal PDF». Finché l'estrazione non è finita il visore mostra il PDF; dopo puoi passare alle immagini, con la stessa numerazione.",
+              "Nella scheda dell’opera puoi richiudere le sezioni con la freccia accanto al titolo. Dentro ogni copia, «Dati tecnici» raccoglie gli indirizzi e il manifesto. I collegamenti comuni sono in fondo a «Copie digitali». «Immagini della biblioteca» si attiva quando l’opera ha una sequenza online registrata. Un manifesto importato insieme al PDF fornisce i metadati dell’opera. Il PDF richiede il file sul computer. Per le immagini estratte servono il manifesto locale e almeno una pagina. Per le immagini della biblioteca basta la registrazione della sequenza online. Il visore usa le pagine locali disponibili e può richiedere quelle mancanti alla biblioteca se la lettura online è consentita.",
+              "Glossa apre le immagini quando disponibili. I pulsanti «Visualizza» indicano le copie leggibili. «Immagini estratte dal PDF» mostra lo stato e il numero di pagine elaborate, anche a sezione chiusa durante il lavoro. A estrazione completa il pulsante resta visibile e disabilitato. Con «Visualizza» scegli cosa leggere dalla scheda Copie digitali o, mentre usi un’altra scheda, dall’intestazione. Quando leggi il PDF, la scheda mostra la pagina aperta e la sua immagine estratta, se presente. La risoluzione di download riguarda le immagini della biblioteca. Il recupero dal PDF rispetta le pagine escluse a mano, che puoi ripristinare singolarmente.",
+              "Il limite per estrarre le pagine è di 512 MB. Puoi associare anche un manifesto con immagini JPEG dirette. Se il numero di pagine coincide, le etichette compaiono anche sulle immagini già estratte.",
+              "Il catalogo indica quando il PDF è sul computer e conta separatamente le immagini estratte. In una trascrizione iniziata sul PDF, la lettura automatica usa l’immagine estratta della pagina aperta. Se togli il PDF dopo averne estratto le pagine, scegli lo stesso file per recuperarle. Glossa ne controlla l’impronta per conservare i collegamenti della trascrizione.",
+              "Le pagine estratte funzionano come quelle scaricate: miniature, riduzione e lettura automatica. La lettura automatica ha bisogno delle immagini: su una pagina non ancora estratta si ferma e te lo dice, senza costi. Le opere importate non chiedono mai niente alla rete. Il PDF resta sul computer finché non lo togli tu.",
+              "Puoi importare un PDF anche in un'opera già in Biblioteca che non ne ha uno sul computer: usa l'icona di importazione nella riga del PDF della sua scheda. Le pagine di servizio che alcune biblioteche aggiungono all'inizio del PDF restano come pagine normali."
             ]
           },
           {
@@ -3049,6 +3279,14 @@
               "Archivia nasconde l’opera dall’elenco attivo e conserva i file. La successiva proposta di liberare spazio è facoltativa.",
               "Libera spazio elimina le pagine scaricate e conserva la scheda. Eliminare una versione locale rimuove solo quella versione. Eliminare l’opera rimuove invece scheda, collegamenti e file, senza cestino.",
               "Prima di eliminare file, completa o annulla i lavori che li stanno usando. Metterli in pausa non basta."
+            ]
+          },
+          {
+            "title": "Confronta e unisci",
+            "paragraphs": [
+              "Seleziona due opere e apri Confronta e unisci. Confronta le fonti e scegli i valori da mostrare. Tieni entrambe chiude senza scrivere. Conferma unione conserva le copie, i PDF, le estrazioni e le trascrizioni. Uno stesso manifesto indica una provenienza dichiarata. Le pagine restano legate alla sequenza originaria.",
+              "In Copie, Glossa cerca i PDF dichiarati dai manifesti che non hanno ancora una copia PDF registrata. Usa Verifica disponibilità del PDF per ripetere la ricerca. Nei Dettagli del catalogo, ogni copia dello stesso tipo ha un numero e mostra l’etichetta e la provenienza quando disponibili.",
+              "Clicca una colonna per ordinare, poi cliccala ancora per invertire la freccia. I valori mancanti restano in fondo. Nelle tre viste la selezione resta disponibile."
             ]
           }
         ]
@@ -3721,7 +3959,8 @@
       "vault_verification": "Verifica del deposito",
       "image_optimization": "Ottimizzazione delle immagini",
       "source_pdf_download": "Scaricamento documento",
-      "ocr_page": "Lettura OCR della pagina"
+      "ocr_page": "Lettura OCR della pagina",
+      "pdf_page_extraction": "Estrazione delle pagine dal PDF"
     },
     "phase": {
       "starting": "avvio",
@@ -3730,7 +3969,8 @@
       "checking_files": "controllo dei file",
       "looking_for_orphans": "ricerca dei file orfani",
       "optimizing": "riduzione delle immagini",
-      "reading_document": "lettura del documento"
+      "reading_document": "lettura del documento",
+      "extracting": "disegno delle pagine"
     },
     "closeTitle_one": "C'è {{count}} lavoro in corso",
     "closeTitle_other": "Ci sono {{count}} lavori in corso",
@@ -3748,11 +3988,13 @@
       "debug_counter": "prova",
       "debug_restart_only": "prova",
       "image_optimization": "ottimizzazione",
-      "source_pdf_download": "documento"
+      "source_pdf_download": "documento",
+      "pdf_page_extraction": "pagine dal PDF"
     },
     "error": {
       "optimizationIncomplete_one": "Non è stato possibile ottimizzare una pagina.",
-      "optimizationIncomplete_other": "Non è stato possibile ottimizzare {{count}} pagine."
+      "optimizationIncomplete_other": "Non è stato possibile ottimizzare {{count}} pagine.",
+      "extractionIncomplete": "Pagine non estratte: {{pages}}."
     },
     "detail": {
       "type": "tipo",
@@ -4038,5 +4280,88 @@
       "moreConflicts_one": "e {{count}} altro",
       "moreConflicts_other": "e altri {{count}}"
     }
+  },
+  "pageEditor": {
+    "write": "Scrivi",
+    "read": "Leggi",
+    "readEmpty": "Niente da leggere.",
+    "commands": "Comandi del testo",
+    "addNote": "Nota sul testo selezionato (Ctrl+Alt+N)",
+    "addNoteNeedsSelection": "Seleziona un passaggio per annotarlo",
+    "format": "Formattazione e dimensione del testo"
+  },
+  "promptPanel": {
+    "templates": "Template",
+    "templateUpdated": "Template «{{name}}» aggiornato",
+    "deleteFailed": "Eliminazione del template fallita",
+    "confirmDelete": "Conferma: elimina «{{name}}»",
+    "updateTemplate": "Aggiorna «{{name}}» con il testo attuale",
+    "deleteTemplate": "Elimina «{{name}}»",
+    "saveAsTemplate": "Salva il testo attuale come nuovo template",
+    "unsaved": "non salvato",
+    "templateModified": "Template «{{name}}», modificato",
+    "resetDraft": "Riporta il testo a quello di partenza",
+    "save": "Salva il prompt (Ctrl+Invio): non crea un template",
+    "discard": "Scarta le modifiche (Esc)"
+  },
+  "merge": {
+    "title": "Confronta e unisci",
+    "keep": "Tieni entrambe",
+    "confirm": "Conferma unione",
+    "pair": "Hai selezionato {{count}} opere. Selezionane esattamente due per confrontarle.",
+    "loading": "Lettura delle schede e del deposito…",
+    "failed": "Conferma interrotta. Riprova per recuperare il risultato.",
+    "readFailed": "Non è stato possibile leggere i dati collegati.",
+    "changed": "I dati sono cambiati. Controlla la nuova anteprima e conferma le scelte.",
+    "job": "Il lavoro {{job}} usa una delle copie. In Lavori puoi attenderne la fine o annullarlo, poi riprovare.",
+    "evidence": "Fonti del giudizio",
+    "fields": "Dati a confronto",
+    "original": "Originale della biblioteca",
+    "copies": "Copie e lavori",
+    "pages": "Pagine · {{pages}}",
+    "preview": "Scheda risultante",
+    "base": "Scheda di base",
+    "baseReason": "È proposta la scheda con sequenza online, poi quella con più collegamenti. A parità vale la prima del confronto.",
+    "summary": "{{copies}} copie conservate · {{works}} trascrizioni",
+    "status": "Stato del risultato",
+    "active": "Attiva",
+    "archived": "Archiviata",
+    "missing": "Dato mancante",
+    "same": "Concorda",
+    "diff": "Differisce",
+    "history": "Schede prima dell’unione",
+    "transcriptions": "Trascrizioni collegate",
+    "chooseConflicts": "Scegli il valore da mostrare per ogni coppia di correzioni manuali diverse.",
+    "judgments": {
+      "scan": "Stessa digitalizzazione dichiarata",
+      "different": "Differenze rilevanti",
+      "probable": "Probabile stessa opera o edizione",
+      "insufficient": "Dati insufficienti"
+    },
+    "reasons": {
+      "scan": "Le fonti indicano lo stesso identificativo della scansione o lo stesso manifesto. L’ordine delle pagine resta quello di ciascuna copia.",
+      "different": "Le schede riportano anni o volumi differenti. Puoi comunque riunire le copie.",
+      "probable": "Coincidono la notizia di catalogo oppure titolo, autore e data. Le scansioni restano distinte.",
+      "insufficient": "Le fonti disponibili non permettono di identificare con certezza la scansione o l’edizione."
+    },
+    "origin": {
+      "manifest": "Manifesto conservato",
+      "metadata": "Metadati della copia",
+      "catalog": "Catalogo",
+      "sequence": "Indirizzo della sequenza"
+    },
+    "fact": {
+      "scan": "Scansione",
+      "edition": "Notizia di catalogo",
+      "shelf": "Segnatura",
+      "failed": "Verifica fallita"
+    },
+    "pick": {
+      "base": "Dalla scheda di base",
+      "corrected": "Correzione manuale",
+      "available": "Unico valore disponibile",
+      "chosen": "Scelta manuale"
+    },
+    "pagination": "Il manifesto descrive le viste della biblioteca. Il conteggio del PDF viene dal file. Anche con lo stesso manifesto, l’ordine delle pagine può differire."
   }
 }

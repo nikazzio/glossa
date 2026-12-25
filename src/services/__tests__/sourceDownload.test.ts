@@ -38,6 +38,11 @@ describe('enqueueEntryDownload', () => {
     expect(enqueueSourceDownload).not.toHaveBeenCalled();
   });
 
+  it('un indirizzo di importazione non diventa un lavoro di rete', async () => {
+    expect(await enqueueEntryDownload(entry({ manifestUrl: 'glossa-import:p-img' }))).toBeNull();
+    expect(enqueueSourceDownload).not.toHaveBeenCalled();
+  });
+
   it('mette in coda la copia con la biblioteca del deposito', async () => {
     vi.mocked(versionProviderKey).mockResolvedValue('vatican');
     vi.mocked(enqueueSourceDownload).mockResolvedValue({ id: 'download:v1' } as never);

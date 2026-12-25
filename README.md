@@ -42,7 +42,7 @@ A workspace brings related research together without duplicating shared sources.
 
 ## What is still being built
 
-The complete transcription studio, OCR/HTR assistance, the approved-transcription-to-translation bridge, PDF reading/downloads within the Library, advanced export and the Analysis area are not complete. A visible area or an existing data model does not imply an operational workflow.
+The Library can download and display PDFs offered by a source. The transcription studio supports page-by-page OCR/HTR, editing and separate notes. Work towards 2.0.0 focuses on completing transcription through export, carrying those decisions into the rest of the app and simplifying the code before release.
 
 See the [completion roadmap](docs-dev/ROADMAP_2_0.md) for dependencies, acceptance criteria and remaining work. Scriptoria remains a technical and workflow reference for sources, storage, jobs, transcription and export; patterns are evaluated and adapted to Glossa.
 

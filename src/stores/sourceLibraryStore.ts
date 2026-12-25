@@ -50,6 +50,7 @@ async function registerDocumentIfDeclared(
     const facts = await readManifestFacts(providerKey ?? 'generic', manifestUrl, { fresh });
     if (!facts.document) return;
     await registerDeclaredDocument(sourceId, {
+      manifestUrl,
       url: facts.document.url,
       label: facts.document.label,
       providerKey,
@@ -102,7 +103,7 @@ interface SourceLibraryState {
  * L'opera per cui è partita l'ultima lettura della scheda: le risposte più
  * lente delle altre non contano.
  */
-let pendingDetailSource: string | null = null;
+let detailRequest = 0;
 
 export const useSourceLibraryStore = create<SourceLibraryState>((set, get) => ({
   detail: null,
@@ -287,7 +288,7 @@ export const useSourceLibraryStore = create<SourceLibraryState>((set, get) => ({
     // risponde per ultima, la scheda mostrerebbe l'opera che non si sta
     // guardando, e l'attesa non finirebbe più. Vale solo la lettura dell'opera
     // chiesta per ultima.
-    pendingDetailSource = sourceId;
+    const request = ++detailRequest;
     // Rileggere la stessa opera — dopo un collegamento, una correzione — non
     // svuota la scheda: resta quella di prima finché arriva la nuova, invece
     // di lampeggiare sull'attesa.
@@ -295,10 +296,10 @@ export const useSourceLibraryStore = create<SourceLibraryState>((set, get) => ({
     set({ detail: current?.source.id === sourceId ? current : null, detailLoading: true, detailError: null });
     try {
       const detail = await getLibrarySourceDetail(sourceId);
-      if (pendingDetailSource !== sourceId) return;
+      if (request !== detailRequest) return;
       set({ detail, detailLoading: false });
     } catch (error: unknown) {
-      if (pendingDetailSource !== sourceId) return;
+      if (request !== detailRequest) return;
       set({ detailError: getErrorMessage(error), detailLoading: false });
     }
   },

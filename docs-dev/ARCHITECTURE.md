@@ -579,7 +579,8 @@ Il controllo pre-avvio con problemi apre direttamente Modelli.
 ## Trascrizioni
 
 Schema in `transcription_documents` → `transcription_segments` →
-`transcription_revisions` (baseline #211, non un modulo Rust: nessun comando
+`transcription_revisions`, più `transcription_notes` per le note della pagina
+(vedi «Note separate dal testo» nella sezione OCR) (baseline #211, non un modulo Rust: nessun comando
 backend dedicato, come `translation_revisions`). `transcriptionService.ts`
 scrive e legge direttamente via `dbService` (`execute`/`select`), stesso
 pattern di `translationRevisionsService.ts`: revisioni append-only,
@@ -711,8 +712,13 @@ alla bozza corrente. Una chiusura forzata può perdere il testo in attesa.
 
 A destra `InspectorShell` condiviso con lo Studio di traduzione e la scheda
 opera, con schede OCR (#220 — vedi sezione dedicata), Storico, Riepilogo e
-Metadati. Il Riepilogo usa le ultime revisioni di tutte le pagine e le righe
-di esito OCR del documento; segue il layout del riepilogo traduzioni.
+Metadati. Il Riepilogo (`transcriptionSummaryService.getTranscriptionSummary`)
+usa le ultime revisioni di tutte le pagine e tutte le righe di esito OCR del
+documento (`phase = 'end'`: `success` e `warn` sono letture pagate, `error` gli
+errori); le stesse righe filtrate per segmento danno i dati della pagina aperta,
+le revisioni passate allo Studio la divisione fra lettura automatica e mano.
+Pagine rilette = letture riuscite − segmenti distinti. Segue il layout del
+riepilogo traduzioni (`PanelSection`, `StatRow`).
 La scheda Metadati mostra i campi grezzi che il segmento porta oggi
 (posizione, etichetta, stato, numero di revisioni, `source_page_id`), utile
 finché non si decide una presentazione definitiva. Il log dei costi OCR vive
@@ -729,7 +735,7 @@ stessa numerazione di pagina, quindi il calcolo in
 `transcriptionSync.test.ts`) decide se restano agganciate:
 
 - sulla principale, sempre agganciate;
-- sulla secondaria, solo se dichiarano lo stesso numero di pagine — per le
+- sulla secondaria, solo per il PDF e la sequenza estratta da quel PDF se dichiarano lo stesso numero di pagine — per le
   immagini è `expectedPages` (già in `LibrarySourceVersion`, nessuna lettura
   in più), per il PDF è `versionInventory(...).document.pages`, il conteggio
   vero letto al momento dello scaricamento;
@@ -811,9 +817,21 @@ Anthropic blocco `type: "base64"`, OpenAI `image_url` con data-URL (sia
 Responses sia Chat Completions), Gemini `inline_data`, Ollama campo
 `images` (base64 nudo, senza prefisso data-URL). Nessuna immagine ⇒ stesso
 corpo di richiesta di prima, byte per byte — invariante coperto da test in
-ogni provider. `llm/prompts.rs::build_ocr_prompt` compone persona OCR
-(cacheable), prompt del documento (non cacheable) e messaggio utente con
-immagine + testo fisso (`OCR_USER_MESSAGE`). **Nessun numero di pagina al
+ogni provider. `llm/prompts.rs::build_ocr_prompt` compone un blocco di sistema
+cacheable con il prompt in vigore così com'è, senza persona né istruzioni
+editoriali aggiunte da Glossa (#501), così che un metodo editoriale non venga
+contraddetto. Con le note separate (vedi sotto) lo precede il blocco fisso
+`OCR_NOTES_FORMAT`, non cacheable: statico → documento, e il segno di cache sul
+prompt del documento copre tutto il prefisso.
+La cache segue da lì: `ocr::handler::ocr_provider_options` attiva la cache
+Anthropic con durata di 1 ora (fra una pagina e l'altra c'è il controllo a vista,
+e ogni lettura rinnova la durata gratis); OpenAI/DeepSeek ricavano
+`prompt_cache_key` dal blocco, quindi una chiave per documento, come nella
+traduzione; Gemini riceve `explicit_caching = false`, perché senza opzioni il
+provider crea da sé una cache esplicita (a pagamento orario) sopra la soglia di
+token, e resta sulla cache implicita del servizio.
+Il messaggio utente porta immagine + testo fisso e neutro (`OCR_USER_MESSAGE`:
+alcuni provider rifiutano un messaggio senza testo). **Nessun numero di pagina al
 modello**: l'etichetta del manifesto è la numerazione stampata della
 biblioteca («3» per la nona carta), non aiuta a trascrivere e confonde.
 
@@ -837,9 +855,9 @@ provenienza per il log), la stessa catena che il visore usa per
 mostrare le pagine: deposito alla misura esatta → cache di rete → deposito a
 misura più grande (ridotta al volo) → biblioteca remota. Una copia solo in
 cache (mai scaricata formalmente, solo vista) è servita da lì, allo stesso
-modo — l'OCR non chiede altro. Limite v1: `src/services/ocrService.ts`
-risolve solo copie `versionKind === 'iiif_manifest'` — un documento unico
-(PDF) resta fuori da questo primo giro.
+modo — l'OCR non chiede altro. `src/services/ocrService.ts` risolve solo
+copie `versionKind === 'iiif_manifest'`: un documento unico (PDF) si legge
+dalle sue pagine estratte (vedi «PDF importati dal computer»).
 
 **Un prompt per documento** (decisione di Niki, 22 settembre 2026).
 `transcriptionService.resolveOcrSettings(document, workspace)` è la sola
@@ -856,10 +874,36 @@ coprono il caso di un workspace con le colonne vuote: fascia media di
 proposito, il fondo del listino sbaglia abbastanza da sembrare rotto su una
 pagina manoscritta.
 
-**Interfaccia immagine OCR.** Dopo il prompt, una sezione autonoma «Immagine per
-l’OCR» usa `SettingChoiceRow`: etichetta «Invio», nome della scelta visibile e
-misura per l’ottimizzata. Il suggerimento chiarisce ricompressione, ripiego,
-ambito di sessione e invio al modello selezionato.
+**Note separate dal testo (#502, #503).** `workspaces.ocr_separate_notes`
+(migrazione `0002`, acceso all'inizio) si congela in `OcrPageConfig.separate_notes`
+al momento della messa in coda. Acceso: il blocco `OCR_NOTES_FORMAT` chiede
+Markdown standard con ogni nota come nota a piè di pagina,
+`[^n]: Tipo «passaggio» — testo`. Dopo la risposta `ocr::notes::extract_notes`
+toglie segni e definizioni (lettore riga per riga, nessuna dipendenza Markdown
+nel motore), riconosce il tipo in inglese o italiano (sconosciuto → `note`),
+cerca il passaggio citato all'indietro dal segno e ne ricava la ripetizione
+(`occurrence`, da 1). Nella stessa transazione `write_ocr_revision` scrive il
+testo pulito e `replace_model_notes` sostituisce le note `origin = 'model'` della
+pagina, anche con testo identico; le note `user` restano. La riga di fine
+lettura del log aggiunge «N note, M non agganciate, K con tipo non
+riconosciuto». Il confronto del passaggio (minuscole, solo lettere e cifre, un
+solo spazio) esiste due volte, `ocr/notes.rs` e `src/utils/noteAnchors.ts`:
+entrambe le suite leggono `src-tauri/src/ocr/note_anchor_cases.json`.
+
+Le note vivono in `transcription_notes` (pagina, tipo, testo, passaggio,
+ripetizione, origine, ordine), lette e scritte da `transcriptionNotesService.ts`.
+Lo stato «agganciata / da riagganciare / della pagina» non si salva: passaggio
+nullo = pagina; ripetizione non trovata nel testo corrente = da riagganciare.
+Correggere una nota la rende `user`. Salvando un testo modificato a mano,
+la ripetizione delle note agganciate si aggiorna seguendo il diff fra vecchio e
+nuovo testo (`moveNoteOccurrences`, senza cambiare l'origine; `null` se il
+passaggio non c'è più dove stava); vale anche per un ripristino dallo storico,
+che scrive una versione `user`. Dopo una rilettura resta quella salvata.
+
+**Interfaccia immagine OCR.** Dopo il prompt, la sezione «Immagine inviata» ha
+solo i due pallini (`ChoiceDots`) nell'intestazione: nome della scelta e misura
+dell'ottimizzata nel loro suggerimento, ricompressione, ripiego e ambito di
+sessione nel suggerimento del titoletto.
 
 **Immagine inviata** (`ocrImageSettingsService`, chiavi `app_settings`
 `ocr_image_edge` e `ocr_image_mode`, nessuna colonna): globale, scheda
@@ -939,6 +983,18 @@ non conosce il listino prezzi (vive nel catalogo modelli, in TypeScript):
 `cost_usd` resta `NULL` e la console applica `costForEntry` in lettura, la
 stessa funzione dei riepiloghi di traduzione. Duplicare i prezzi in Rust
 significherebbe due listini da tenere allineati a mano.
+
+**Token in cache nel costo (#501).** `ModelEntry.pricing.cachedInputRatio`
+(facoltativo, solo dove il listino ufficiale è verificato; oggi OpenAI GPT-5.4
+nano e GPT-5.6, Anthropic e DeepSeek del catalogo, non Gemini) è il prezzo dei
+token letti dalla cache come frazione dell'input. `costForEntry` lo prende
+sempre dal catalogo, anche con un prezzo personalizzato. Semantica per servizio:
+OpenAI, DeepSeek e Gemini includono i token in cache in `input_tokens`,
+Anthropic no, quindi lì si sommano. Tutti i chiamanti passano
+`cachedInputTokens`: log della traduzione alla scrittura, statistiche, Riepilogo
+e log della trascrizione. Limite: i token di scrittura in cache di Anthropic
+(`cache_creation_input_tokens`) non sono registrati, quindi il loro sovrapprezzo
+non entra nella stima.
 Una scrittura del log fallita restituisce `Storage` al gestore: il lavoro non
 può risultare completato senza lasciare la riga di costo e di audit. Il
 dettaglio conserva fino a 500.000 byte, come il log TypeScript.
@@ -1328,7 +1384,7 @@ sparire, uno tolto dal codice si ignora.
 
 L'elenco completo divide le righe per giorno di creazione (intestazione ferma in
 cima) e filtra per esito e per tutti i tipi di job registrati
-(`JOB_TYPES` in `JobsHistoryList`: scaricamento pagine e PDF, ottimizzazione,
+(`JOB_TYPES` in `JobsHistoryList`: scaricamento pagine e PDF, estrazione delle pagine dal PDF, ottimizzazione,
 lettura OCR, ricerca, verifica del deposito). Un tipo nuovo va aggiunto lì, in
 `JOB_TYPE_ICONS` e in `jobs.type.*` dei testi.
 
@@ -1401,8 +1457,7 @@ registrati e calcolato nel frontend.
   - *Spesa a fine mese*: spesa del mese / frazione di mese trascorsa, dal quarto
     giorno. Costo di una chiamata = `cost_usd` fissato alla scrittura, altrimenti
     `costForEntry` con il listino attuale; le chiamate senza prezzo noto escono
-    dai totali e si contano a parte. La cache si mostra come quota dell'input:
-    il listino non ha un prezzo per i token in cache.
+    dai totali e si contano a parte. La cache si mostra come quota dell'input.
 - Il periodo filtra in memoria lo storico delle chiamate, letto intero una volta
   (serve anche alle previsioni); memoria, lingue, glossari e calendario (sempre
   26 settimane) non dipendono dal periodo.
@@ -1740,12 +1795,7 @@ disponibile», «disponibilità non verificata»): un'assenza va detta, non taci
 Lo stesso vale nei risultati di ricerca, dove lo stato è sempre una delle tre
 parole, mai il silenzio.
 
-**Dove sta il PDF nell'interfaccia.** Non è una voce dell'elenco delle copie: è
-una riga dentro la sezione del libro della copia a immagini (`DocumentBlock`
-dentro `CopiesSection`), sotto le misure locali, perché è lì che si sceglie se
-visualizzare le immagini o il PDF. La scelta arriva al visore con
-`onShowVersion`, che cambia la copia selezionata in `LibrarySourcePage`; i
-comandi di visualizzazione delle misure fanno la stessa cosa al contrario.
+**Scelta della copia.** In Copie digitali i pulsanti del visore precedono i comandi della pagina aperta. All’apertura hanno precedenza le immagini leggibili; una scelta manuale prevale. Una versione IIIF con indirizzo remoto è selezionabile senza verifica preventiva della rete. Il manifesto acquisito per i metadati di un PDF importato non registra una versione IIIF remota. Le copie locali richiedono il documento oppure manifesto locale e almeno una pagina. Durante il primo controllo locale il selettore segnala la lettura del deposito. Se una rilettura fallisce conserva l’ultimo esito disponibile e lo dichiara nel suggerimento. Il PDF compare una volta per opera, con i comandi sul file. La sezione successiva raccoglie immagini estratte, comando e avanzamento dell’estrazione. Ogni digitalizzazione remota gestisce il download alla risoluzione richiesta; la sequenza estratta dal PDF gestisce il recupero dal file locale.
 
 Rimozione dell'opera: `delete_source_files` cancella le cartelle di **tutte** le
 copie del lavoro (le legge da `source_versions`): cancellare la sola copia di
@@ -1782,6 +1832,64 @@ restituisce lo stesso proxy per richieste contemporanee della stessa pagina:
 evitando che la doppia chiamata di `StrictMode` liberi risorse usate dal
 disegno ancora attivo. La rimozione precedente del `cleanup` non aveva
 risolto le pagine bianche: la causa era il decoder WASM descritto sopra.
+
+### PDF importati dal computer ed estrazione delle pagine
+
+La scheda distingue il PDF locale, le immagini remote e la sequenza estratta. Il visore propone il PDF quando è sul disco e la sequenza estratta quando ha un manifesto locale. Il recupero in coda rispetta le esclusioni; il ripristino esplicito di una pagina rimuove la sua esclusione dopo la scrittura riuscita.
+
+
+Un'opera può nascere da un PDF sul computer invece che da un manifesto remoto
+(change OpenSpec `pdf-import`). `ImportPdfDialog` chiama
+`pdfImportService.importPdfAsNewWork`: prima i file, poi le righe, così un PDF
+non valido non lascia righe orfane.
+
+- `import_pdf_document` (`pdfpages::import`) copia il file in transito, lo valida
+  con `integrity::FileKind::Pdf`, conta le pagine con `count_pages` (rifiuta
+  protetti, malformati e oltre 512 MB), lo promuove in `document.pdf` e scrive
+  `document.json` con `importedFrom: "local_file"`. Il manifesto facoltativo si
+  valida sulla sequenza dei canvas di Presentation 2/3, indipendentemente dai servizi Image API, e si conserva come
+  `source-manifest.json` accanto al documento; `read_manifest_file` ne ricava i
+  dati con `iiif::discovery::preview_from_manifest_bytes` e la biblioteca con
+  `recognitions` sull'indirizzo dichiarato, senza rete.
+- Cartella: con il manifesto quella della biblioteca riconosciuta, senza
+  manifesto la chiave riservata `local_import`, che non è registrata fra le
+  biblioteche e quindi non compare nella Ricerca.
+- Righe: `sources` + copia `pdf` **primaria** con `source_url =
+  glossa-import:<versione>` e i dati della biblioteca nel blob `metadata`. È
+  l'unico caso di PDF primario: la primaria porta i dati dell'opera. I campi
+  scritti a mano vanno in `source_field_overrides`; il manifesto caricato dopo
+  (`importSourceManifest`) aggiorna i valori di base senza cancellare le
+  correzioni, a differenza di `resyncSourceFromManifest`.
+- `importPdfIntoWork` riempie la riga PDF dichiarata dalla biblioteca, se c'è,
+  conservandone i metadati e registrando la chiave del deposito usata, o ne crea una non primaria.
+
+**Estrazione.** `enqueue_pdf_extraction` crea, se manca, la copia a immagini
+`<versione pdf>-img` (`iiif_manifest`, mai primaria, `source_url =
+glossa-import:<id>`) e mette in coda `pdf_page_extraction` (`extract:<versione
+pdf>`, `Cpu`, `Resumable`). Il gestore (`pdfpages::PdfPageExtractionJob`) apre il
+PDF con `hayro` e disegna una pagina alla volta in `spawn_blocking`, alla scala
+che porta la pagina alla larghezza dell'immagine incorporata più grande
+(ripiego 300 dpi, tetto 10 000 px): nei PDF di Internet Archive sfondo e
+inchiostro sono immagini separate, e solo il disegno le unisce. Ogni pagina
+passa da transito e promozione in `pages/max/NNNN.jpg` (JPEG 90) con la riga in
+`pages.jsonl` e la miniatura; la ripresa salta le pagine già presenti. A fine
+giro scrive un manifesto Presentation 3 generato (un canvas per pagina del PDF,
+etichette dal manifesto caricato solo a conteggi uguali, indirizzi
+`glossa-import:`) e `expected_asset_count`. Le pagine non disegnabili finiscono
+nell'errore `extraction_incomplete:<pagine>`. `has_active_version_work`
+conosce il nuovo tipo su entrambe le copie.
+
+Il limite di 512 MB vale prima della lettura in memoria, anche per un PDF già scaricato. Prima di scrivere la prima pagina il lavoro registra l’impronta dei byte nella cartella della sequenza. Ripresa, nuova importazione e nuovo download controllano la stessa impronta. Se differisce, o mancano prove sull’origine di immagini esistenti, Glossa conserva immagini e associazioni e segnala il problema. L’associazione successiva del manifesto e la pubblicazione finale dell’estrazione serializzano la scrittura delle etichette, mantenendo identificativi, ordine e dimensioni dei canvas.
+
+Il catalogo usa il PDF primario per i metadati e il conteggio del documento, e l’inventario della sequenza per le operazioni sulle immagini. Un PDF importato presente sul disco rende l’opera disponibile anche prima dell’estrazione. Lo Studio conserva il collegamento della trascrizione al PDF e risolve la sequenza estratta dello stesso documento per l’OCR quando trova il manifesto locale e almeno una pagina.
+
+**Nessuna rete.** Lo schema `glossa-import:` blocca la rete in un punto solo per
+i byte di pagina (`httpcache::commands::resolve` risponde `page_not_local`) e
+nei comandi che contatterebbero una biblioteca: `inspect_manifest`, `open_work`,
+`enqueue_source_download`, `enqueue_pdf_download`. Nella finestra la scheda non
+offre riallineamento né scaricamento per queste copie, e l'OCR controlla con
+`hasLocalPage` che la pagina sia sul computer prima di mettere in coda
+(`pageNotExtracted`); sul solo PDF il comando dice `needsExtractedPages`.
 
 ### Riconoscimento e ricerca per biblioteca
 
@@ -2312,3 +2420,11 @@ L’eccezione non deve estendersi a funzioni che aprano database ricevuti da ter
 verificare se ammettono `libsqlite3-sys` ≥ 0.39; allora aggiornare `sqlx`,
 `rusqlite` e il plugin insieme, togliere il `--ignore` dalla CI e rieseguire
 l’audit. Tutti gli altri controlli restano attivi.
+
+### Identità delle copie e unione di opere
+
+La lettura del confronto acquisisce nello stesso snapshot SQLite le due opere, le correzioni, le versioni, i documenti, le esclusioni e le appartenenze. Completa le prove con l’inventario e i manifesti presenti nel deposito. Le identità sono qualificate per biblioteca. L’ARK di Gallica si confronta anche quando è presente soltanto nel manifesto del PDF. Titolo, autore e anno concordanti o una notizia comune suggeriscono la stessa edizione. Date o volumi discordanti restano espliciti. Un identificativo della scansione concorde prevale nel giudizio di provenienza, mantenendo visibili le differenze bibliografiche. Negli altri casi Glossa indica dati insufficienti.
+
+La base proposta privilegia la sequenza online, poi le appartenenze già registrate. La transazione immediata ricontrolla i due snapshot e i lavori attivi. Il risultato mantiene gli identificativi delle versioni e delle pagine. Le correzioni del risultato si esprimono rispetto alla base scelta. Il registro conserva gli originali, le scelte, il rimando dall’opera ritirata e la chiave di idempotenza. Un nuovo tentativo dopo il commit ritrova il risultato. I percorsi del deposito restano ancorati a biblioteca e versione. Ogni PDF dichiarato è associato alla sequenza che lo dichiara e le estrazioni mantengono il proprio PDF. La navigazione sincronizzata in Studio richiede la copia originaria o la relazione PDF–estrazione con conteggi concordanti.
+
+Aprendo Copie, la verifica usa `declaration_origin` per trovare tutti i manifesti online senza un PDF dichiarato. Una lettura fallita lascia la verifica ripetibile e le dichiarazioni lette dalle altre copie vengono comunque registrate. Il catalogo numera le copie dello stesso tipo e mostra l’etichetta dichiarata e la provenienza disponibili.

@@ -1,4 +1,4 @@
-import { Eraser } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eraser } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CatalogSearchField, IconButton, Select } from '../ui';
 import { ACTIVE_FILTER_CLASSNAME, QUICK_FILTER_CLASSNAME } from '../ui/catalogStyles';
@@ -80,11 +80,14 @@ export function LibraryQuickFilters({ filters, onChange, counts, providerLabel, 
       ))}
       <Select
         value={filters.sort}
-        onChange={(sort) => onChange({ ...filters, sort: sort as LibrarySort })}
+        onChange={(sort) => onChange({ ...filters, sort: sort as LibrarySort, reversed: false })}
         options={LIBRARY_SORTS.map((sort) => ({ value: sort, label: t(`areas.library.filters.sort.${sort}`) }))}
         ariaLabel={t('areas.library.filters.sortLabel')}
         className={QUICK_FILTER_CLASSNAME}
       />
+      <IconButton size="sm" title={t('areas.library.reverseOrder')} onClick={() => onChange({ ...filters, reversed: !filters.reversed })}>
+        {Boolean(filters.reversed) !== ['added', 'opened'].includes(filters.sort) ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
+      </IconButton>
       <Select
         value={grouping}
         onChange={(value) => onGrouping(value as LibraryGrouping)}
@@ -94,7 +97,7 @@ export function LibraryQuickFilters({ filters, onChange, counts, providerLabel, 
       />
       {hasActiveLibraryFilters(filters) && (
         <IconButton size="sm" title={t('areas.library.filters.clear')}
-          onClick={() => onChange({ ...EMPTY_LIBRARY_FILTERS, shelf: filters.shelf, collectionId: filters.collectionId, sort: filters.sort })}>
+          onClick={() => onChange({ ...EMPTY_LIBRARY_FILTERS, shelf: filters.shelf, collectionId: filters.collectionId, sort: filters.sort, reversed: filters.reversed })}>
           <Eraser size={13} />
         </IconButton>
       )}
