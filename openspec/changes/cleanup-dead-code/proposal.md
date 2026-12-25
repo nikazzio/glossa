@@ -20,10 +20,8 @@ Tolte circa 20 voci che sono **avanzi** (la loro ultima chiamata è sparita
 quando la schermata o il flusso sono stati rifatti, oppure non sono mai state
 collegate e nessuna issue aperta le richiede):
 
-- **Biblioteca e Ricerca**: cancellazione dei file di una singola
-  digitalizzazione (la rimozione di un'opera usa già quella per l'opera
-  intera), preparazione del deposito (la cartella si crea già da sola), tre
-  conteggi della vecchia Dashboard, l'elenco di tutti i progetti;
+- **Biblioteca e Ricerca**: preparazione del deposito (la cartella si crea già
+  da sola), tre conteggi della vecchia Dashboard, l'elenco di tutti i progetti;
 - **Trascrizioni**: l'elenco dei segmenti, sostituito dal testo per pagina;
 - **Traduzioni**: conteggi di dizionari e memoria frasi, calcolo dei blocchi
   consigliati (dalla sandbox tolta), anteprima della divisione manuale, un
@@ -87,8 +85,7 @@ Nessuna: nessun comportamento cambia, quindi nessuna specifica cambia
 - Codice dell'interfaccia: servizi dati (deposito, progetti, dizionari, memoria
   frasi, trascrizioni), utilità, un componente della barra del documento, un
   hook, uno store, tipi, testi `common.relative.*` in italiano e inglese.
-- Motore: tre comandi non più registrati (preparazione del deposito,
-  cancellazione dei file di una digitalizzazione, prova del database
-  vettoriale) e un metodo dei provider.
+- Motore: due comandi non più registrati (preparazione del deposito, prova del
+  database vettoriale) e un metodo dei provider.
 - Documentazione per sviluppatori: paragrafi sulla rimozione di un'opera.
 - Nessuna dipendenza, migrazione o dato toccati.

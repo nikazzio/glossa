@@ -303,6 +303,24 @@ fn versions_of_source(app: &tauri::AppHandle, source_id: &str) -> Result<Vec<Str
         .map_err(|error| error.to_string())
 }
 
+/// Cancella i file di una sola copia: serve quando l'importazione di un PDF
+/// non riesce a registrarla in catalogo.
+#[tauri::command]
+pub async fn delete_version_files(
+    app: tauri::AppHandle,
+    writes: State<'_, crate::db::DbWriteCoordinator>,
+    provider_key: String,
+    version_id: String,
+) -> Result<FreedSpace, String> {
+    let _write_guard = writes.lock().await;
+    refuse_while_version_working(&app, &version_id)?;
+    let root = root_of(&app)?;
+    if !root.is_dir() {
+        return Err("vault_unreachable".to_string());
+    }
+    wipe_version(&root, &provider_key, &version_id)
+}
+
 /// Le cartelle di una copia, scaricate e ricavate, sotto ogni chiave di
 /// biblioteca che le ospita.
 fn wipe_version(

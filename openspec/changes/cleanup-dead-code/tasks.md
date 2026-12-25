@@ -2,7 +2,7 @@
 
 ## 1. Interfaccia: servizi dati
 
-- [x] 1.1 Riverificare e togliere `listSegments`, `initializeVault`, `deleteVersionFiles`, `countGlossaryEntries`, `countPhraseMemoryEntries`; verificare con ricerca a parola intera che non restino riferimenti
+- [x] 1.1 Riverificare e togliere `listSegments`, `initializeVault`, `countGlossaryEntries`, `countPhraseMemoryEntries`; verificare con ricerca a parola intera che non restino riferimenti
 - [x] 1.2 Riverificare e togliere `listAllProjects`, `listRecentPipelineRuns`, `getDashboardOverviewStats` e i casi di `getDashboardOverviewStats` in `projectService.test.ts`; verificare che i test rimasti del file passino
 
 ## 2. Interfaccia: utilità, store, componenti, tipi, testi
@@ -14,7 +14,7 @@
 
 ## 3. Motore
 
-- [x] 3.1 Togliere i comandi `initialize_vault`, `delete_version_files`, `vec_ping` e la loro registrazione; verificare con ricerca che nessuna stringa di comando resti in `src/` ed `e2e/`
+- [x] 3.1 Togliere i comandi `initialize_vault`, `vec_ping` e la loro registrazione; verificare con ricerca che nessuna stringa di comando resti in `src/` ed `e2e/`
 - [x] 3.2 Togliere il metodo `api_key_env_var` dal trait dei provider e da tutte le implementazioni, compreso il provider di prova; verificare con `cargo clippy --all-targets -- -D warnings`
 - [x] 3.3 Controllare a mano gli aiuti usati dai comandi tolti (funzioni `pub` non segnalate dal compilatore) e togliere solo quelli rimasti senza usi; verificare con `cargo fmt --check` e clippy
 - [x] 3.4 Correggere in `docs-dev/ARCHITECTURE.md` i paragrafi che indicano `delete_version_files` come strada della rimozione di un'opera; verificare che il testo corrisponda a `delete_source_files`

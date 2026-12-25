@@ -122,6 +122,11 @@ export async function freeVersionDocument(
   return invoke<FreedSpace>('free_version_document', { providerKey, versionId });
 }
 
+/** Toglie dal deposito la copia di un PDF importato che non è entrata in catalogo. */
+export async function deleteVersionFiles(providerKey: string, versionId: string): Promise<FreedSpace> {
+  return invoke<FreedSpace>('delete_version_files', { providerKey, versionId });
+}
+
 /**
  * Cancella dal deposito tutto quello che le copie di un'opera hanno — manifesto,
  * miniature, pagine e documento — quando l'opera esce dalla Biblioteca. Vale

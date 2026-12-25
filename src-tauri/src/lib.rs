@@ -210,6 +210,7 @@ pub fn run() {
             vault::commands::free_version_document,
             vault::commands::page_local_copies,
             vault::commands::forget_page,
+            vault::commands::delete_version_files,
             vault::commands::delete_source_files,
             vault::commands::choose_vault_folder,
             vault::commands::use_default_vault_folder,

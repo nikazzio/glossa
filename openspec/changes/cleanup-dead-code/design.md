@@ -40,7 +40,6 @@ Interfaccia (`src/`):
 |---|---|---|---|
 | `listSegments` | `services/transcriptionService.ts` | sostituita dal testo per pagina (set. 2026) | — |
 | `initializeVault` | `services/vaultService.ts` | mai collegata; la radice si crea già negli altri comandi del deposito | — |
-| `deleteVersionFiles` | `services/vaultService.ts` | sostituita da `deleteSourceFiles` (set. 2026) | — |
 | `countGlossaryEntries`, `countPhraseMemoryEntries` | `services/glossaryService.ts`, `services/phraseMemoryService.ts` | vecchia Dashboard (set. 2026) | — |
 | `listAllProjects`, `listRecentPipelineRuns`, `getDashboardOverviewStats` | `services/projectService.ts` | vecchia Dashboard e catalogo Traduzioni rifatto | `projectService.test.ts` (casi di `getDashboardOverviewStats`) |
 | `recommendChunkCount` | `utils/index.ts` | sandbox tolta (#362) | `utils.test.ts` (relativi casi) |
@@ -58,7 +57,6 @@ Motore (`src-tauri/src/`):
 | Voce | Posizione | Nota |
 |---|---|---|
 | comando `initialize_vault` | `vault/commands.rs` + `lib.rs` | `ensure_root` e `classify_folder` restano: usati da altri comandi |
-| comando `delete_version_files` | `vault/commands.rs` + `lib.rs` | `wipe_version` resta: lo usa `delete_source_files` |
 | comando `vec_ping` | `vector/mod.rs` + `lib.rs` | comando di prova del primo prototipo |
 | metodo `api_key_env_var` | trait in `llm/provider.rs`, provider e provider di prova in `llm/tests.rs` | commento «reserved for future tooling», nessuna issue |
 
