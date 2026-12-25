@@ -218,7 +218,7 @@ export type SourceStatus = 'active' | 'archived';
  *
  * Il motore e il database accettano una correzione per ognuno di questi;
  * quali siano davvero modificabili da schermata è una scelta a parte, ancora
- * da fare (vedi STATO_SESSIONE_2.0.md).
+ * da fare.
  */
 export const SOURCE_FIELDS = [
   'title', 'kind', 'primary_language', 'creator', 'date',

@@ -8,7 +8,6 @@ Leggere solo i documenti pertinenti al lavoro corrente.
 | comportamento e confini del prodotto | `PRODUCT_ARCHITECTURE_2_0.md` |
 | componenti o regole visive | `UI_DESIGN_SYSTEM.md` |
 | priorità e lavoro futuro | `ROADMAP_2_0.md` |
-| attività aperte della sessione | `../STATO_SESSIONE_2.0.md` |
 | **comportamento visibile all'utente** | **guida in-app (`help.*` in `src/i18n/it.json` e `en.json`) e documentazione pubblica `docs/` + `docs/en/`** |
 
 La riga in grassetto non è un promemoria: è la regola di documentazione
