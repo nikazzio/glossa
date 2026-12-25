@@ -1095,6 +1095,7 @@
     "delete": "Elimina",
     "edit": "Modifica",
     "loading": "Caricamento",
+    "retry": "Riprova",
     "refresh": "Aggiorna",
     "save": "Salva",
     "all": "Tutti",
@@ -1532,6 +1533,8 @@
       "sizeCapLoadFailed": "Impossibile leggere la misura scelta per quest'opera",
       "sizeCapSaveFailed": "Impossibile salvare la misura per quest'opera",
       "removeMessageWithFiles": "Sparisce dalla Biblioteca insieme ai suoi collegamenti, e vengono eliminate anche le {{size}} già scaricate. Per tenere l'opera e liberare solo lo spazio c'è il comando apposta.",
+      "removeBlockedTitle": "L’opera è collegata a una traduzione",
+      "removeBlockedByTranslations": "Per toglierla dalla Biblioteca elimina prima: {{names}}.",
       "removeFailed": "Non è stato possibile togliere l'opera",
       "optimizeAction": "Riduci le immagini per liberare spazio",
       "optimizeQueued": "Ottimizzazione messa in coda.",
@@ -3277,7 +3280,7 @@
             "title": "Archiviare, liberare spazio o eliminare",
             "paragraphs": [
               "Archivia nasconde l’opera dall’elenco attivo e conserva i file. La successiva proposta di liberare spazio è facoltativa.",
-              "Libera spazio elimina le pagine scaricate e conserva la scheda. Eliminare una versione locale rimuove solo quella versione. Eliminare l’opera rimuove invece scheda, collegamenti e file, senza cestino.",
+              "Libera spazio elimina le pagine scaricate e conserva la scheda. Eliminare una versione locale rimuove solo quella versione. Eliminare l’opera rimuove invece scheda, collegamenti e file, senza cestino. Se una traduzione è stata creata da quell’opera, Glossa non la elimina e indica quale traduzione eliminare prima.",
               "Prima di eliminare file, completa o annulla i lavori che li stanno usando. Metterli in pausa non basta."
             ]
           },

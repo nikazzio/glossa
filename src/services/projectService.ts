@@ -177,6 +177,18 @@ export async function listProjectSourceVersions(): Promise<ProjectSourceVersion[
     JOIN sources s ON s.id=v.source_id WHERE s.status='active' ORDER BY s.title,v.label`);
 }
 
+/** I nomi delle traduzioni nate da una copia di quest'opera. */
+export async function listTranslationNamesOfSource(sourceId: string): Promise<string[]> {
+  const rows = await select<{ name: string }>(
+    `SELECT p.name FROM translation_origins o
+     JOIN source_versions v ON v.id = o.source_version_id
+     JOIN projects p ON p.id = o.project_id
+     WHERE v.source_id = $1 ORDER BY p.name`,
+    [sourceId],
+  );
+  return rows.map((row) => row.name);
+}
+
 export async function createProject(
   name: string,
   languages: WorkLanguages,

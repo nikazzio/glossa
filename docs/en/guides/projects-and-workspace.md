@@ -66,9 +66,9 @@ shelves on the right, search and quick filters above the list, three views
   in the three-dot menu. Clicking a row opens the editor.
 
 Current limits: the counts cover the project's first pipeline, the one the
-editor opens; a translation is not yet linked to the work or transcription it
-starts from, so there are no commands to open them, no library or century
-filters and no archiving.
+editor opens; a translation records the book chosen when it is created, but not
+the transcription it starts from. There are no commands to open or change the
+linked book, no library or century filters and no archiving.
 
 A translation saves itself shortly after the last edit, always as a whole:
 source text and every segment. During automatic translation saving waits for

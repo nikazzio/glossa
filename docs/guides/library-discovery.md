@@ -240,7 +240,7 @@ all'inizio del PDF non vengono saltate.
 | Archivia | Nasconde l’opera dal catalogo attivo e conserva i file; l’eventuale liberazione dello spazio richiede una scelta separata |
 | Libera spazio | Elimina le immagini scaricate, conservando scheda, manifesto e miniature |
 | Elimina una versione locale | Rimuove solo i file della versione selezionata |
-| Elimina l’opera | Rimuove scheda, collegamenti, i file di **tutte** le copie — immagini e documento — e la relativa cache |
+| Elimina l’opera | Rimuove scheda, collegamenti, i file di **tutte** le copie — immagini e documento — e la relativa cache. Se una traduzione è stata creata da quell’opera, va eliminata prima: Glossa ne mostra il nome |
 
 L’eliminazione non prevede un cestino. Le operazioni distruttive sui file
 richiedono che i lavori che possono modificarli siano conclusi o annullati;

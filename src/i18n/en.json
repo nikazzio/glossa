@@ -1095,6 +1095,7 @@
     "delete": "Delete",
     "edit": "Edit",
     "loading": "Loading",
+    "retry": "Retry",
     "refresh": "Refresh",
     "save": "Save",
     "all": "All",
@@ -1532,6 +1533,8 @@
       "sizeCapLoadFailed": "Could not read the size chosen for this work",
       "sizeCapSaveFailed": "Could not save the size for this work",
       "removeMessageWithFiles": "It disappears from the Library along with its links, and the {{size}} already downloaded are deleted too. To keep the work and only free the space, there is a command for that.",
+      "removeBlockedTitle": "This work is linked to a translation",
+      "removeBlockedByTranslations": "To remove it from the Library, first delete: {{names}}.",
       "removeFailed": "Could not remove the work",
       "optimizeAction": "Shrink the images to free up space",
       "optimizeQueued": "Optimisation queued.",
@@ -3277,7 +3280,7 @@
             "title": "Archiving, freeing space or deleting",
             "paragraphs": [
               "Archive hides the work from the active list and keeps its files. The subsequent offer to free space is optional.",
-              "Free space removes downloaded pages while keeping the record. Deleting a local version removes only that version. Deleting the work removes its record, links and files without a recycle bin.",
+              "Free space removes downloaded pages while keeping the record. Deleting a local version removes only that version. Deleting the work removes its record, links and files without a recycle bin. If a translation was created from that work, Glossa does not delete it and names the translation to delete first.",
               "Before deleting files, finish or cancel jobs that use them. Pausing is not enough."
             ]
           },

@@ -1051,9 +1051,9 @@ raggruppamento vivono in `utils/translationCatalogFilters.ts`; vista e
 raggruppamento sono preferenze persistite (`translationsView`,
 `translationsGrouping` in `uiStore`), il filtro workspace segue l'indirizzo.
 Comandi di riga: rinomina (`renameProject`) ed elimina (`removeProject`, che
-cancella davvero: i progetti non hanno archivio). Nessun legame con opera o
-trascrizione: `translation_origins` resta non scritta fino alla strada «da una
-trascrizione».
+cancella davvero: i progetti non hanno archivio). `translation_origins`
+registra il libro scelto alla creazione (`source_level`); il caso
+`transcription` non è ancora scritto.
 
 Creazione «da zero» (`CreateProjectDialog`): nome, workspace e file
 facoltativo. Il file si legge alla scelta con `importTextFile` (errori mappati
@@ -1800,7 +1800,8 @@ parole, mai il silenzio.
 Rimozione dell'opera: `delete_source_files` cancella le cartelle di **tutte** le
 copie del lavoro (le legge da `source_versions`): cancellare la sola copia di
 catalogo lascerebbe il documento sul disco fino al passaggio dello spazzino
-delle cartelle orfane.
+delle cartelle orfane. `delete_version_files` cancella invece una sola copia:
+serve all'importazione di un PDF che non riesce a registrarsi in catalogo.
 
 Lettura: `document_bytes` serve i byte grezzi (`tauri::ipc::Response`) con un
 tetto di 256 MB, `open_document_externally` apre il file con il lettore del
@@ -2225,6 +2226,10 @@ finestra, informata dal visore del totale del manifesto, rilegge la scheda una
 volta sola per digitalizzazione.
 
 ### Rimozione di un'opera e cache dei byte
+
+Se una traduzione è nata da una copia dell'opera (`translation_origins`), la
+rimozione si ferma prima di toccare i file e l'interfaccia nomina le traduzioni
+da eliminare. Lo stesso vincolo sta nello schema.
 
 Togliere un'opera dalla biblioteca esegue `delete_source_files` (manifesto,
 miniature, pagine, documento e copie ricavate di tutte le copie spariscono dal
