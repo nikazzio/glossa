@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { EASE_EDITORIAL, MOTION_DURATION, MOTION_SHIFT } from '../layout/motion';
 import { AREA_PAPER_CLASSNAME, AreaHeading, CatalogViewSwitch, EmptyState, IconButton, ListReveal, Spinner } from '../ui';
-import { CATALOG_GROUP_HEADER_CLASSNAME } from '../ui/catalogStyles';
+import { CATALOG_EXPANDABLE_CLASSNAME, CATALOG_GRID_CLASSNAME, CATALOG_GRID_FRAME_CLASSNAME, CATALOG_GROUP_HEADER_CLASSNAME } from '../ui/catalogStyles';
 import { useSourceLibraryStore } from '../../stores/sourceLibraryStore';
 import { useLibrarySavedViewsStore } from '../../stores/librarySavedViewsStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
@@ -458,7 +458,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                         <LibraryCatalogTable
                           entries={group.entries}
                           sort={filters.sort}
-                          reversed={filters.reversed}
+                          reversed={Boolean(filters.reversed)}
                           grouped={grouping !== 'none'}
                           onSort={(sort) => changeFilters({ ...filters, sort, reversed: sort === filters.sort && !filters.reversed })}
                           providerLabel={(entry) => (entry.providerKey ? providerLabel(entry.providerKey) : undefined)}
@@ -467,10 +467,11 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                           handlersFor={rowHandlers}
                         />
                       ) : (
-                        <div className={view === 'grid' ? 'grid items-start grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 py-4' : '@container flex flex-col gap-2 py-2'}>
+                        <div className={CATALOG_GRID_FRAME_CLASSNAME}>
+                        <div className={view === 'grid' ? CATALOG_GRID_CLASSNAME : 'flex flex-col gap-2 py-2'}>
                           {group.entries.map((entry, index) => (
                             <ListReveal key={entry.source.id} index={index} stagger={firstReveal}
-                              className="min-w-0">
+                              className={view === 'grid' ? CATALOG_EXPANDABLE_CLASSNAME : 'min-w-0'}>
                               <LibraryCatalogRow
                                 entry={entry}
                                 view={view}
@@ -487,6 +488,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                               />
                             </ListReveal>
                           ))}
+                        </div>
                         </div>
                       )}
                     </section>

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { BookOpen, ClipboardList, Files, GitMerge } from 'lucide-react';
+import { BookOpen, ClipboardList, Files, GitMerge, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogCancelButton, DialogConfirmButton, Select } from '../ui';
+import { Dialog, DialogCancelButton, DialogConfirmButton, IconButton, Select, Spinner } from '../ui';
 import { InspectorSection } from './InspectorSection';
 import {
   confirmMerge,
@@ -133,20 +133,22 @@ export function LibraryMergeDialog({
         </p>
       )}
       {!pair && (
-        <p role="status">
+        <div role="status">
           {message ? (
-            <button
+            <IconButton
+              size="sm"
+              title={t('common.retry')}
               onClick={() => {
                 setMessage('');
                 setAttempt((n) => n + 1);
               }}
             >
-              {t('common.retry')}
-            </button>
+              <RefreshCw size={13} />
+            </IconButton>
           ) : (
-            t('merge.loading')
+            <Spinner size={14} label={t('merge.loading')} className="flex items-center gap-2 text-sm text-editorial-muted" />
           )}
-        </p>
+        </div>
       )}
       {pair && result && (
         <div className="space-y-5">
@@ -226,6 +228,7 @@ export function LibraryMergeDialog({
                             {a && b && a !== b && (
                               <input
                                 type="radio"
+                                className="mr-1 accent-editorial-accent focus-visible:outline-2 focus-visible:outline-editorial-accent"
                                 name={field}
                                 checked={
                                   selected === pair[i].source.id &&

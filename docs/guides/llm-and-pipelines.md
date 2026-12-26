@@ -10,7 +10,7 @@ ricevono; la [guida al documento](./document-pipeline) descrive i comandi operat
 
 ## Unità di lavoro
 
-Il frammento è l’unità di esecuzione, revisione e ripresa. La segmentazione
+Il chunk è l’unità di esecuzione, revisione e ripresa. La segmentazione
 permette di elaborare solo una parte del documento, conservare risultati
 intermedi e ripetere una fase senza ricalcolare l’intero testo.
 
@@ -27,7 +27,7 @@ nella richiesta.
 | Refine | Sorgente, contesto e bozza precedente | Traduzione rivista completa |
 | Format | Testo già tradotto e istruzioni di formattazione | Correzioni di struttura e sintassi Markdown |
 | Judge | Sorgente, traduzione e criteri di valutazione | Valutazione e problemi strutturati |
-| Coherence | Traduzioni e contesto dei frammenti vicini | Segnalazioni di incoerenza tra frammenti |
+| Coherence | Traduzioni e contesto dei chunk vicini | Segnalazioni di incoerenza tra chunk |
 
 La fase Format usa un prompt separato: non riceve il Contesto di traduzione, il glossario, le frasi
 della memoria né il contesto sorgente della traduzione. Il glossario compare una
@@ -54,7 +54,7 @@ al revisore.
 ## Contesto e risorse
 
 Il glossario specifica la terminologia richiesta. La memoria di frasi fornisce
-solo i riferimenti selezionati per il frammento. Gli esempi di traduzione
+solo i riferimenti selezionati per il chunk. Gli esempi di traduzione
 orientano invece lo stile a livello di pipeline.
 
 La struttura delle richieste e il riuso del prefisso sono descritti in

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LibraryCatalogArea } from './LibraryCatalogArea';
 import { deleteSourceFiles } from '../../services/vaultService';
 import { listTranslationNamesOfSource } from '../../services/projectService';
+import { listTranscriptionsOfSource } from '../../services/transcriptionCatalogService';
+import { listTranslationCatalog, type TranslationCatalogEntry } from '../../services/translationCatalogService';
 import { toast } from 'sonner';
 import { useSourceLibraryStore } from '../../stores/sourceLibraryStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
@@ -69,6 +71,9 @@ vi.mock('../../services/vaultService', async (importOriginal) => {
     freeVersionPages: vi.fn().mockResolvedValue({ deletedFiles: 0, freedBytes: 0 }),
   };
 });
+
+vi.mock('../../services/transcriptionCatalogService', () => ({ listTranscriptionsOfSource: vi.fn().mockResolvedValue([]) }));
+vi.mock('../../services/translationCatalogService', () => ({ listTranslationCatalog: vi.fn().mockResolvedValue([]) }));
 
 vi.mock('../../services/projectService', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../services/projectService')>(),
@@ -300,51 +305,41 @@ describe('LibraryCatalogArea', () => {
     expect(screen.getByText('308/328')).toBeInTheDocument();
   });
 
-  it('le misure presenti si elencano tutte, senza chiamarne una «risoluzione piena»', () => {
-    useSourceLibraryStore.setState({
-      catalog: [
-        entry({
-          localPages: 328,
-          expectedPages: 328,
-          principalSize: '2000',
-          sizes: [
-            { sizeTag: '2000', pages: 328, bytes: 1_000, missing: 0, derived: false },
-            { sizeTag: 'max', pages: 3, bytes: 900, missing: 0, derived: false },
-          ],
-        }),
+  it('nei dettagli una copia sta in una riga: pagine, posto e peso, senza le risoluzioni', () => {
+    const copy: CatalogCopy = {
+      id: 'v1', sourceId: 's1', label: 'primary', versionKind: 'iiif_manifest', sourceUrl: 'https://x.test/m.json',
+      isPrimary: true, createdAt: '2026-01-01', expectedPages: 328, providerKey: 'gallica', pages: 328,
+      localPages: 328, bytes: 1_900, hasDocument: false, principalSize: '2000',
+      sizes: [
+        { sizeTag: '2000', pages: 328, bytes: 1_000, missing: 0, derived: false },
+        { sizeTag: 'max', pages: 3, bytes: 900, missing: 0, derived: false },
       ],
-    });
-
+    };
+    useSourceLibraryStore.setState({ catalog: [entry({ localPages: 328, expectedPages: 328, copies: [copy] })] });
     render(<LibraryCatalogArea />);
-
-    expect(screen.getByText(/areas\.library\.sizesShort/)).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'areas.library.catalogDetails' }));
+
+    const copies = screen.getByRole('region', { name: 'areas.library.details.copies' });
+    expect(copies).toHaveTextContent('areas.library.details.onComputer');
+    expect(copies).not.toHaveTextContent('max');
   });
 
-  it('due misure con lo stesso numero di pagine non rendono casuale quale sia la principale', () => {
-    // Lo stesso libro scaricato due volte con tetti diversi. Quale sia la
-    // principale lo dichiara il deposito: senza quel dato, confrontare i
-    // conteggi qui sceglierebbe la prima delle due e l'altra diventerebbe
-    // «un'aggiunta» — ma l'aggiunta va detta una volta, non a caso.
-    useSourceLibraryStore.setState({
-      catalog: [
-        entry({
-          localPages: 328,
-          expectedPages: 328,
-          principalSize: 'max',
-          sizes: [
-            { sizeTag: '2000', pages: 328, bytes: 1_000, missing: 0, derived: false },
-            { sizeTag: 'max', pages: 328, bytes: 3_000, missing: 0, derived: false },
-          ],
-        }),
-      ],
-    });
-
+  it('dai dettagli si aprono le trascrizioni e le traduzioni nate dal libro', async () => {
+    vi.mocked(listTranscriptionsOfSource).mockResolvedValueOnce([{ id: 'doc-1', title: 'Minuta', pagesWithText: 3, verifiedPages: 1 }]);
+    vi.mocked(listTranslationCatalog).mockResolvedValueOnce([
+      { id: 'p1', name: 'Versione italiana', sourceId: 's1' }, { id: 'p2', name: 'Di un altro libro', sourceId: 's9' },
+    ] as TranslationCatalogEntry[]);
+    useSourceLibraryStore.setState({ catalog: [entry()] });
     render(<LibraryCatalogArea />);
 
-    // Nessuna delle due è «l'aggiunta»: si elencano tutt'e due, e la riga non
-    // deve scegliere una principale per raccontarlo.
-    expect(screen.getByText(/areas\.library\.sizesShort/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'areas.library.catalogDetails' }));
+
+    expect(await screen.findByRole('button', { name: /Versione italiana/ })).toBeInTheDocument();
+    expect(screen.queryByText('Di un altro libro')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Minuta/ }));
+    expect(useUiStore.getState().location).toMatchObject({ area: 'transcriptions', documentId: 'doc-1' });
   });
 
   it('dice quante pagine ha l opera senza doverla aprire', () => {
@@ -1520,14 +1515,14 @@ describe('LibraryCatalogArea', () => {
     for (const view of ['Grid', 'List']) {
       fireEvent.click(screen.getByRole('button', { name: 'areas.library.view' + view }));
       const [first, second] = screen.getAllByRole('button', { name: 'areas.library.catalogDetails' });
-      const body = document.getElementById(first.getAttribute('aria-controls')!);
       expect(first).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(first);
       expect(first).toHaveAttribute('aria-expanded', 'true');
-      expect(body).toHaveAttribute('aria-hidden', 'false');
+      expect(document.getElementById(first.getAttribute('aria-controls')!)).toBeInTheDocument();
       expect(second).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(first);
-      expect(body).toHaveAttribute('inert');
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('region', { name: 'areas.library.details.book' })).not.toBeInTheDocument();
     }
   });
 

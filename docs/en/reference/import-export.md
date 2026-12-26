@@ -5,7 +5,7 @@ title: Import and export
 # Import and export
 
 Import creates a project’s source text. Export generates a document from
-pipeline segments. Neither operation replaces an
+pipeline chunks. Neither operation replaces an
 [application backup](./backup-and-restore).
 
 ## Import formats
@@ -41,20 +41,20 @@ footnotes requires manual work. See [Annotations and notes](../guides/annotation
 | Markdown | Text and markup, including annotations when supplied to export |
 | HTML | A document generated from Markdown |
 | DOCX | A document generated from Markdown by the backend |
-| Bilingual Markdown | Source and translation per segment, completed assessment ratings and audit findings |
+| Bilingual Markdown | Source and translation per chunk, completed assessment ratings and audit findings |
 
-Standard formats use the source text where a segment has no translation.
+Standard formats use the source text where a chunk has no translation.
 **Export does not certify that a translation is complete.** Bilingual export
 explicitly marks missing translations and does not insert annotations through
 the same path as Markdown export.
 
 ## Separators and formatting
 
-Segment separators are available only for TXT and Markdown. HTML, DOCX and
+Chunk separators are available only for TXT and Markdown. HTML, DOCX and
 bilingual output use their own composition rules. DOCX output is generated
 from the current Markdown text and does not necessarily recreate the imported
 document’s layout.
 
-Before delivery, check incomplete segments, annotations, footnotes and the
+Before delivery, check incomplete chunks, annotations, footnotes and the
 structure of the generated file. Cancelling the save dialog does not create
 an export.

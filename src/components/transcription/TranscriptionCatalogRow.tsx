@@ -1,7 +1,7 @@
 import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AREA_INK_CLASSNAME, CommandBar, CompletionBar, RenameField, Tooltip, type RowCommand } from '../ui';
-import { ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
+import { CATALOG_CARD_CLASSNAME, ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
 import { CachedThumbnail } from '../common/CachedThumbnail';
 import { WorkIdentity, type WorkIdentityData } from '../common/WorkIdentity';
 import { DOCUMENT_TITLE_MAX } from '../../services/transcriptionService';
@@ -75,7 +75,7 @@ export function TranscriptionCatalogRow({ entry, workspaceName, commands, renami
   );
   const name = (
     <Tooltip label={entry.document.title} variant="panel" className="w-full min-w-0">
-      <span className="block line-clamp-2 font-display text-lg italic leading-snug text-editorial-ink">
+      <span className="line-clamp-2 font-display text-lg italic leading-snug text-editorial-ink">
         {entry.document.title}
       </span>
     </Tooltip>
@@ -109,7 +109,7 @@ export function TranscriptionCatalogRow({ entry, workspaceName, commands, renami
     <article
       className={`group/row ${
         isGrid
-          ? 'flex h-full flex-col justify-between gap-2 rounded-2xl border border-editorial-border bg-surface-elevated p-3'
+          ? `flex flex-col justify-between gap-2 border-editorial-border ${CATALOG_CARD_CLASSNAME}`
           : 'flex items-start gap-3 rounded px-1 py-2.5'
       }${archived ? ' opacity-60' : ''}`}
     >

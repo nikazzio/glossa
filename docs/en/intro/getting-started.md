@@ -27,13 +27,13 @@ connection under **Settings → Models**.
 
 1. Create a workspace: a group of projects and shared resources.
 2. Create a project in that workspace and import a document.
-3. Check the extracted text and segment boundaries in the import preview.
+3. Check the extracted text and chunk boundaries in the import preview.
 4. Set the languages of the work, pipeline mode, providers and models for the active stages.
-5. Run a test on a representative segment and compare the result with the source.
-6. Process the remaining segments, review the translations and export the document.
+5. Run a test on a representative chunk and compare the result with the source.
+6. Process the remaining chunks, review the translations and export the document.
 
 The [translation guide](../guides/document-pipeline) explains execution and
-segment states. To work with digitised material, start with
+chunk states. To work with digitised material, start with
 [source search](../guides/source-search).
 
 ## Running from source

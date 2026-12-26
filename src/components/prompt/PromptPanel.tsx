@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import type { ModelProvider, PromptTemplate, PromptTemplateContext, PromptTemplateWorkflow } from '../../types';
 import { usePromptTemplateStore } from '../../stores/promptTemplateStore';
 import { llmService } from '../../services/llmService';
-import { FIELD_MONO_CLASSNAME, IconButton, SectionLabel } from '../ui';
+import { FIELD_MONO_CLASSNAME, IconButton, SectionLabel, Tooltip } from '../ui';
 import { describePromptSource } from '../pipeline/promptSource';
 import { PromptTemplateLibrary } from './PromptTemplateLibrary';
 
@@ -141,7 +141,7 @@ export function PromptPanel({
       <div className="flex items-center justify-between gap-2 border-b border-rule pb-1.5">
         <div className="flex min-w-0 items-center gap-2">
           <SectionLabel icon={FileText} label={label} hint={hint} />
-          {sourceLabel ? <span className="min-w-0 truncate text-xs text-editorial-muted" title={sourceLabel}>{sourceLabel}</span> : null}
+          {sourceLabel ? <Tooltip label={sourceLabel} className="min-w-0"><span className="truncate text-xs text-editorial-muted">{sourceLabel}</span></Tooltip> : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {editing ? (

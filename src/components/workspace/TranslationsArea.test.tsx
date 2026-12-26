@@ -20,12 +20,12 @@ vi.mock('../../stores/projectStore');
 const ALPHA: TranslationCatalogEntry = {
   id: 'p1', name: 'Fiore dei Liberi', workspaceId: 'ws-1', workspaceName: 'Alpha',
   sourceLanguage: 'Italian', targetLanguage: 'English', updatedAt: '2026-07-15T10:00:00.000Z',
-  chunkCount: 0, translatedChunks: 0, verifiedChunks: 0,
+  chunkCount: 0, translatedChunks: 0, verifiedChunks: 0, sourceId: null,
 };
 const BETA: TranslationCatalogEntry = {
   id: 'p2', name: 'Vadi', workspaceId: 'ws-2', workspaceName: 'Beta',
   sourceLanguage: 'Latin', targetLanguage: 'Italian', updatedAt: '2026-07-14T10:00:00.000Z',
-  chunkCount: 4, translatedChunks: 4, verifiedChunks: 4,
+  chunkCount: 4, translatedChunks: 4, verifiedChunks: 4, sourceId: null,
 };
 
 const mockOpenProjectInWorkspace = vi.fn().mockResolvedValue(undefined);

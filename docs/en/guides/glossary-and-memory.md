@@ -1,21 +1,21 @@
 ---
-title: Dictionaries and glossary
+title: Glossaries
 ---
 
-# Dictionaries and glossary
+# Glossaries
 
-Dictionaries contain reusable terminology entries. A pipeline glossary is
+Glossaries contain reusable terminology entries. A pipeline glossary is
 the set of terms assigned to a translation. Each entry maps a source term
 to the required target wording and may include usage notes.
 
-## Managing dictionaries
+## Managing glossaries
 
 Open **Language Resources** in the workspace. The window separates
-dictionaries, prompt templates and phrases. The dictionary tab lets you
+glossaries, prompt templates and phrases. The glossary tab lets you
 create, rename, duplicate and delete resources, edit entries and import CSV
 or TSV data.
 
-Import from resources creates a new dictionary in the selected workspace,
+Import from resources creates a new glossary in the selected workspace,
 named after the file. The icon command opens the file picker; the preview
 shows the first entries. For Excel, you can map source, translation and notes
 columns before confirming.
@@ -23,13 +23,13 @@ columns before confirming.
 ## Sharing and local overrides
 
 **General language resources** offer the same management. The workspace
-filter shows every linked dictionary, including shared dictionaries; it also
-supports all dictionaries or those without a workspace. This filter narrows
+filter shows every linked glossary, including shared glossaries; it also
+supports all glossaries or those without a workspace. This filter narrows
 the list: general resources always read and edit originals. Select a
-destination workspace to create, import or copy a dictionary. Search checks
-dictionary names.
+destination workspace to create, import or copy a glossary. Search checks
+glossary names.
 
-In an open dictionary the sharing icon identifies the **Shared original**;
+In an open glossary the sharing icon identifies the **Shared original**;
 the shield identifies **Local corrections**. Its hint explains where changes apply; in guest
 workspaces the adjacent plus explains that new entries are added to the shared
 original. Existing source terms cannot be renamed through a local override.
@@ -38,24 +38,24 @@ Entries show source and translation side by side, without opening fields for
 the entire list. The pencil edits a pair; the notebook shows its notes.
 **+** inserts an entry at the top and focuses the term, making it immediately
 visible. The check finishes editing the entry: changes still need to be saved
-with the dictionary’s disk command.
+with the glossary’s disk command.
 
 Plus and the disk remain in the entry header while you scroll.
-The disk saves edited entries. Copy lists dictionaries with their source
+The disk saves edited entries. Copy lists glossaries with their source
 workspace and marks the selected one; export offers CSV and Excel side by side. **Save and close** respects the same scope; a
 failed save keeps the window open. **Close without saving** discards changes.
 Rename and delete apply to the shared original; deletion requires
 confirmation. CSV and Excel exports contain saved original entries.
 
-A dictionary can be linked to multiple workspaces. Links share the same
-resource; a copy creates an independent dictionary. Workspace overrides and
+A glossary can be linked to multiple workspaces. Links share the same
+resource; a copy creates an independent glossary. Workspace overrides and
 exclusions change the local view of entries without altering the shared original.
 
-Use the assignment control to attach a dictionary to the project. The
+Use the assignment control to attach a glossary to the project. The
 **Glossary** tab in the Tools column shows the full assigned glossary, with the
 number of terms in its title; the highlight command colours the terms in the
 sheets and, while on, shows the colour legend;
-in the Glossary tab of the pipeline configuration you assign the dictionary and
+in the Glossary tab of the pipeline configuration you assign the glossary and
 edit its terms, saving them with the disk icon.
 
 ## Use during translation
@@ -67,7 +67,7 @@ including after formatting.
 
 DeepL Hybrid can create a DeepL glossary from assigned terms, subject to
 language-pair and service constraints. This is a remote resource distinct
-from the local dictionary.
+from the local glossary.
 
 ## Highlighting
 
@@ -107,10 +107,10 @@ model, without separators between fields.
 | Resource | Role |
 | --- | --- |
 | Glossary | Required terminology for the project |
-| Phrase memory | Bilingual pairs selected as references for a segment |
-| Translation examples | Approved segments that guide pipeline style |
+| Phrase memory | Bilingual pairs selected as references for a chunk |
+| Translation examples | Approved chunks that guide pipeline style |
 
 See [Phrase memory and examples](./phrase-memory) for extraction, selection
 and saving of bilingual pairs.
 
-Dictionary and prompt lists distinguish each entry with one muted background shared by its text and expanded details. The dictionary title pencil replaces the name in place, keeping commands on the same row; Enter saves, Escape cancels.
+Glossary and prompt lists distinguish each entry with one muted background shared by its text and expanded details. The glossary title pencil replaces the name in place, keeping commands on the same row; Enter saves, Escape cancels.

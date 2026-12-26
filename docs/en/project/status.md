@@ -17,7 +17,7 @@ your installed version with the
 - IIIF viewing, downloads, local versions, image reduction and integrity checks.
 - Translation workspaces and projects with text import and segmentation.
 - Standard, Editorial and DeepL Hybrid pipelines with revision and assessment.
-- Dictionaries, phrase memory, examples, annotations and translation history.
+- Glossaries, phrase memory, examples, annotations and translation history.
 - Translation export and application-data backups.
 
 ## Current limitations

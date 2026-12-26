@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
-import { FilePen, FileText, Images } from 'lucide-react';
+import { FilePen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { createDocument } from '../../services/transcriptionService';
@@ -7,7 +7,7 @@ import { getLibrarySourceDetail, listLibraryCatalog } from '../../services/libra
 import { isImportUrl } from '../../services/importedCopies';
 import { versionInventory } from '../../services/inventoryService';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
-import { Dialog, DialogCancelButton, DialogConfirmButton, FIELD_CLASSNAME, FieldLabel, LinkChip, SegmentedControl, Select } from '../ui';
+import { Dialog, DialogCancelButton, DialogConfirmButton, FIELD_CLASSNAME, FieldLabel, LinkChip, Select } from '../ui';
 import type { LibraryCatalogEntry } from '../../types';
 
 const MAX_SOURCE_RESULTS = 8;
@@ -305,15 +305,15 @@ export function CreateTranscriptionDialog({
         {readableVersions.length > 1 && (
           <div className="space-y-1.5">
             <FieldLabel block>{t('transcription.chooseStartingCopy')}</FieldLabel>
-            <SegmentedControl
+            <Select
               value={chosenVersionId ?? readableVersions[0].id}
               onChange={setChosenVersionId}
+              className="w-full"
               ariaLabel={t('transcription.chooseStartingCopy')}
               options={readableVersions.map((version) => ({
                 value: version.id,
                 label: t(version.versionKind === 'pdf' ? 'transcription.sourcePdf' : version.extracted ? 'areas.library.extractedImages' : 'transcription.sourceImages')
                   + (readableVersions.filter(v=>v.versionKind===version.versionKind && v.extracted===version.extracted).length>1 ? ' · '+version.label : ''),
-                icon: version.versionKind === 'pdf' ? <FileText size={14} /> : <Images size={14} />,
               }))}
             />
           </div>

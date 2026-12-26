@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { settingsService } from '../../services/llmService';
 import { FieldLabel, FIELD_MONO_CLASSNAME, IconButton } from '../ui';
+import { commandTitle } from '../../utils/commandTitle';
 
 interface ApiKeyInputProps {
   label: string;
@@ -89,7 +90,7 @@ export function ApiKeyInput({ label, provider, onKeyChange }: ApiKeyInputProps) 
             size="sm"
             onClick={handleSave}
             disabled={saving || !keyValue.trim()}
-            title={t('settings.save')}
+            title={commandTitle(t, t('settings.save'), keyValue.trim() || saving ? null : t('settings.reasonKeyMissing'))}
             className="shrink-0"
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}

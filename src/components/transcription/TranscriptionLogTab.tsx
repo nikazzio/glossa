@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, ListTree, RotateCw } from 'lucide-react';
+import { ChevronRight, ListTree, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { loadTranscriptionOperationLogs, type PersistedLogEntry } from '../../services/dbService';
 import { onJobChanged, OCR_JOB_TYPE } from '../../services/jobsService';
@@ -183,7 +183,7 @@ export function TranscriptionLogTab({
                 disabled={loading}
                 className={`${CONSOLE_COMMAND_CLASSNAME} text-terminal-secondary`}
               >
-                <RotateCw size={14} className={loading ? 'animate-spin' : undefined} aria-hidden="true" />
+                <RefreshCw size={14} className={loading ? 'animate-spin' : undefined} aria-hidden="true" />
               </button>
             </Tooltip>
           </>
@@ -205,7 +205,7 @@ export function TranscriptionLogTab({
                 disabled={loading}
                 className={`${CONSOLE_COMMAND_CLASSNAME} text-terminal-secondary`}
               >
-                <RotateCw size={14} aria-hidden="true" />
+                <RefreshCw size={14} aria-hidden="true" />
               </button>
             </Tooltip>
           </div>

@@ -24,10 +24,9 @@ export function TabButton({ buttonId, active, disabled, onClick, onKeyDown, labe
       role="tab"
       aria-selected={active}
       aria-controls={controls}
-      aria-disabled={disabled}
-      className={disabled ? 'cursor-not-allowed opacity-40' : undefined}
+      disabled={disabled}
       tabIndex={active || disabled ? 0 : -1}
-      onClick={() => { if (!disabled) onClick(); }}
+      onClick={onClick}
       onKeyDown={onKeyDown}
       title={label}
       ariaLabel={label}

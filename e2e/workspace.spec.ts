@@ -30,7 +30,7 @@ test('crea un progetto e apre la sua schermata di importazione', async ({ page }
   await page.getByRole('button', { name: 'Archivio E2E' }).click();
   await expect(page.getByRole('heading', { name: 'Archivio E2E' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Nuovo libro' }).click();
+  await page.getByRole('button', { name: 'Nuova traduzione' }).click();
   await page.getByPlaceholder('Nome del progetto...').fill('Manoscritto E2E');
   await page.getByRole('button', { name: 'Crea', exact: true }).click();
 

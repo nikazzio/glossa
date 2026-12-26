@@ -27,7 +27,7 @@ pipelines, appear in short form in the bar (see
 | Stages | Service, model, prompt and options for each stage; context memory |
 | Quality control | Refinement loop, assessment model, assessment and consistency prompts |
 | Memory | Phrase memory and translation examples (off in DeepL mode) |
-| Glossary | Assigned dictionary and its terms |
+| Glossary | Assigned glossary and its terms |
 | Prompt preview | Every request piece by piece: stages, audit, coherence, DeepL request |
 
 While the pipeline runs the window stays open and readable, but a veil locks
@@ -158,8 +158,8 @@ placeholder for chunk text. Logs retain the actual request without credentials.
 ## Examples and context
 
 A pipeline can hold up to five translation examples, added from a verified
-segment’s Audit tab and edited in the Memory tab. [Phrase memory](../guides/phrase-memory)
-instead supplies references selected for an individual segment.
+chunk’s Audit tab and edited in the Memory tab. [Phrase memory](../guides/phrase-memory)
+instead supplies references selected for an individual chunk.
 [Prompt caching](../guides/context-and-caching) has provider-specific rules.
 
 ## Cost estimates

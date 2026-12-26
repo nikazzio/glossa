@@ -4,7 +4,7 @@ title: Assessment and review
 
 # Assessment and review
 
-Automated assessment, labelled **Audit** in the interface, compares a segment’s
+Automated assessment, labelled **Audit** in the interface, compares a chunk’s
 translation with its source. The consistency check is a separate review of
 translations across the document. Both produce findings for a reviewer to assess.
 
@@ -26,7 +26,7 @@ assessments; schema compliance concerns the response format.
 
 ## Review procedure
 
-1. Open the translated segment’s **Audit** tab.
+1. Open the translated chunk’s **Audit** tab.
 2. Compare each finding with the source and translation.
 3. Edit the text manually or rerun the relevant stage.
 4. Use **Re-evaluate** to update the assessment without translating again.
@@ -40,8 +40,8 @@ annotation type.
 
 ## Document consistency
 
-After completing the segments, run the consistency check. It examines
-translations with neighbouring translated segments as context, without
+After completing the chunks, run the consistency check. It examines
+translations with neighbouring translated chunks as context, without
 comparing them with the source. It uses the dedicated prompt under
 **Quality Control** and displays results in **Document** → **Coherence**, in
 the Tools column.

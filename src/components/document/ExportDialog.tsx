@@ -1,7 +1,7 @@
-import { AlertTriangle, Download, FileText, Rows3 } from 'lucide-react';
+import { AlertTriangle, Download } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogConfirmButton, DialogCancelButton, SectionLabel } from '../ui';
+import { Dialog, DialogConfirmButton, DialogCancelButton, Select, SettingRow } from '../ui';
 import type { TranslationChunk } from '../../types';
 
 export type ExportFormat = 'txt' | 'md' | 'html' | 'docx' | 'bilingual';
@@ -11,6 +11,7 @@ const SEPARATOR_OPTIONS = [
   { key: 'hr', value: '\n\n---\n\n' },
   { key: 'asterisk', value: '\n\n* * *\n\n' },
 ] as const;
+type SeparatorKey = (typeof SEPARATOR_OPTIONS)[number]['key'];
 
 const FORMAT_SUPPORTS_SEPARATOR: Record<ExportFormat, boolean> = {
   txt: true,
@@ -30,7 +31,7 @@ interface ExportDialogProps {
 export function ExportDialog({ chunks, markdownAware, onConfirm, onCancel }: ExportDialogProps) {
   const { t } = useTranslation();
   const [format, setFormat] = useState<ExportFormat>('txt');
-  const [separatorKey, setSeparatorKey] = useState<'blank' | 'hr' | 'asterisk'>('blank');
+  const [separatorKey, setSeparatorKey] = useState<SeparatorKey>('blank');
 
   const missingCount = chunks.filter((c) => !c.translationDisplayText.trim()).length;
   const separatorValue = SEPARATOR_OPTIONS.find((s) => s.key === separatorKey)?.value ?? '\n\n';
@@ -78,60 +79,20 @@ export function ExportDialog({ chunks, markdownAware, onConfirm, onCancel }: Exp
             </div>
           )}
 
-          {/* Formato */}
-          <div className="border-y border-rule bg-surface-panel px-4 py-4">
-            <div className="mb-2">
-              <SectionLabel icon={FileText} label={t('files.exportFormat')} />
-            </div>
-            <div className="space-y-1">
-              {formats.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setFormat(key)}
-                  className={`flex w-full items-center justify-between border-l-4 px-3 py-2.5 text-left text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent ${
-                    format === key
-                      ? 'border-l-editorial-accent bg-editorial-accent/8 text-editorial-accent'
-                      : 'border-l-transparent text-editorial-ink hover:border-l-editorial-border hover:bg-surface-hover/50 hover:text-editorial-accent'
-                  }`}
-                >
-                  <span>{label}</span>
-                  {format === key ? <span className="h-1.5 w-1.5 rounded-full bg-editorial-accent" aria-hidden="true" /> : null}
-                </button>
-              ))}
-            </div>
+          <div className="divide-y divide-rule border-y border-rule">
+            <SettingRow label={t('files.exportFormat')}>
+              <Select size="md" value={format} onChange={(value) => setFormat(value as ExportFormat)}
+                ariaLabel={t('files.exportFormat')}
+                options={formats.map(({ key, label }) => ({ value: key, label }))} />
+            </SettingRow>
+            {showSeparator && (
+              <SettingRow label={t('files.exportSeparator')}>
+                <Select size="md" value={separatorKey} onChange={(value) => setSeparatorKey(value as SeparatorKey)}
+                  ariaLabel={t('files.exportSeparator')}
+                  options={SEPARATOR_OPTIONS.map((option) => ({ value: option.key, label: t(`files.exportSeparator_${option.key}`) }))} />
+              </SettingRow>
+            )}
           </div>
-
-          {/* Separatore */}
-          {showSeparator && (
-            <div className="border-y border-rule bg-surface-panel px-4 py-4">
-              <div className="mb-2">
-                <SectionLabel icon={Rows3} label={t('files.exportSeparator')} />
-              </div>
-              <div className="space-y-1">
-                {SEPARATOR_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setSeparatorKey(opt.key)}
-                    className={`flex w-full items-center justify-between gap-3 border-l-4 px-3 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent ${
-                      separatorKey === opt.key
-                        ? 'border-l-editorial-accent bg-editorial-accent/8 text-editorial-accent'
-                        : 'border-l-transparent text-editorial-ink hover:border-l-editorial-border hover:bg-surface-hover/50 hover:text-editorial-accent'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3">
-                      <span className="text-sm">{t(`files.exportSeparator_${opt.key}`)}</span>
-                      <span className="font-mono text-xs text-editorial-muted/70">
-                        {opt.key === 'blank' ? '↵↵' : opt.key === 'hr' ? '---' : '* * *'}
-                      </span>
-                    </span>
-                    {separatorKey === opt.key ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-editorial-accent" aria-hidden="true" /> : null}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
       </div>
     </Dialog>
   );

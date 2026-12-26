@@ -12,6 +12,7 @@ import {
 import { customProviderProfileSchema } from '../../schemas/externalData';
 import { FieldLabel, FIELD_CLASSNAME, FIELD_MONO_CLASSNAME, IconButton, PanelSection, SECTION_SETTING_LIST_CLASSNAME, ToggleRow } from '../ui';
 import type { CustomProviderProfile } from '../../types';
+import { commandTitle } from '../../utils/commandTitle';
 
 interface ProfileFormState {
   name: string;
@@ -189,7 +190,7 @@ function ProfileForm({
             tone="default"
             onClick={handleTest}
             disabled={testing || !form.baseUrl.trim()}
-            title={t('settings.customProvider.test')}
+            title={commandTitle(t, t('settings.customProvider.test'), form.baseUrl.trim() ? null : t('settings.customProvider.reasonAddressMissing'))}
           >
             {testing ? <Loader2 size={13} className="animate-spin" /> : <Wifi size={13} />}
           </IconButton>
@@ -212,7 +213,7 @@ function ProfileForm({
           tone="default"
           onClick={handleSave}
           disabled={saving || !form.name.trim() || !form.baseUrl.trim()}
-          title={t('settings.save')}
+          title={commandTitle(t, t('settings.save'), form.name.trim() && form.baseUrl.trim() ? null : t('settings.customProvider.reasonFieldsMissing'))}
         >
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
         </IconButton>

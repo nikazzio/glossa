@@ -38,7 +38,7 @@ Remote endpoints require HTTPS; HTTP is accepted only for `localhost`,
 
 In a stage, select Custom, choose the profile and enter the model identifier.
 OpenAI compatibility describes the protocol; it does not guarantee support
-for every option or response format. Use the connection test and a segment
+for every option or response format. Use the connection test and a chunk
 trial to verify the configuration.
 
 ## Ollama

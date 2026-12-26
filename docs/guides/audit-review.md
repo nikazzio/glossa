@@ -5,7 +5,7 @@ title: Valutazione e revisione
 # Valutazione e revisione
 
 La valutazione automatica, indicata come **Audit** nell’interfaccia, confronta
-la traduzione del frammento con il sorgente. La verifica di coerenza è un
+la traduzione del chunk con il sorgente. La verifica di coerenza è un
 controllo separato sulle traduzioni del documento. Entrambe producono
 segnalazioni da verificare durante la revisione.
 
@@ -27,7 +27,7 @@ identici né valutazioni corrette; il rispetto dello schema riguarda il formato.
 
 ## Procedura di revisione
 
-1. Apri la scheda **Audit** del frammento tradotto.
+1. Apri la scheda **Audit** del chunk tradotto.
 2. Confronta ciascuna segnalazione con originale e traduzione.
 3. Correggi il testo manualmente o riesegui la fase pertinente.
 4. Usa **Rivaluta** per aggiornare il giudizio senza ritradurre.
@@ -41,13 +41,13 @@ dall’esito automatico e dal tipo di annotazione.
 
 ## Coerenza del documento
 
-Dopo aver completato i frammenti, avvia il controllo di coerenza. Esamina
-le traduzioni con il contesto dei frammenti vicini, senza confrontarle con
+Dopo aver completato i chunk, avvia il controllo di coerenza. Esamina
+le traduzioni con il contesto dei chunk vicini, senza confrontarle con
 il sorgente. Usa il prompt dedicato in **Controllo qualità** e presenta
 i risultati in **Documento** → **Coerenza**, nella colonna Strumenti.
 
 Questo controllo può evidenziare variazioni terminologiche o stilistiche tra
-passaggi. Non sostituisce l’audit di fedeltà del singolo frammento.
+passaggi. Non sostituisce l’audit di fedeltà del singolo chunk.
 
 ## Interpretazione dei risultati
 

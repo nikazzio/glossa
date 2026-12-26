@@ -19,6 +19,8 @@ export interface TranslationFilters extends Record<TranslationFacet, string> {
   shelf: TranslationShelf;
   query: string;
   sort: TranslationSort;
+  /** L'ordine scelto, al contrario. */
+  reversed: boolean;
 }
 
 export const EMPTY_TRANSLATION_FILTERS: TranslationFilters = {
@@ -27,6 +29,7 @@ export const EMPTY_TRANSLATION_FILTERS: TranslationFilters = {
   workspaceId: '',
   languagePair: '',
   sort: 'edited',
+  reversed: false,
 };
 
 /** Separatore della chiave di una coppia di lingue: non compare nei nomi delle lingue. */
@@ -111,6 +114,7 @@ export function translationShelfCounts(catalog: TranslationCatalogEntry[], now: 
 export function orderTranslationCatalog(
   catalog: TranslationCatalogEntry[],
   sort: TranslationSort,
+  reversed = false,
 ): TranslationCatalogEntry[] {
   const byName = (a: TranslationCatalogEntry, b: TranslationCatalogEntry) => a.name.localeCompare(b.name);
   const compare: Record<TranslationSort, (a: TranslationCatalogEntry, b: TranslationCatalogEntry) => number> = {
@@ -118,7 +122,8 @@ export function orderTranslationCatalog(
     edited: (a, b) => timestampOf(b.updatedAt) - timestampOf(a.updatedAt),
     progress: (a, b) => translatedRatio(b) - translatedRatio(a) || byName(a, b),
   };
-  return [...catalog].sort(compare[sort]);
+  const ordered = [...catalog].sort(compare[sort]);
+  return reversed ? ordered.reverse() : ordered;
 }
 
 export function groupTranslationCatalog(

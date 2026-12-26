@@ -72,7 +72,7 @@ export function TranscriptionQuickFilters({ filters, onChange, counts, providerL
         ))}
         <Select
           value={filters.sort}
-          onChange={(sort) => onChange({ ...filters, sort: sort as TranscriptionSort })}
+          onChange={(sort) => onChange({ ...filters, sort: sort as TranscriptionSort, reversed: false })}
           options={TRANSCRIPTION_SORTS.map((sort) => ({ value: sort, label: t(`areas.transcriptions.catalog.filters.sort.${sort}`) }))}
           ariaLabel={t('areas.transcriptions.catalog.filters.sortLabel')}
           className={QUICK_FILTER_CLASSNAME}
@@ -86,7 +86,7 @@ export function TranscriptionQuickFilters({ filters, onChange, counts, providerL
         />
         {hasActiveTranscriptionFilters(filters) && (
           <IconButton size="sm" title={t('areas.transcriptions.catalog.filters.clear')}
-            onClick={() => onChange({ ...EMPTY_TRANSCRIPTION_FILTERS, shelf: filters.shelf, sort: filters.sort })}>
+            onClick={() => onChange({ ...EMPTY_TRANSCRIPTION_FILTERS, shelf: filters.shelf, sort: filters.sort, reversed: filters.reversed })}>
             <Eraser size={13} />
           </IconButton>
         )}

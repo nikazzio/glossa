@@ -13,13 +13,13 @@ contenere più pipeline, ciascuna con configurazione e risultati propri.
 | Ambito | Contenuto |
 | --- | --- |
 | Applicazione | Credenziali, connessioni ai provider, preferenze, catalogo delle fonti e lavori in background |
-| Workspace | Progetti, collegamenti alle opere e ai dizionari, memoria di frasi e modifiche terminologiche locali |
-| Progetto e pipeline | Testo sorgente, lingue, fasi, prompt, glossario assegnato, frammenti, traduzioni e revisione |
+| Workspace | Progetti, collegamenti alle opere e ai glossari, memoria di frasi e modifiche terminologiche locali |
+| Progetto e pipeline | Testo sorgente, lingue, fasi, prompt, glossario assegnato, chunk, traduzioni e revisione |
 
-Le opere e i dizionari possono essere collegati a più workspace senza duplicare
+Le opere e i glossari possono essere collegati a più workspace senza duplicare
 i dati. Modificare una voce condivisa e applicare una correzione locale al
 workspace sono operazioni distinte. La correzione locale non modifica la voce
-originale; creare una copia produce invece un dizionario indipendente.
+originale; creare una copia produce invece un glossario indipendente.
 
 ## Creazione e salvataggio
 
@@ -29,7 +29,7 @@ workspace e, facoltativo, il file da tradurre, negli stessi formati dell’impor
 dall’editor. Il file si legge appena scelto: se non è leggibile (un PDF
 scansionato senza testo, un file non in UTF-8) il motivo compare sotto il campo
 e non si crea nulla. Con **Crea** la traduzione si apre nell’editor con
-l’anteprima dell’import, dove si scelgono lingue e frammenti; chiudendo
+l’anteprima dell’import, dove si scelgono lingue e chunk; chiudendo
 l’anteprima la traduzione resta vuota e il file si importa poi dall’editor.
 Sotto **Libro e versione di origine** la riga mostra il titolo del libro scelto
 (troncato; titolo completo e copia compaiono nel suggerimento): l’icona del
@@ -40,11 +40,11 @@ i titoli lunghi.
 L’anteprima dell’import è la finestra standard dell’app, ampia e quasi a tutta
 altezza. In cima il nome del file e il titolo. A sinistra, in una colonna che
 scorre da sola: **Lingue dell’opera** (Partenza, poi Arrivo), **Modello**
-(servizio e modello) e **Suddivisione in frammenti** (suddivisione automatica,
+(servizio e modello) e **Suddivisione in chunk** (suddivisione automatica,
 titoli per il Markdown, accorpamento dei blocchi brevi finali, misure
-predefinite, ricalcolo). A destra i conteggi di parole, paragrafi e frammenti,
-la scelta fra vista a schede e vista a segmenti (piccole icone rotonde) e
-l’anteprima dei frammenti a tutta altezza. In fondo l’esito del controllo del
+predefinite, ricalcolo). A destra i conteggi di parole, paragrafi e chunk,
+la scelta fra vista a schede e vista a chunk (piccole icone rotonde) e
+l’anteprima dei chunk a tutta altezza. In fondo l’esito del controllo del
 conteggio delle parole, Annulla e Importa.
 Nome, descrizione e icona del workspace aiutano a riconoscerne l’appartenenza
 nelle diverse viste.
@@ -57,10 +57,10 @@ scaffali a destra, ricerca e filtri rapidi sopra l’elenco, tre viste (elenco,
 copertine, tabella).
 
 - **Riga**: nome in corsivo, sotto i nomi delle lingue di partenza e di arrivo, poi
-  workspace, frammenti tradotti sul totale, frammenti verificati e la barretta
-  di completamento, verde quando tutti i frammenti sono verificati.
+  workspace, chunk tradotti sul totale, chunk verificati e la barretta
+  di completamento, verde quando tutti i chunk sono verificati.
 - **Scaffali**: Tutte, Recenti (modificate negli ultimi 30 giorni), Da iniziare
-  (nessun frammento tradotto), In corso, Verificate (tutti i frammenti
+  (nessun chunk tradotto), In corso, Verificate (tutti i chunk
   verificati).
 - **Filtri rapidi**: workspace (resta anche uscendo e rientrando nella pagina)
   e coppia di lingue; ordine per nome, ultima modifica o avanzamento;
@@ -74,7 +74,7 @@ creazione, ma non la trascrizione da cui parte. Mancano i comandi per aprire o
 cambiare il libro collegato, i filtri per biblioteca e secolo e l’archiviazione.
 
 Una traduzione si salva da sola poco dopo l’ultima modifica, sempre per intero:
-testo di partenza e tutti i frammenti. Durante la traduzione automatica il
+testo di partenza e tutti i chunk. Durante la traduzione automatica il
 salvataggio attende la fine, perché la pipeline salva da sé. La barra di stato,
 in basso a destra, distingue modifiche non salvate, salvataggio in corso,
 salvato ed errore; il suggerimento riporta l’ora dell’ultimo salvataggio e,
@@ -83,8 +83,8 @@ dopo un errore, il motivo.
 Per salvare subito c’è il dischetto in cima al foglio della traduzione (su
 quello dell’originale quando è aperto solo l’originale), oppure `Ctrl + S`,
 che funziona anche mentre scrivi nei fogli. Il dischetto scrive anche una
-versione nello [storico](./document-pipeline#storico-del-frammento) di ogni
-frammento cambiato. È spento quando non c’è niente da salvare né versioni nuove
+versione nello [storico](./document-pipeline#storico-del-chunk) di ogni
+chunk cambiato. È spento quando non c’è niente da salvare né versioni nuove
 da scrivere, e durante la traduzione automatica; se un salvataggio
 fallisce diventa rosso e il suo clic riprova.
 
@@ -163,11 +163,11 @@ sinistra. In alto scegli il periodo (30 giorni, 6 mesi, tutto) e il workspace.
   numero centrale di giornate (mediana) e un intervallo. Servono almeno 3 giorni di
   lavoro.
 - *Costo per finire*: è la stessa stima che lo Studio mostra prima di avviare
-  la pipeline, sui frammenti che mancano.
+  la pipeline, sui chunk che mancano.
 - *Costi*: si usa il costo registrato della chiamata, oppure il listino se manca.
   Con prezzi mancanti la spesa totale e la proiezione sono indicate come non
   disponibili; il grafico mostra solo i costi noti. Il costo per mille parole
-  riguarda i frammenti completati nel periodo, includendo tutte le loro chiamate.
+  riguarda i chunk completati nel periodo, includendo tutte le loro chiamate.
   Questi importi non sostituiscono la fattura del fornitore.
 - *Percentuali*: accanto c'è un intervallo, cioè dove sta il valore vero con
   buona probabilità. Con pochi casi l'intervallo è largo.
@@ -191,7 +191,7 @@ stati prodotti; lo spostamento viene registrato nello storico.
 Archiviare un workspace lo esclude dall’elenco attivo e ne conserva il contenuto.
 Prima dell’eliminazione, la finestra di conferma permette di archiviare,
 trasferire il contenuto a un altro workspace oppure eliminarlo. Le opere e i
-dizionari collegati restano nel catalogo globale. L’eliminazione dei progetti
+glossari collegati restano nel catalogo globale. L’eliminazione dei progetti
 comprende invece i rispettivi dati di traduzione.
 
 ## Backup

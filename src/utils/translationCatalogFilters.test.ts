@@ -24,16 +24,16 @@ function entry(overrides: Partial<TranslationCatalogEntry>): TranslationCatalogE
     updatedAt: '2026-09-30 10:00:00',
     chunkCount: 0,
     translatedChunks: 0,
-    verifiedChunks: 0,
+    verifiedChunks: 0, sourceId: null,
     ...overrides,
   };
 }
 
 const empty = entry({ id: 'empty', name: 'Vuota' });
-const started = entry({ id: 'started', name: 'Avviata', chunkCount: 10, translatedChunks: 4, verifiedChunks: 2 });
+const started = entry({ id: 'started', name: 'Avviata', chunkCount: 10, translatedChunks: 4, verifiedChunks: 2, sourceId: null });
 const verified = entry({
   id: 'verified', name: 'Chiusa', workspaceId: 'ws-2', targetLanguage: 'English',
-  chunkCount: 3, translatedChunks: 3, verifiedChunks: 3, updatedAt: '2026-01-01 10:00:00',
+  chunkCount: 3, translatedChunks: 3, verifiedChunks: 3, sourceId: null, updatedAt: '2026-01-01 10:00:00',
 });
 const catalog = [empty, started, verified];
 

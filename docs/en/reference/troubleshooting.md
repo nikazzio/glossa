@@ -52,7 +52,7 @@ A UTF-8 error requires converting the text file to that encoding. For DOCX
 and PDF, check the extracted text before translating. A scanned PDF requires
 OCR outside the current import workflow.
 
-If the translation is unsuitable, test a representative segment and compare
+If the translation is unsuitable, test a representative chunk and compare
 stage outputs. Check the glossary, selected references and instructions.
 Inconsistent assessments must be checked against the text; do not apply a
 change solely because a model proposed it.

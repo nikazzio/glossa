@@ -146,6 +146,13 @@ describe('transcription catalog order and groups', () => {
     expect(ids(orderTranscriptionCatalog(catalog, 'edited'))).toEqual(['b', 'a']);
   });
 
+  it('reverses the order but keeps the ones without an author at the end', () => {
+    const by = (id: string, creator: string) => entry(id, { work: work(id, { fields: { ...EMPTY_SOURCE_FIELDS, creator } }) });
+    const catalog = [entry('a', { work: null }), by('b', 'Agrippa'), by('c', 'Marozzo')];
+    expect(ids(orderTranscriptionCatalog(catalog, 'creator'))).toEqual(['b', 'c', 'a']);
+    expect(ids(orderTranscriptionCatalog(catalog, 'creator', true))).toEqual(['c', 'b', 'a']);
+  });
+
   it('groups by library with the ones without a work at the end', () => {
     const catalog = [entry('a', { work: null }), entry('b'), entry('c', { work: work('c', { providerKey: 'mdz' }) })];
     const groups = groupTranscriptionCatalog(catalog, 'provider', (x, y) => x.localeCompare(y));

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Dialog, DialogConfirmButton, DialogCancelButton, Select } from '../ui';
+import { Dialog, DialogConfirmButton, DialogCancelButton, FIELD_CLASSNAME, FieldLabel, Select } from '../ui';
 import { listGlossaries, addGlossaryEntry, createGlossary } from '../../services/glossaryService';
 import { extractTermFromPhrase } from '../../services/llmService';
 import { usePipelineStore } from '../../stores/pipelineStore';
@@ -114,51 +114,37 @@ export function ExtractTermDialog({ sourcePhrase, targetPhrase, onClose, onSucce
       }
     >
       <div className="space-y-4">
-        <div>
-            <label className="mb-1 block caption-label">
-              {t('memory.sourcePhraseLabel')}
-            </label>
+        <div className="space-y-1.5">
+            <FieldLabel block>{t('memory.sourcePhraseLabel')}</FieldLabel>
             <div className="border-y border-rule py-2 text-xs text-editorial-muted font-mono leading-relaxed">
               {sourcePhrase}
             </div>
           </div>
 
-          <div>
-            <label htmlFor="extract-term-input"
-              className="mb-1 block caption-label">
-              {t('memory.termLabel')}
-            </label>
+          <div className="space-y-1.5">
+            <FieldLabel block htmlFor="extract-term-input">{t('memory.termLabel')}</FieldLabel>
             <input id="extract-term-input" type="text" value={isLoading ? '…' : term}
               onChange={(e) => setTerm(e.target.value)} disabled={isLoading}
               aria-label={t('memory.termLabel')}
-              className="w-full rounded-md border border-editorial-border bg-editorial-textbox px-3 py-2 text-sm text-editorial-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent disabled:opacity-50" />
+              className={FIELD_CLASSNAME} />
           </div>
 
-          <div>
-            <label htmlFor="extract-translation-input"
-              className="mb-1 block caption-label">
-              {t('glossary.translation')}
-            </label>
+          <div className="space-y-1.5">
+            <FieldLabel block htmlFor="extract-translation-input">{t('glossary.translation')}</FieldLabel>
             <input id="extract-translation-input" type="text" value={translation}
               onChange={(e) => setTranslation(e.target.value)}
-              className="w-full rounded-md border border-editorial-border bg-editorial-textbox px-3 py-2 text-sm text-editorial-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent" />
+              className={FIELD_CLASSNAME} />
           </div>
 
-          <div>
-            <label htmlFor="extract-notes-input"
-              className="mb-1 block caption-label">
-              {t('glossary.notes')} ({t('common.optional')})
-            </label>
+          <div className="space-y-1.5">
+            <FieldLabel block htmlFor="extract-notes-input">{t('glossary.notes')} ({t('common.optional')})</FieldLabel>
             <input id="extract-notes-input" type="text" value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-md border border-editorial-border bg-editorial-textbox px-3 py-2 text-sm text-editorial-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent" />
+              className={FIELD_CLASSNAME} />
           </div>
 
-          <div>
-            <label htmlFor="extract-glossary-select"
-              className="mb-1 block caption-label">
-              {t('glossary.selectGlossary')}
-            </label>
+          <div className="space-y-1.5">
+            <FieldLabel block htmlFor="extract-glossary-select">{t('glossary.selectGlossary')}</FieldLabel>
             <Select id="extract-glossary-select" value={selectedGlossaryId ?? ''}
               onChange={(value) => setSelectedGlossaryId(value || null)}
               ariaLabel={t('glossary.selectGlossary')}
@@ -176,7 +162,7 @@ export function ExtractTermDialog({ sourcePhrase, targetPhrase, onClose, onSucce
                 aria-label={t('glossary.newGlossaryNamePlaceholder')}
                 // eslint-disable-next-line jsx-a11y/no-autofocus -- campo che compare da un click esplicito (crea nuovo glossario)
                 autoFocus
-                className="mt-2 w-full rounded-md border border-editorial-border bg-editorial-textbox px-3 py-2 text-sm text-editorial-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent" />
+                className={`${FIELD_CLASSNAME} mt-2`} />
             )}
           </div>
       </div>

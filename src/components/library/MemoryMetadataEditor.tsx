@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Pencil, Plus, RefreshCcw, Ruler, Save, Tags, X } from 'lucide-react';
+import { Loader2, Pencil, Plus, RefreshCw, Ruler, Save, Tags, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { EmbeddingModel } from '../../types';
 import type { PhraseMemoryEntry } from '../../services/phraseMemoryService';
@@ -35,7 +35,7 @@ export function MemoryMetadataEditor({ entry, disabled, measuring = false, onMea
           ]} />
         <IconButton size="sm" onClick={() => onMeasure(model)} disabled={disabled || editingTags}
           title={t(measuring ? 'library.measureRunning' : exists ? 'library.recalculateMeasure' : 'library.addMeasure')}>
-          {measuring ? <Loader2 size={14} className="animate-spin" /> : exists ? <RefreshCcw size={14} /> : <Plus size={14} />}
+          {measuring ? <Loader2 size={14} className="animate-spin" /> : exists ? <RefreshCw size={14} /> : <Plus size={14} />}
         </IconButton>
       </div>
       {measuring && <span role="status" className="sr-only">{t('library.measureRunning')}</span>}

@@ -77,6 +77,12 @@ per filetti e separatori di elenco, `rule-faint` per quelli appena accennati
 `shadow-page-card`, `shadow-inset-highlight(-strong)`, `shadow-chunk-current-ring`:
 token con la variante scura, mai `shadow-[var(...)]`.
 
+## Parole
+
+Una cosa ha un nome solo, uguale in app, guida e documentazione: **chunk** (parte
+di testo da tradurre), **glossario** (termini, anche quelli di DeepL),
+**raccolta** (gruppo di opere), **memoria di frasi**.
+
 ## Tipografia
 
 - `font-display`: titoli di vista e valori editoriali.
@@ -103,9 +109,13 @@ Usare per ogni comando icon-only. Include tooltip, focus e varianti canoniche.
 - `tone`: `default | accent | danger | success | charcoal | muted | running`.
 - `size`: `xs | sm | md | lg`.
 - Toggle: `ariaPressed`.
+- `disabled`: il comando resta raggiungibile con il fuoco (`aria-disabled`) e non
+  agisce. Il motivo sta nel suggerimento, con `commandTitle(t, comando, motivo)`;
+  mentre il comando sta lavorando basta lo `Spinner`.
+- Stessa azione, stesso segno: `RefreshCw` riprova e aggiorna, `RotateCcw`
+  ripristina, `Save` salva, `FileUp` importa, `CircleCheck` verificato.
 - Tab: `role="tab"`, `aria-selected`, `aria-controls`; niente `ariaPressed`.
-- Tab disattivato per fase/stato: resta visibile e raggiungibile col focus,
-  ma `disabled` e il motivo va nel tooltip (`label` include il motivo, non
+- Tab disattivato per fase/stato: resta visibile, `disabled`, e il motivo va nel tooltip (`label` include il motivo, non
   solo il nome — sennò lo screen reader perde l'identità del comando). La
   navigazione da tastiera (freccie/Home/End) salta i tab disattivati invece
   di poterli attivare.
@@ -196,8 +206,7 @@ interattivi.
 Dentro una linguetta di colonna che raccoglie più viste (Memoria, Revisione,
 Documento nello Studio di traduzione) la fila sta in `SubTabsPanel`: ferma in
 cima, nome della vista aperta accanto in `font-display text-sm italic`, un solo
-corpo che scorre. Mai `SegmentedControl` per questo: è per le scelte con nome
-nelle impostazioni.
+corpo che scorre.
 
 Fila di linguette icona con la propria navigazione da tastiera: frecce, Home ed
 End, con il focus che segue la linguetta scelta come vuole il modello ARIA.
@@ -533,7 +542,7 @@ classi condivise stanno in `ui/catalogStyles.ts`. Un catalogo nuovo copia la
 Biblioteca pezzo per pezzo: nessuna riga, scaffale o barra di comandi scritta
 a mano.
 
-In Biblioteca il menu «Altri comandi» sta in alto a destra sulla copertina. Griglia ed elenco raccolgono fase, disponibilità e dati delle copie in una sola sezione «Dettagli» richiudibile con `InspectorSection`. Le righe dell’elenco hanno un bordo e uno spazio fra opere. La sezione occupa tutta la larghezza e affianca le copie quando lo spazio lo consente. In griglia le copertine si allineano in alto e ciascuna cresce con i propri dettagli. Le sezioni si aprono e chiudono gradualmente. Le schede del pannello destro entrano con una breve dissolvenza. Entrambe le transizioni rispettano la preferenza di movimento ridotto.
+In Biblioteca il menu «Altri comandi» sta in alto a destra sulla copertina. «Dettagli» (`LibraryCatalogDetails`) si apre a destra: dati dell’opera, lavoro collegato, copie in una riga ciascuna; risoluzioni e indirizzi stanno solo nella scheda dell’opera. Fra le copertine la scheda prende due posti (`CATALOG_EXPANDABLE_CLASSNAME`) e il riquadro scorre dentro la sua altezza, così la fila resta uguale; sotto i 33rem, con una colonna sola, il riquadro va sotto. In elenco occupa la metà destra della riga. Chiuso, il riquadro non resta nel DOM. Le tre griglie usano `CATALOG_GRID_FRAME_CLASSNAME`, `CATALOG_GRID_CLASSNAME` e `CATALOG_CARD_CLASSNAME`. Le schede del pannello destro entrano con una breve dissolvenza, che rispetta la preferenza di movimento ridotto.
 
 Nelle Trascrizioni la riga apre con il **nome** della trascrizione in
 `font-display` corsivo `text-lg`, e sotto l'opera in forma compatta
@@ -587,8 +596,9 @@ conteggio: sono comandi per l'insieme, quindi non sulla riga.
 ### Tabella di catalogo
 
 Accanto a righe e copertine, un catalogo può offrire la tabella: `table`
-semantica, intestazioni in maiuscoletto `text-[11px]`, quelle ordinabili come
-pulsanti con `aria-sort` e la scelta in verde. Il titolo resta in
+semantica, intestazione comune `CatalogTableHead`, ferma in cima, con le colonne ordinabili
+come pulsanti, `aria-sort`, freccia e scelta in verde; un secondo clic inverte
+l’ordine e chi non ha il dato resta in fondo. Il titolo resta in
 `font-display` corsivo su due righe al massimo, l'autore in grassetto, i dati
 secondari in `text-xs` muted. Selezione, trascinamento e comandi al passaggio
 sono gli stessi della riga. Il raggruppamento divide l'elenco in sezioni con
@@ -685,7 +695,7 @@ colonna vivono in `uiStore` e sopravvivono alla chiusura.
   spiegazione va nel `hint` della riga o del `SectionLabel`).
 - Scelta esclusiva: `SettingChoiceRow` (cerchietti `ChoiceDots` con il nome
   della scelta accanto) quando le opzioni hanno un'icona naturale, `Select`
-  `md` quando sono solo parole. Mai i riquadri larghi di `SegmentedControl`.
+  `md` quando sono solo parole.
 - Una cartella è una `FolderRow`, riga di un elenco: nome, percorso mono sotto,
   icona cartella a destra per sceglierne un'altra.
 - Sotto-linguette (`SettingsSubTabs`) senza filetto proprio: la separazione la

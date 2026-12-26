@@ -1,7 +1,7 @@
 import { Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AREA_INK_CLASSNAME, CommandBar, CompletionBar, RenameField, Tooltip, type RowCommand } from '../ui';
-import { ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
+import { CATALOG_CARD_CLASSNAME, ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
 import type { TranslationCatalogEntry } from '../../services/translationCatalogService';
 import { isFullyVerified, translatedRatio } from '../../utils/translationCatalogFilters';
 import { useLanguageLabel } from '../../hooks/useLanguageLabel';
@@ -64,7 +64,7 @@ export function TranslationCatalogRow({ entry, commands, renaming, onRename, onR
     <span className="block min-w-0">
       {!renaming && (
         <Tooltip label={entry.name} variant="panel" className="w-full min-w-0">
-          <span className="block line-clamp-2 font-display text-lg italic leading-snug text-editorial-ink">{entry.name}</span>
+          <span className="line-clamp-2 font-display text-lg italic leading-snug text-editorial-ink">{entry.name}</span>
         </Tooltip>
       )}
       <span className="block truncate text-sm text-editorial-ink">{languages}</span>
@@ -81,7 +81,7 @@ export function TranslationCatalogRow({ entry, commands, renaming, onRename, onR
     <article
       className={`group/row ${
         isGrid
-          ? 'flex h-full flex-col justify-between gap-2 rounded-2xl border border-editorial-border bg-surface-elevated p-3'
+          ? `flex flex-col justify-between gap-2 border-editorial-border ${CATALOG_CARD_CLASSNAME}`
           : 'flex items-start gap-3 rounded px-1 py-2.5'
       }`}
     >

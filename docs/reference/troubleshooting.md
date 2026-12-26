@@ -54,7 +54,7 @@ Un errore UTF-8 richiede di convertire il file di testo in quella codifica.
 Per DOCX e PDF controlla il testo estratto prima di tradurre. Un PDF di sole
 scansioni richiede un’operazione OCR esterna al percorso di importazione attuale.
 
-Se la resa non è adeguata, prova un frammento rappresentativo e confronta
+Se la resa non è adeguata, prova un chunk rappresentativo e confronta
 gli output delle fasi. Controlla glossario, riferimenti selezionati e istruzioni.
 Una valutazione incoerente va verificata sul testo: non applicare correzioni
 solo perché proposte dal modello.

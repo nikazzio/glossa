@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Layers, RotateCw } from 'lucide-react';
+import { Layers, RefreshCw } from 'lucide-react';
 import { Select, SettingRow, ToggleRow, PanelSection } from '../ui';
 import {
   getAutoResumeDownloads,
@@ -94,10 +94,10 @@ export function JobsSettingsTab() {
         </div>
       </PanelSection>
 
-      <PanelSection icon={RotateCw} label={t('settings.jobs.reopening')}>
+      <PanelSection icon={RefreshCw} label={t('settings.jobs.reopening')}>
         <div className="border-b border-rule py-2.5">
           <ToggleRow
-            icon={<RotateCw size={13} />}
+            icon={<RefreshCw size={13} />}
             label={t('settings.jobs.autoResume')}
             checked={autoResume}
             onChange={() => void changeAutoResume(!autoResume)}
