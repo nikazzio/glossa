@@ -29,6 +29,7 @@ import {
   type ImportFields,
   type ManifestFile,
   type PdfFacts,
+  type PickedFile,
 } from '../../services/pdfImportService';
 import { errorMessage, logger } from '../../utils/logger';
 import { humanSize } from '../../utils';
@@ -36,10 +37,6 @@ import { humanSize } from '../../utils';
 type TextField = 'title' | 'creator' | 'date' | 'pageUrl';
 
 const EMPTY_FIELDS: ImportFields = { title: '', creator: '', date: '', language: null, pageUrl: '' };
-
-function fileName(path: string): string {
-  return path.split(/[\\/]/).pop() ?? path;
-}
 
 /** I campi proposti dal manifesto: sono i dati della biblioteca. */
 function fieldsFromManifest(manifest: ManifestFile, knownLanguage: (code: string) => boolean): ImportFields {
@@ -71,10 +68,10 @@ export function ImportPdfDialog({
 }) {
   const { t, i18n } = useTranslation();
   const catalog = useLanguageCatalog();
-  const [pdfPath, setPdfPath] = useState<string | null>(null);
+  const [pdfFile, setPdfFile] = useState<PickedFile | null>(null);
   const [pdf, setPdf] = useState<PdfFacts | null>(null);
   const [pdfInvalid, setPdfInvalid] = useState(false);
-  const [manifestPath, setManifestPath] = useState<string | null>(null);
+  const [manifestFile, setManifestFile] = useState<PickedFile | null>(null);
   const [manifest, setManifest] = useState<ManifestFile | null>(null);
   const [fields, setFields] = useState<ImportFields>(EMPTY_FIELDS);
   const [fromManifest, setFromManifest] = useState<ImportFields | null>(null);
@@ -92,10 +89,10 @@ export function ImportPdfDialog({
 
   useEffect(() => {
     if (open) return;
-    setPdfPath(null);
+    setPdfFile(null);
     setPdf(null);
     setPdfInvalid(false);
-    setManifestPath(null);
+    setManifestFile(null);
     setManifest(null);
     setFields(EMPTY_FIELDS);
     setFromManifest(null);
@@ -105,17 +102,17 @@ export function ImportPdfDialog({
 
   const choosePdf = async () => {
     const selection = pdfRequest.current;
-    const path = await pickPdfFile(t('areas.library.importPdfPick'));
-    if (!path || selection !== pdfRequest.current) return;
+    const file = await pickPdfFile(t('areas.library.importPdfPick'));
+    if (!file || selection !== pdfRequest.current) return;
     const request = ++pdfRequest.current;
-    setPdfPath(path);
+    setPdfFile(file);
     setPdf(null);
     setPdfInvalid(false);
     try {
-      const facts = await inspectPdfFile(path);
+      const facts = await inspectPdfFile(file);
       if (request !== pdfRequest.current) return;
       setPdf(facts);
-      setFields((current) => (current.title.trim() ? current : { ...current, title: fileStem(path) }));
+      setFields((current) => (current.title.trim() ? current : { ...current, title: fileStem(file.name) }));
     } catch (error: unknown) {
       if (request !== pdfRequest.current) return;
       logger.debug('library.import.pdfInvalid', { reason: errorMessage(error) });
@@ -125,15 +122,15 @@ export function ImportPdfDialog({
 
   const chooseManifest = async () => {
     const selection = manifestRequest.current;
-    const path = await pickManifestFile(t('areas.library.importManifestPick'));
-    if (!path || selection !== manifestRequest.current) return;
+    const file = await pickManifestFile(t('areas.library.importManifestPick'));
+    if (!file || selection !== manifestRequest.current) return;
     const request = ++manifestRequest.current;
     setManifest(null);
     setFromManifest(null);
-    setManifestPath(path);
+    setManifestFile(file);
     setReadingManifest(true);
     try {
-      const read = await readManifestFile(path);
+      const read = await readManifestFile(file);
       if (request !== manifestRequest.current) return;
       const proposed = fieldsFromManifest(read, (code) => Boolean(catalog?.languages.get(code)));
       setManifest(read);
@@ -141,7 +138,7 @@ export function ImportPdfDialog({
       setFields(proposed);
     } catch (error: unknown) {
       if (request !== manifestRequest.current) return;
-      setManifestPath(null);
+      setManifestFile(null);
       logger.debug('library.import.manifestUnreadable', { reason: errorMessage(error) });
       toast.error(t('areas.library.importManifestUnreadable'));
     } finally {
@@ -152,7 +149,7 @@ export function ImportPdfDialog({
   const clearManifest = () => {
     manifestRequest.current++;
     setReadingManifest(false);
-    setManifestPath(null);
+    setManifestFile(null);
     setManifest(null);
     setFromManifest(null);
   };
@@ -161,17 +158,17 @@ export function ImportPdfDialog({
   const isFromManifest = (field: keyof ImportFields) =>
     Boolean(fromManifest && fromManifest[field] && fromManifest[field] === fields[field]);
 
-  const canImport = Boolean(pdfPath && pdf && !pdfInvalid && !readingManifest && fields.title.trim() && !busy);
+  const canImport = Boolean(pdfFile && pdf && !pdfInvalid && !readingManifest && fields.title.trim() && !busy);
 
   const submit = async () => {
-    if (!pdfPath || !canImport) return;
+    if (!pdfFile || !canImport) return;
     pdfRequest.current++;
     manifestRequest.current++;
     setBusy(true);
     try {
       const { sourceId, versionId } = await importPdfAsNewWork({
-        pdfPath,
-        manifestPath,
+        pdfFile,
+        manifestFile,
         manifest,
         fields,
         workspaceId,
@@ -260,7 +257,7 @@ export function ImportPdfDialog({
           <SettingRow label={t('areas.library.importPdfField')}>
             <span className="flex min-w-0 flex-col items-end">
               <span className="max-w-72 truncate text-sm text-editorial-ink">
-                {pdfPath ? fileName(pdfPath) : t('areas.library.importNoFile')}
+                {pdfFile ? pdfFile.name : t('areas.library.importNoFile')}
               </span>
               {pdf && (
                 <span className="text-xs text-editorial-muted">
@@ -275,12 +272,12 @@ export function ImportPdfDialog({
           </SettingRow>
           <SettingRow label={t('areas.library.importManifestField')} hint={t('areas.library.importManifestHint')}>
             <span className="max-w-72 truncate text-sm text-editorial-ink">
-              {manifestPath ? fileName(manifestPath) : t('areas.library.importManifestNone')}
+              {manifestFile ? manifestFile.name : t('areas.library.importManifestNone')}
             </span>
             <IconButton size="sm" disabled={busy} onClick={() => void chooseManifest()} title={t('areas.library.importManifestPick')}>
               <FolderOpen size={14} />
             </IconButton>
-            <IconButton size="sm" disabled={busy || !manifestPath} onClick={clearManifest} title={t('areas.library.importManifestClear')}>
+            <IconButton size="sm" disabled={busy || !manifestFile} onClick={clearManifest} title={t('areas.library.importManifestClear')}>
               <X size={14} />
             </IconButton>
           </SettingRow>
@@ -349,11 +346,11 @@ export function ImportManifestButton({ sourceId, targetId, onDone }: { sourceId:
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const load = async () => {
-    const path = await pickManifestFile(t('areas.library.importManifestPick'));
-    if (!path) return;
+    const file = await pickManifestFile(t('areas.library.importManifestPick'));
+    if (!file) return;
     setBusy(true);
     try {
-      await importSourceManifest(sourceId, path, targetId);
+      await importSourceManifest(sourceId, file, targetId);
       toast.success(t('areas.library.importManifestDone'));
       onDone();
     } catch (error: unknown) {

@@ -1844,6 +1844,9 @@ Un'opera può nascere da un PDF sul computer invece che da un manifesto remoto
 `pdfImportService.importPdfAsNewWork`: prima i file, poi le righe, così un PDF
 non valido non lascia righe orfane.
 
+- `pick_pdf_file` e `pick_manifest_file` aprono la finestra di sistema dal
+  backend, che conserva il percorso in `PickedFiles`. L'interfaccia riceve solo
+  numero e nome del file e passa il numero ai comandi di lettura e importazione.
 - `import_pdf_document` (`pdfpages::import`) copia il file in transito, lo valida
   con `integrity::FileKind::Pdf`, conta le pagine con `count_pages` (rifiuta
   protetti, malformati e oltre 512 MB), lo promuove in `document.pdf` e scrive

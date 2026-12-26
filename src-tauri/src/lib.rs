@@ -34,6 +34,7 @@ pub fn run() {
     let mut builder = tauri::Builder::default()
         .manage(llm::StreamRegistry::new())
         .manage(db::DbWriteCoordinator::default())
+        .manage(pdfpages::import::PickedFiles::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -234,6 +235,8 @@ pub fn run() {
             download::inventory::library_inventory,
             optimize::commands::enqueue_optimization,
             pdfpages::commands::enqueue_pdf_extraction,
+            pdfpages::import::pick_pdf_file,
+            pdfpages::import::pick_manifest_file,
             pdfpages::import::read_manifest_file,
             pdfpages::import::inspect_pdf_file,
             pdfpages::import::import_pdf_document,

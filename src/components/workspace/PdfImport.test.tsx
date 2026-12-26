@@ -35,7 +35,7 @@ const confirmButton = () => screen.getByRole('button', { name: 'areas.library.im
 describe('finestra di importazione di un PDF', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(pickPdfFile).mockResolvedValue('/scaricati/Diarii XIX.pdf');
+    vi.mocked(pickPdfFile).mockResolvedValue({ id: 1, name: 'Diarii XIX.pdf' });
     vi.mocked(inspectPdfFile).mockResolvedValue({ pages: 308, bytes: 32_000_000 });
   });
 
@@ -54,7 +54,7 @@ describe('finestra di importazione di un PDF', () => {
     await userEvent.click(confirmButton());
 
     await waitFor(() => expect(importPdfAsNewWork).toHaveBeenCalledWith(expect.objectContaining({
-      pdfPath: '/scaricati/Diarii XIX.pdf',
+      pdfFile: { id: 1, name: 'Diarii XIX.pdf' },
       manifest: null,
     })));
     expect(enqueuePdfExtraction).toHaveBeenCalledWith('v-1');
@@ -83,7 +83,7 @@ describe('finestra di importazione di un PDF', () => {
   it('un errore tardivo del primo PDF lascia importare quello selezionato dopo', async () => {
     let rejectFirst!: (error: Error) => void;
     vi.mocked(inspectPdfFile).mockReturnValueOnce(new Promise((_, reject) => { rejectFirst = reject; }));
-    vi.mocked(pickPdfFile).mockResolvedValueOnce('/prima.pdf').mockResolvedValueOnce('/seconda.pdf');
+    vi.mocked(pickPdfFile).mockResolvedValueOnce({ id: 1, name: 'prima.pdf' }).mockResolvedValueOnce({ id: 2, name: 'seconda.pdf' });
     renderDialog();
     const pick = screen.getByRole('button', { name: 'areas.library.importPdfPick' });
     await userEvent.click(pick);
@@ -91,12 +91,12 @@ describe('finestra di importazione di un PDF', () => {
     await screen.findByDisplayValue('seconda');
     await act(async () => rejectFirst(new Error('pdf_invalid')));
     await userEvent.click(confirmButton());
-    expect(importPdfAsNewWork).toHaveBeenCalledWith(expect.objectContaining({ pdfPath: '/seconda.pdf' }));
+    expect(importPdfAsNewWork).toHaveBeenCalledWith(expect.objectContaining({ pdfFile: { id: 2, name: 'seconda.pdf' } }));
   });
 
   it('togliere il manifesto durante la lettura impedisce che ricompaia', async () => {
     let finish!: (file: Awaited<ReturnType<typeof readManifestFile>>) => void;
-    vi.mocked(pickManifestFile).mockResolvedValue('/manifest.json');
+    vi.mocked(pickManifestFile).mockResolvedValue({ id: 2, name: 'manifest.json' });
     vi.mocked(readManifestFile).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
     renderDialog();
     await userEvent.click(screen.getByRole('button', { name: 'areas.library.importManifestPick' }));
@@ -108,7 +108,7 @@ describe('finestra di importazione di un PDF', () => {
   });
 
   it('il manifesto riempie i campi e li segna come venuti dal manifesto', async () => {
-    vi.mocked(pickManifestFile).mockResolvedValue('/scaricati/manifest.json');
+    vi.mocked(pickManifestFile).mockResolvedValue({ id: 2, name: 'manifest.json' });
     vi.mocked(readManifestFile).mockResolvedValue({
       providerKey: 'gallica',
       pages: 308,

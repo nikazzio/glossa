@@ -34,7 +34,7 @@ vi.mock('../../services/pdfImportService', () => ({
   enqueuePdfExtraction: vi.fn().mockResolvedValue({ id: 'extract:v-pdf', status: 'queued' }),
   importPdfIntoWork: vi.fn().mockResolvedValue('v-pdf'),
   isImportUrl: (url: string | null) => Boolean(url?.startsWith('glossa-import:')),
-  pickPdfFile: vi.fn().mockResolvedValue('/scaricati/opera.pdf'),
+  pickPdfFile: vi.fn().mockResolvedValue({ id: 1, name: 'opera.pdf' }),
 }));
 
 vi.mock('../../services/vaultService', () => ({
@@ -269,7 +269,7 @@ describe('DocumentBlock', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'areas.library.importPdfAction' }));
 
-    await waitFor(() => expect(importPdfIntoWork).toHaveBeenCalledWith('s1', '/scaricati/opera.pdf', 'v-pdf'));
+    await waitFor(() => expect(importPdfIntoWork).toHaveBeenCalledWith('s1', { id: 1, name: 'opera.pdf' }, 'v-pdf'));
     expect(onChanged).toHaveBeenCalled();
   });
 });
