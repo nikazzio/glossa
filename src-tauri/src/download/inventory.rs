@@ -262,8 +262,13 @@ pub(crate) fn read_size_folder(size_tag: String, dir: &Path, derived: bool) -> S
         .values()
         .filter(|record| record.is_missing())
         .count() as u32;
+    // La riga di una pagina tolta resta nel file di lato: conta solo chi c'è.
     let largest_page = records
         .values()
+        .filter(|record| {
+            dir.join(crate::vault::layout::page_file_name(record.index))
+                .is_file()
+        })
         .filter_map(|record| record.got)
         .max_by_key(|(width, height)| u64::from(*width) * u64::from(*height));
     SizeFolder {
@@ -327,11 +332,11 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_says_the_pixels_received_and_not_only_the_size_asked() {
+    fn a_folder_says_the_pixels_of_the_largest_page_still_on_disk() {
         let root = temp_vault("received");
         put_page(&root, "gallica", "v1", "2000", 1);
         let dir = root.join("providers/gallica/v1/pages/2000");
-        for (index, got) in [(1, (1348, 2324)), (2, (1500, 1982))] {
+        for (index, got) in [(1, (1348, 2324)), (2, (2539, 3355))] {
             sidecar::append(
                 &dir,
                 &sidecar::PageRecord {

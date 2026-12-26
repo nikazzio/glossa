@@ -104,8 +104,9 @@ Le biblioteche non cercano tutte allo stesso modo, e i risultati lo riflettono:
   molti risultati di giornali o riviste escono per una parola in una pagina
   qualunque. Titolo, autore e tipografo nei criteri cercano solo nella scheda.
   Glossa usa il servizio che la BnF riserva ai programmi, con limiti al minuto:
-  10 ricerche, 5 aperture di opere, 12 MB di immagini. Raggiunto un limite,
-  aspetta. Se Gallica rifiuta una richiesta, Glossa lo dice e per alcuni minuti
+  10 ricerche, 5 letture di schede, 12 MB di immagini. Aprire una riga dei
+  risultati o un’opera legge una scheda. Raggiunto un limite, Glossa aspetta; se
+  l’attesa è lunga rinuncia e ti chiede di riprovare fra poco. Se Gallica rifiuta una richiesta, Glossa lo dice e per alcuni minuti
   non la interroga; puoi scaricare il PDF dal sito e importarlo. Il numero di
   pagine e la misura della scansione compaiono aprendo la riga.
 - **e-codices** unisce le parole con «o»: Glossa tiene solo i risultati che le

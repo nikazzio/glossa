@@ -1927,11 +1927,12 @@ browser. Indirizzi, quote e misure stanno in `iiif/gallica.rs`.
   `Retry-After` dichiarato.
 - **Rifiuto:** un 403 è `ErrorKind::Refused`, codice `library_refused`. Non si
   ritenta e per dieci minuti nessuno interroga quel servizio; ricerca, apertura,
-  visore, scaricamento e OCR mostrano la stessa spiegazione.
+  visore, scaricamento e OCR mostrano la stessa spiegazione. La verifica di una
+  riga dei risultati resta «non verificato».
 - **Pagine intere:** il servizio dà al massimo 1500 pixel di larghezza a misura
   esplicita, oppure metà della scansione con `max`. `whole_page_token` sceglie la
   forma con più pixel entro il tetto; `pageSourceUrl` applica la stessa regola
-  nella finestra. L'inventario riporta i pixel della pagina più grande ricevuta.
+  nella finestra. Una larghezza oltre quella della scansione riceve 400. L'inventario riporta i pixel della pagina più grande ricevuta.
 - **Zoom:** i tasselli chiedono sempre misure esplicite e arrivano alla
   risoluzione della scansione. Le pagine non si ricompongono dai tasselli.
 - **Risultati:** nella riga chiusa di Gallica il manifesto non si legge; si legge

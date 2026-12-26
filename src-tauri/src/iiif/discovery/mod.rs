@@ -150,14 +150,21 @@ fn client() -> Result<Client, String> {
         .map_err(|error| error.to_string())
 }
 
+/// Più dei quindici secondi delle altre: il manifesto di un libro di mille
+/// pagine ne ha chiesti dodici. Chi guarda la finestra non aspetta oltre.
+const GALLICA_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// Il client per interrogare una biblioteca. Gallica ammette i programmi sul suo
 /// servizio dedicato, e Glossa ci si presenta con il proprio nome.
 pub(crate) fn client_for(provider_key: &str) -> Result<Client, String> {
     let is_gallica = find_provider(provider_key)
         .is_some_and(|provider| provider.resolver == ResolverKind::Gallica);
     if is_gallica {
-        return crate::download::fetch::build_client(&super::network::GALLICA)
-            .map_err(|error| error.message);
+        return Client::builder()
+            .user_agent(crate::download::fetch::user_agent())
+            .timeout(GALLICA_TIMEOUT)
+            .build()
+            .map_err(|error| error.to_string());
     }
     client()
 }

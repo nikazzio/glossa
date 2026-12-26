@@ -3224,7 +3224,7 @@
             "title": "Sources, history and saving",
             "paragraphs": [
               "The Sources tab, on the right, has one row per library: state, how many results arrived, the library website, “retry” after an error, and the filter to look at that source only. The “sources did not answer” warning above the results leads to this tab.",
-              "Glossa queries Gallica through the service that the French national library reserves for programs. The service has per-minute limits (10 searches, 5 works opened, 12 MB of images): when they are reached, Glossa waits. If Gallica refuses a request, Glossa says so and does not contact it for a few minutes; meanwhile you can download the PDF from the website and import it.",
+              "Glossa queries Gallica through the service that the French national library reserves for programs. The service has per-minute limits (10 searches, 5 records read, 12 MB of images): when they are reached, Glossa waits and, if the wait is long, asks you to try again shortly. If Gallica refuses a request, Glossa says so and does not contact it for a few minutes; meanwhile you can download the PDF from the website and import it.",
               "The search history lives in the Searches tab, next to it: from there you reopen an earlier search with its criteria and results.",
               "Add to Library saves the record. Add to workspace also links it to the chosen workspace. The same manifest is not duplicated. Extend to aggregators starts a linked search using only newly selected aggregators.",
               "You can switch screens while the search goes on. Closing Glossa stops it; history remains available when you reopen it."

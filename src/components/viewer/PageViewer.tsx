@@ -1,7 +1,8 @@
 /* eslint-disable jsx-a11y-x/no-noninteractive-element-interactions, jsx-a11y-x/no-noninteractive-tabindex -- La superficie deep-zoom è intenzionalmente un widget ARIA application: riceve focus e gestisce le frecce, mentre i controlli figli e la tela OSD conservano la propria tastiera. */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
 import OpenSeadragon from 'openseadragon';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Images, RefreshCw } from 'lucide-react';
 import { EmptyState, IconButton, Spinner } from '../ui';
 import { ThumbnailRail } from './ThumbnailRail';
@@ -117,6 +118,10 @@ const TILE_UPGRADE_FACTOR = 1.2;
  * la soglia dei pezzi e riceve il dettaglio vero.
  */
 const MAX_MAGNIFICATION = 6;
+
+/** Quanto si aspetta un tassello: più di un minuto, perché chi ha raggiunto il
+ *  limite di una biblioteca aspetta che la finestra si liberi. */
+const TILE_TIMEOUT_MS = 90_000;
 
 /**
  * Il visore IIIF remoto (Blocco 1 del piano locale): pagina singola, zoom a
@@ -308,6 +313,7 @@ export function PageViewer({
       visibilityRatio: 1,
       constrainDuringPan: true,
       maxZoomPixelRatio: MAX_MAGNIFICATION,
+      timeout: TILE_TIMEOUT_MS,
     });
     viewerRef.current = viewer;
     return () => {
@@ -317,6 +323,8 @@ export function PageViewer({
   }, []);
 
   const page = manifest?.pages[currentIndex] ?? null;
+  // Un avviso solo, anche se i pezzi rifiutati sono molti.
+  const explainRefusal = useEffectEvent(() => toast.info(t(LIBRARY_REFUSED_KEY), { id: LIBRARY_REFUSED_KEY }));
   // Il visore della biblioteca aperto su **questa** pagina. Non l'immagine
   // grezza: chi esce vuole vedere la pagina dove la biblioteca la mostra, con
   // il suo sfoglio e i suoi dati. Esiste solo dove la forma dell'indirizzo è
@@ -562,10 +570,9 @@ export function PageViewer({
         // I pezzi non arrivano: l'immagine intera resta a schermo, che è meglio
         // di una superficie vuota.
         tiles = 'none';
-        logger.warn('library.viewer.tilesUnavailable', {
-          message: errorMessage(error),
-          index: page.index,
-        });
+        const message = errorMessage(error);
+        logger.warn('library.viewer.tilesUnavailable', { message, index: page.index });
+        if (!cancelled && isRefusal(message)) explainRefusal();
       });
     };
 

@@ -14,7 +14,11 @@ pub(super) fn text(value: Option<&Value>) -> Option<String> {
     match value? {
         Value::String(value) => Some(value.clone()),
         Value::Array(values) => values.iter().find_map(|item| text(Some(item))),
-        Value::Object(values) => values.values().find_map(|value| text(Some(value))),
+        // Presentation 2: `@value` porta il testo, `@language` solo la sua lingua.
+        Value::Object(values) => match values.get("@value") {
+            Some(value) => text(Some(value)),
+            None => values.values().find_map(|value| text(Some(value))),
+        },
         _ => None,
     }
 }
@@ -35,7 +39,15 @@ pub(super) fn count(value: Option<&Value>) -> Option<usize> {
 pub(super) fn texts(value: Option<&Value>) -> Vec<String> {
     match value {
         Some(Value::String(value)) => vec![value.clone()],
-        Some(Value::Array(values)) => values.iter().filter_map(|item| text(Some(item))).collect(),
+        // Lo stesso valore può essere tradotto in più lingue: si tiene la prima.
+        Some(Value::Array(values)) => {
+            let language = values.first().and_then(|item| item.get("@language"));
+            values
+                .iter()
+                .filter(|item| language.is_none() || item.get("@language") == language)
+                .filter_map(|item| text(Some(item)))
+                .collect()
+        }
         // Presentation 3: una mappa per lingua, dove ogni lingua ripete gli
         // stessi valori. Ne basta una.
         Some(Value::Object(languages)) if !languages.contains_key("@value") => {
@@ -475,6 +487,26 @@ mod tests {
             preview.page_url.as_deref(),
             Some("https://gallica.bnf.fr/ark:/12148/bpt6k8704172c")
         );
+    }
+
+    /// La forma di Monaco: etichette e valori tradotti con `@language`/`@value`.
+    #[test]
+    fn a_translated_value_gives_its_text_and_not_its_language_code() {
+        let preview = manifest_preview(
+            "https://example.org/m".into(),
+            serde_json::json!({
+                "label": "Psalter",
+                "metadata": [
+                    { "label": [{ "@language": "en", "@value": "Language" }, { "@language": "de", "@value": "Sprache" }],
+                      "value": [{ "@language": "en", "@value": "Latin" }, { "@language": "de", "@value": "Latein" }] },
+                    { "label": [{ "@language": "en", "@value": "Contributor" }],
+                      "value": [{ "@language": "en", "@value": "Monk" }, { "@language": "de", "@value": "Mönch" }] }
+                ]
+            }),
+        );
+
+        assert_eq!(preview.language.as_deref(), Some("Latin"));
+        assert_eq!(preview.contributors, vec!["Monk"]);
     }
 
     #[test]

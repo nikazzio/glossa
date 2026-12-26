@@ -24,7 +24,7 @@ use crate::jobs::{ErrorKind, JobError, JobRecord, Outcome, Recovery, ResourceCla
 use crate::vault::{integrity, layout};
 
 use super::courtesy::{Courtesy, Lane, Signals};
-use super::fetch::{build_client, classify, host_of, retry_after_secs};
+use super::fetch::{build_client, classify, courtesy_key, host_of, refused, retry_after_secs};
 use super::vault_io::{discard, now_secs, stopped_outcome};
 
 pub const JOB_TYPE: &str = "source_pdf_download";
@@ -236,7 +236,10 @@ impl PdfDownloadJob {
         let profile =
             super::catalog::profile_of(ctx, &config.provider_key, &config.source_url).await;
         let client = build_client(&profile)?;
-        let host = host_of(&config.source_url)?;
+        let host = courtesy_key(&config.source_url)?;
+        if self.courtesy.refused(&host) {
+            return Err(refused());
+        }
 
         let staged = staging.join(layout::DOCUMENT_FILE);
         let target = root.join(
@@ -278,12 +281,18 @@ impl PdfDownloadJob {
 
         let status = response.status();
         if !status.is_success() {
-            return Err(classify(
+            let error = classify(
                 status,
                 retry_after_secs(&response),
                 &config.source_url,
                 &profile,
-            ));
+            );
+            if error.kind == ErrorKind::Refused {
+                self.courtesy
+                    .refuse(&host, &profile, profile.cooldown_403_secs)
+                    .await;
+            }
+            return Err(error);
         }
 
         let expected = response.content_length();

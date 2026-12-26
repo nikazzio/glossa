@@ -7,9 +7,9 @@ import type { ViewerPage } from './iiifViewerService';
 import type { TranscriptionDocument, TranscriptionSegment } from './transcriptionService';
 import { useConfigStore } from '../stores/configStore';
 
-vi.mock('./iiifViewerService', () => ({
+vi.mock('./iiifViewerService', async (importOriginal) => ({
+  pageSourceUrl: (await importOriginal<typeof import('./iiifViewerService')>()).pageSourceUrl,
   fetchViewerManifestWithRetry: vi.fn(),
-  pageSourceUrl: (service: string, size: string) => `${service}/full/${size},/0/default.jpg`,
   buildsImagesOnDemand: () => false,
   wholePageAttempts: () => ['1250'],
 }));
@@ -98,6 +98,20 @@ describe('pagina inviata al modello', () => {
   it('una pagina oltre la fine del libro non parte', async () => {
     await expect(sentFor(10)).rejects.toThrow('noDigitization');
     expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('su una scansione di Gallica più stretta della misura chiede la larghezza vera', async () => {
+    const imageService = 'https://openapi.bnf.fr/image/iiif/gallica/1.0.0/image/v3/ark:/12148/bpt6k1/f1';
+    manifestMock.mockResolvedValueOnce({
+      pages: [{ ...page(1, '1'), imageService, width: 1237, height: 2251 }], presentation2: false,
+    } as Awaited<ReturnType<typeof fetchViewerManifestWithRetry>>);
+    await startOcrForPage({
+      document, segment: segmentAt(0),
+      workspace: { ocrDefaultPrompt: '', ocrDefaultProvider: 'openai', ocrDefaultModel: 'gpt-5.6-terra', ocrSeparateNotes: true },
+      viewerRef: { sourceId: 's1', versionId: 'v1', versionKind: 'iiif_manifest', sourceUrl: 'https://openapi.bnf.fr/m.json', providerKey: 'gallica' },
+      pageLabel: '1', image: { edge: 2000, mode: 'optimized' },
+    });
+    expect(enqueueMock.mock.calls[0][0][0].cacheRequest).toMatchObject({ remoteUrl: `${imageService}/full/1237,/0/default.jpg` });
   });
 
   it('legge dalla sequenza estratta conservando il documento e la posizione PDF', async () => {

@@ -3224,7 +3224,7 @@
             "title": "Fonti, storico e salvataggio",
             "paragraphs": [
               "La scheda Fonti, a destra, ha una riga per biblioteca: stato, quanti risultati sono arrivati, il sito della biblioteca, «riprova» dopo un errore e il filtro per guardare solo quella fonte. L'avviso «fonti non hanno risposto», sopra i risultati, porta a questa scheda.",
-              "Glossa interroga Gallica dal servizio che la Biblioteca nazionale di Francia riserva ai programmi. Il servizio ha dei limiti al minuto (10 ricerche, 5 aperture di opere, 12 MB di immagini): quando si raggiungono, Glossa aspetta. Se Gallica rifiuta una richiesta, Glossa lo dice e per alcuni minuti non la interroga; nel frattempo puoi scaricare il PDF dal sito e importarlo.",
+              "Glossa interroga Gallica dal servizio che la Biblioteca nazionale di Francia riserva ai programmi. Il servizio ha dei limiti al minuto (10 ricerche, 5 letture di schede, 12 MB di immagini): quando si raggiungono, Glossa aspetta e, se l’attesa è lunga, ti chiede di riprovare fra poco. Se Gallica rifiuta una richiesta, Glossa lo dice e per alcuni minuti non la interroga; nel frattempo puoi scaricare il PDF dal sito e importarlo.",
               "Lo storico delle ricerche vive nella scheda Ricerche, accanto: da lì riapri una ricerca precedente con i suoi criteri e i risultati.",
               "Aggiungi alla Biblioteca salva la scheda. Aggiungi a un workspace salva anche il collegamento al workspace scelto. Lo stesso manifesto non viene duplicato. Estendi alle raccolte avvia una ricerca collegata sulle sole raccolte nuove selezionate.",
               "Puoi cambiare schermata mentre la ricerca prosegue. Chiudendo Glossa si ferma; lo storico resta disponibile alla riapertura."

@@ -100,8 +100,9 @@ Libraries do not all search the same way, and results reflect it:
   newspaper or periodical results come up because of a word on some page.
   Title, author and printer in the criteria search the record only.
   Glossa uses the service that BnF reserves for programs, with per-minute limits:
-  10 searches, 5 works opened, 12 MB of images. When a limit is reached, it
-  waits. If Gallica refuses a request, Glossa says so and does not contact it for
+  10 searches, 5 records read, 12 MB of images. Opening a result row or a work
+  reads a record. When a limit is reached, Glossa waits; if the wait is long it
+  gives up and asks you to try again shortly. If Gallica refuses a request, Glossa says so and does not contact it for
   a few minutes; you can download the PDF from the website and import it. The
   page count and scan size appear when you open the row.
 - **e-codices** joins words with "or": Glossa keeps only results containing all
