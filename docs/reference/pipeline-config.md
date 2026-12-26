@@ -29,7 +29,7 @@ restano bloccate durante l’elaborazione.
 | Fasi | Servizio, modello, prompt e opzioni di ogni fase; memoria di contesto |
 | Controllo qualità | Ciclo di raffinamento, modello del giudizio, prompt di giudizio e coerenza |
 | Memoria | Memoria delle frasi ed esempi di traduzione (spenta in modalità DeepL) |
-| Glossario | Dizionario assegnato e suoi termini |
+| Glossario | Glossario assegnato e suoi termini |
 | Anteprima prompt | Ogni richiesta pezzo per pezzo: fasi, audit, coerenza, richiesta DeepL |
 
 Mentre la pipeline lavora la finestra resta aperta e leggibile, ma un velo ne
@@ -39,7 +39,7 @@ durante l’esecuzione o quando non c’è niente da azzerare.
 
 Quando esistono già traduzioni, modalità, prompt delle fasi e memoria di contesto
 non si cambiano; il modello di una fase è chiuso da un lucchetto. Aprirlo
-permette di cambiarlo, ma i frammenti già tradotti restano fatti con il modello
+permette di cambiarlo, ma i chunk già tradotti restano fatti con il modello
 precedente.
 
 Le modalità Standard, Editoriale e DeepL Hybrid sono descritte nel
@@ -76,16 +76,16 @@ Le lingue usate dalle memorie sono quelle dell’opera, non quelle DeepL.
 
 In **Anteprima prompt** scegli una fase, Audit o Coerenza: vedi la richiesta
 pezzo per pezzo, nell’ordine in cui parte, divisa in **messaggio di sistema**
-(istruzioni, regole e risorse, uguale per tutti i frammenti) e **messaggio
-utente** (il frammento e la consegna finale). I pezzi vengono dal backend, gli
+(istruzioni, regole e risorse, uguale per tutti i chunk) e **messaggio
+utente** (il chunk e la consegna finale). I pezzi vengono dal backend, gli
 stessi che compongono la richiesta vera: anteprima e invio coincidono. Ogni
 pezzo dice se è **fisso nel programma**, **testo tuo**, **dati** o
 **automatico**, e dove si modifica; il titolo spiega a cosa serve. I pezzi che
 in questa pipeline non ci sono restano visibili, spenti, con il motivo (per
 esempio «solo per documenti importati come Markdown»). I segnaposto tra doppie
-graffe indicano dove entrano i dati del frammento: è una costruzione con la
+graffe indicano dove entrano i dati del chunk: è una costruzione con la
 configurazione attuale, non la richiesta storica di un’esecuzione. Il modo
-**Frammento aperto** riempie gli stessi pezzi con i dati veri del frammento
+**Chunk aperto** riempie gli stessi pezzi con i dati veri del chunk
 aperto nello Studio, comprese le frasi della memoria spuntate.
 
 Tutto il testo che il programma aggiunge attorno ai tuoi prompt — ruoli,
@@ -108,13 +108,13 @@ salvano con la pipeline e passano alle pipeline nuove create per copia.
 
 I pezzi facoltativi si possono **spegnere fase per fase** con l’interruttore
 nella loro carta: ruolo, regole strutturali, regole del glossario, regole
-Markdown, esempi, frammenti vicini, tabella del glossario, metodo di controllo,
+Markdown, esempi, chunk vicini, tabella del glossario, metodo di controllo,
 consegna del risultato. Un pezzo spento resta nell’elenco come riga grigia
 «spento in questa fase», con l’interruttore per riaccenderlo; la scelta si salva
 con la pipeline e vale anche nell’esecuzione. Restano sempre accesi il Contesto
 di traduzione, il prompt della fase, il messaggio utente e il formato della
-risposta. Spegnendo i frammenti vicini sparisce anche l’identificativo del
-frammento, che serve solo a riconoscerlo fra quelli. DeepL
+risposta. Spegnendo i chunk vicini sparisce anche l’identificativo del
+chunk, che serve solo a riconoscerlo fra quelli. DeepL
 mostra il corpo della richiesta.
 
 I prompt possono essere salvati come modelli riutilizzabili, separati per
@@ -160,16 +160,16 @@ destinazione ripristina il registro predefinito. La destinazione va scelta espli
 inviato a DeepL: il suo campo Contesto è distinto.
 
 Anteprima prompt nelle opzioni e anteprima del
-frammento mostrano il corpo API, costruito dal backend come durante l’esecuzione;
-nelle opzioni il testo del frammento è un segnaposto. I log conservano la
+chunk mostrano il corpo API, costruito dal backend come durante l’esecuzione;
+nelle opzioni il testo del chunk è un segnaposto. I log conservano la
 richiesta effettiva senza credenziali.
 
 ## Esempi e contesto
 
 Puoi mantenere fino a cinque esempi di traduzione nella pipeline, aggiunti
-dalla scheda Audit di un frammento verificato. Sono modificabili nella linguetta Memoria.
+dalla scheda Audit di un chunk verificato. Sono modificabili nella linguetta Memoria.
 La [memoria di frasi](../guides/phrase-memory) fornisce invece riferimenti
-selezionati per il singolo frammento. La [cache dei prompt](../guides/context-and-caching)
+selezionati per il singolo chunk. La [cache dei prompt](../guides/context-and-caching)
 ha regole specifiche per provider.
 
 ## Stima dei costi

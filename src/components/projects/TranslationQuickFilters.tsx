@@ -60,7 +60,7 @@ export function TranslationQuickFilters({ filters, onChange, counts, valueLabel,
         ))}
         <Select
           value={filters.sort}
-          onChange={(sort) => onChange({ ...filters, sort: sort as TranslationSort })}
+          onChange={(sort) => onChange({ ...filters, sort: sort as TranslationSort, reversed: false })}
           options={TRANSLATION_SORTS.map((sort) => ({ value: sort, label: t(`areas.translations.catalog.filters.sort.${sort}`) }))}
           ariaLabel={t('areas.translations.catalog.filters.sortLabel')}
           className={QUICK_FILTER_CLASSNAME}
@@ -74,7 +74,7 @@ export function TranslationQuickFilters({ filters, onChange, counts, valueLabel,
         />
         {hasActiveTranslationFilters(filters) && (
           <IconButton size="sm" title={t('areas.translations.catalog.filters.clear')}
-            onClick={() => onChange({ ...EMPTY_TRANSLATION_FILTERS, shelf: filters.shelf, sort: filters.sort })}>
+            onClick={() => onChange({ ...EMPTY_TRANSLATION_FILTERS, shelf: filters.shelf, sort: filters.sort, reversed: filters.reversed })}>
             <Eraser size={13} />
           </IconButton>
         )}

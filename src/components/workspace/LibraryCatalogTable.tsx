@@ -1,7 +1,7 @@
 import type { DragEvent, MouseEvent } from 'react';
-import { Check, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { IconButton, Tooltip } from '../ui';
+import { CatalogTableHead, IconButton, Tooltip } from '../ui';
 import { ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
 import { imprint } from '../common/WorkIdentity';
 import { SourceActionBar } from './SourceActionBar';
@@ -83,8 +83,8 @@ function TableRow({ entry, providerLabel, selected, selecting, handlers }: {
 export function LibraryCatalogTable({ entries, sort, reversed, grouped, onSort, providerLabel, isSelected, selecting, handlersFor }: {
   entries: LibraryCatalogEntry[];
   sort: LibrarySort;
-  reversed?: boolean;
-  grouped?: boolean;
+  reversed: boolean;
+  grouped: boolean;
   onSort: (sort: LibrarySort) => void;
   providerLabel: (entry: LibraryCatalogEntry) => string | undefined;
   isSelected: (entry: LibraryCatalogEntry) => boolean;
@@ -94,28 +94,11 @@ export function LibraryCatalogTable({ entries, sort, reversed, grouped, onSort, 
   const { t } = useTranslation();
   return (
     <table className="w-full table-auto border-collapse">
-      <thead className={`sticky z-[1] bg-surface-elevated ${grouped ? 'top-10' : 'top-0'}`}>
-        <tr className="border-b border-editorial-border text-left">
-          <th className="w-8" aria-label={t('areas.library.selection.label')} />
-          {COLUMNS.map((column) => {
-            const sortKey = column;
-            const Icon = sort !== column ? ArrowUpDown : reversed ? ArrowDown : ArrowUp;
-            const label = t(`areas.library.table.${column}`);
-            return (
-              <th key={column} scope="col" aria-sort={sortKey && sortKey === sort ? (reversed ? 'descending' : 'ascending') : undefined}
-                className="py-2 pr-3 text-xs font-semibold uppercase tracking-caption text-editorial-muted">
-                {sortKey ? (
-                  <button type="button" onClick={() => onSort(sortKey)}
-                    className={`uppercase tracking-caption focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent ${sortKey === sort ? 'text-editorial-accent' : 'hover:text-editorial-ink'}`}>
-                    {label} <Icon aria-hidden="true" size={12} className="inline" />
-                  </button>
-                ) : label}
-              </th>
-            );
-          })}
-          <th className="w-10" aria-label={t('areas.library.moreActions')} />
-        </tr>
-      </thead>
+      <CatalogTableHead
+        columns={COLUMNS.map((column) => ({ key: column, label: t(`areas.library.table.${column}`), sort: column }))}
+        sort={sort} reversed={reversed} grouped={grouped} onSort={onSort}
+        leadingLabel={t('areas.library.selection.label')} commandsLabel={t('areas.library.moreActions')}
+      />
       <tbody>
         {entries.map((entry) => (
           <TableRow key={entry.source.id} entry={entry} providerLabel={providerLabel(entry)}

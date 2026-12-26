@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LibraryBig, Loader2, Save, Upload } from 'lucide-react';
+import { LibraryBig, Loader2, Save, FileUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { resolveDeeplLanguages } from '../../pipeline/deeplConfig';
@@ -104,7 +104,7 @@ export function GlossaryTabPanel() {
                 disabled={isUploading || !deeplLanguages?.sourceLang || !deeplLanguages.targetLang}
                 title={deeplLanguages?.sourceLang ? t('pipeline.deepl.uploadGlossaryTooltip') : t('pipeline.deepl.glossaryNeedsSource')}
               >
-                {isUploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+                {isUploading ? <Loader2 size={13} className="animate-spin" /> : <FileUp size={13} />}
               </IconButton>
             )}
             <IconButton

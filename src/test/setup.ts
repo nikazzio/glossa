@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 // react-resizable-panels (shell #291) misura via ResizeObserver: jsdom non lo fornisce.
 if (!('ResizeObserver' in globalThis)) {
@@ -72,4 +72,12 @@ vi.mock('react-i18next', () => {
     }),
     initReactI18next: { type: '3rdParty', init: vi.fn() },
   };
+});
+
+// Un `IconButton` spento usa `aria-disabled`, così resta raggiungibile da
+// tastiera e il motivo si legge: nelle prove vale come spento a tutti gli effetti.
+const isOff = (element: Element) => element.matches(':disabled') || element.getAttribute('aria-disabled') === 'true';
+expect.extend({
+  toBeDisabled: (element: Element) => ({ pass: isOff(element), message: () => `expected ${element.outerHTML} to be disabled` }),
+  toBeEnabled: (element: Element) => ({ pass: !isOff(element), message: () => `expected ${element.outerHTML} to be enabled` }),
 });

@@ -14,6 +14,6 @@ export function RenderedMarkdown({ html }: { html: string }) {
   };
 
   // I collegamenti dentro il testo restano elementi `a`: Invio li attiva come un clic.
-  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+  // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions
   return <div onClick={handleLink} onAuxClick={handleLink} dangerouslySetInnerHTML={{ __html: html }} />;
 }

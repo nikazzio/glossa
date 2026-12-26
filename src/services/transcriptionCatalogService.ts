@@ -26,6 +26,17 @@ interface CatalogRow extends TranscriptionDocument {
   last_revision_at: string | null;
 }
 
+/** Pagine scritte e verificate di un documento `d`, dall'ultima versione di ogni pagina. */
+const PAGE_COUNTS_SQL = `(SELECT COUNT(*)
+                 FROM transcription_segments s
+                 JOIN transcription_revisions r ON r.id = (
+                   SELECT id FROM transcription_revisions
+                    WHERE segment_id = s.id ORDER BY revision_number DESC LIMIT 1
+                 )
+                WHERE s.document_id = d.id AND TRIM(r.text) <> '') AS pages_with_text,
+              (SELECT COUNT(*) FROM transcription_segments s
+                WHERE s.document_id = d.id AND s.approved_revision_id IS NOT NULL) AS verified_pages`;
+
 /**
  * Tutte le trascrizioni non eliminate, di tutti i workspace, con le pagine
  * scritte e verificate contate dall'ultima versione di ogni pagina. L'opera si
@@ -36,15 +47,7 @@ export async function listTranscriptionCatalog(): Promise<TranscriptionCatalogEn
   const [rows, library] = await Promise.all([
     select<CatalogRow>(
       `SELECT d.*, v.source_id,
-              (SELECT COUNT(*)
-                 FROM transcription_segments s
-                 JOIN transcription_revisions r ON r.id = (
-                   SELECT id FROM transcription_revisions
-                    WHERE segment_id = s.id ORDER BY revision_number DESC LIMIT 1
-                 )
-                WHERE s.document_id = d.id AND TRIM(r.text) <> '') AS pages_with_text,
-              (SELECT COUNT(*) FROM transcription_segments s
-                WHERE s.document_id = d.id AND s.approved_revision_id IS NOT NULL) AS verified_pages,
+              ${PAGE_COUNTS_SQL},
               (SELECT MAX(r.created_at)
                  FROM transcription_revisions r
                  JOIN transcription_segments s ON s.id = r.segment_id
@@ -73,5 +76,31 @@ export async function listTranscriptionCatalog(): Promise<TranscriptionCatalogEn
     verifiedPages: Number(row.verified_pages),
     createdAt: row.created_at,
     lastEditedAt: row.last_revision_at ?? row.created_at,
+  }));
+}
+
+export interface LinkedTranscription {
+  id: string;
+  title: string;
+  pagesWithText: number;
+  verifiedPages: number;
+}
+
+/** Le trascrizioni nate da una qualsiasi copia di un'opera. */
+export async function listTranscriptionsOfSource(sourceId: string): Promise<LinkedTranscription[]> {
+  const rows = await select<{ id: string; title: string; pages_with_text: number; verified_pages: number }>(
+    `SELECT d.id, d.title,
+              ${PAGE_COUNTS_SQL}
+       FROM transcription_documents d
+       JOIN source_versions v ON v.id = d.source_version_id
+      WHERE v.source_id = $1 AND d.status IN ('active', 'archived')
+      ORDER BY d.title ASC`,
+    [sourceId],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    pagesWithText: Number(row.pages_with_text),
+    verifiedPages: Number(row.verified_pages),
   }));
 }

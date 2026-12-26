@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Upload, Check, AlertCircle } from 'lucide-react';
+import { FileUp, Check, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { open } from '@tauri-apps/plugin-dialog';
 import { readTextFile, readFile } from '@tauri-apps/plugin-fs';
@@ -165,7 +165,7 @@ export function CsvImportDialog({ workspaceId, onImported, onClose }: Props) {
         if (!o) onClose();
       }}
       title={t('library.importTitle')}
-      icon={<Upload size={20} />}
+      icon={<FileUp size={20} />}
       closeLabel={t('settings.close')}
       widthClassName="max-w-lg"
     >
@@ -181,7 +181,7 @@ export function CsvImportDialog({ workspaceId, onImported, onClose }: Props) {
             <div className="space-y-4">
               <div className="flex items-center justify-center gap-3 py-4">
                 <Hint label={t('library.importPickDesc')}><span className="text-sm text-editorial-muted">CSV · TSV · Excel</span></Hint>
-                <IconButton onClick={() => void handlePickFile()} title={t('library.importPickButton')}><Upload size={16} /></IconButton>
+                <IconButton onClick={() => void handlePickFile()} title={t('library.importPickButton')}><FileUp size={16} /></IconButton>
               </div>
             </div>
           )}

@@ -218,7 +218,7 @@ export function ShellNavItem({
     ? collapsed ? 'text-editorial-accent' : 'bg-editorial-accent/6 text-editorial-accent'
     : disabled
       ? 'text-editorial-muted opacity-50'
-      : 'text-editorial-muted hover:bg-editorial-textbox/30 hover:text-editorial-accent';
+      : 'text-editorial-muted hover:bg-surface-hover/50 hover:text-editorial-accent';
 
   const button = (
     <button

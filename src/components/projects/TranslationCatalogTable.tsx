@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CommandBar, Tooltip } from '../ui';
+import { CatalogTableHead, CommandBar, Tooltip } from '../ui';
 import { ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
 import type { TranslationCatalogEntry } from '../../services/translationCatalogService';
 import type { TranslationSort } from '../../utils/translationCatalogFilters';
@@ -41,9 +41,11 @@ function TableRow({ entry, commands, renaming, onRename, onRenameCancel, onOpen,
 }
 
 /** Le traduzioni come tabella, sul modello di quella delle Trascrizioni. */
-export function TranslationCatalogTable({ entries, sort, onSort, rowPropsFor }: {
+export function TranslationCatalogTable({ entries, sort, reversed, grouped, onSort, rowPropsFor }: {
   entries: TranslationCatalogEntry[];
   sort: TranslationSort;
+  reversed: boolean;
+  grouped: boolean;
   onSort: (sort: TranslationSort) => void;
   rowPropsFor: (entry: TranslationCatalogEntry) => TranslationRowProps;
 }) {
@@ -56,26 +58,11 @@ export function TranslationCatalogTable({ entries, sort, onSort, rowPropsFor }: 
   };
   return (
     <table className="w-full table-auto border-collapse">
-      <thead>
-        <tr className="border-b border-editorial-border text-left">
-          {COLUMNS.map((column) => {
-            const sortKey = SORTABLE[column];
-            const label = t(`areas.translations.catalog.table.${column}`);
-            return (
-              <th key={column} scope="col" aria-sort={sortKey && sortKey === sort ? 'ascending' : undefined}
-                className="py-2 pr-3 text-xs font-semibold uppercase tracking-caption text-editorial-muted">
-                {sortKey ? (
-                  <button type="button" onClick={() => onSort(sortKey)}
-                    className={`uppercase tracking-caption focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent ${sortKey === sort ? 'text-editorial-accent' : 'hover:text-editorial-ink'}`}>
-                    {label}
-                  </button>
-                ) : label}
-              </th>
-            );
-          })}
-          <th className="w-10" aria-label={t('areas.library.moreActions')} />
-        </tr>
-      </thead>
+      <CatalogTableHead
+        columns={COLUMNS.map((column) => ({ key: column, label: t(`areas.translations.catalog.table.${column}`), sort: SORTABLE[column] }))}
+        sort={sort} reversed={reversed} descending={['progress', 'edited']} grouped={grouped} onSort={onSort}
+        commandsLabel={t('areas.library.moreActions')}
+      />
       <tbody>
         {entries.map((entry) => (
           <TableRow key={entry.id} {...rowPropsFor(entry)} formatDate={formatDate} />

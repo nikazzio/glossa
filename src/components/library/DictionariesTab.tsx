@@ -1,6 +1,22 @@
 import { reportUiError } from '../../utils/reportUiError';
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Copy, Download, Folder, Loader2, Pencil, Plus, Save, Share2, Shield, Trash2, Upload, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  Folder,
+  Loader2,
+  Pencil,
+  Plus,
+  Save,
+  Share2,
+  Shield,
+  Trash2,
+  FileUp,
+  X,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useLibraryStore } from '../../stores/libraryStore';
@@ -125,7 +141,7 @@ export function DictionariesTab({ onEditingChange, onBusyChange }: { onEditingCh
       {global ? <ResourceWorkspaceFilter value={workspaceFilter} disabled={busy || store.dirtyIds.length > 0 || creating} onChange={(value) => { store.setExpandedGlossaryId(null); setWorkspaceFilter(value); }} /> : <span />}
       <div className="flex gap-1">
         <Hint label={global ? t('library.editOriginalHint') : t('library.editWorkspaceHint')}>{global ? <Share2 size={14} /> : <Shield size={14} />}</Hint>
-        <IconButton onClick={() => setImporting(true)} disabled={busy || !destination} title={`${t('library.importCsv')}${chooseWorkspaceReason}`}><Upload size={14} /></IconButton>
+        <IconButton onClick={() => setImporting(true)} disabled={busy || !destination} title={`${t('library.importCsv')}${chooseWorkspaceReason}`}><FileUp size={14} /></IconButton>
         <IconButton onClick={() => { setCreating(true); setName(''); setCreateWorkspace(destination ?? ''); }} disabled={busy || creating || workspaces.length === 0 && !destination} title={t('library.newDictionary')}><Plus size={14} /></IconButton>
         <IconButton onClick={() => setCopying(true)} disabled={busy || !destination} title={`${t('library.copyExistingDictionary')}${chooseWorkspaceReason}`}><Copy size={14} /></IconButton>
       </div>

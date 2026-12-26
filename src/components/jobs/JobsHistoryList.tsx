@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Ban, CheckCircle2, ChevronDown, FilterX, Layers, RotateCw, Trash2, XCircle } from 'lucide-react';
+import { Activity, Ban, CheckCircle2, ChevronDown, FilterX, Layers, RefreshCw, Trash2, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -160,7 +160,7 @@ export function JobsHistoryList() {
               placeholder={t('jobsHistory.searchPlaceholder')} label={t('jobsHistory.searchPlaceholder')} />
           </div>
           <IconButton size="sm" title={t('jobsHistory.reload')} onClick={() => void load(0)}>
-            <RotateCw size={14} />
+            <RefreshCw size={14} />
           </IconButton>
           {/* Elimina quello che i filtri mostrano, non «tutto»: con un filtro
               attivo il comando fa una cosa più piccola, e lo dice. */}

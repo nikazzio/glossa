@@ -1,14 +1,4 @@
-import {
-  AlertCircle,
-  Brain,
-  CheckCheck,
-  CheckCircle2,
-  Circle,
-  Clock,
-  List,
-  Loader2,
-  Square,
-} from 'lucide-react';
+import { AlertCircle, Brain, CircleCheck, CheckCircle2, Circle, Clock, List, Loader2, Square } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { useRef } from 'react';
@@ -85,8 +75,8 @@ export function IndexTab({ panelId, labelledBy, chunks, currentChunkId, stuckChu
           let statusIcon: React.ReactNode;
           if (chunk.status === 'processing') {
             statusIcon = isStuck
-              ? <Clock size={15} className="text-editorial-accent shrink-0" />
-              : <Loader2 size={15} className="animate-spin text-editorial-warning shrink-0" />;
+              ? <Clock size={15} className="text-editorial-warning shrink-0" />
+              : <Loader2 size={15} className="animate-spin text-editorial-running shrink-0" />;
           } else if (chunk.status === 'completed') {
             statusIcon = <CheckCircle2 size={15} className="text-editorial-success shrink-0" />;
           } else if (chunk.status === 'error') {
@@ -103,11 +93,11 @@ export function IndexTab({ panelId, labelledBy, chunks, currentChunkId, stuckChu
               style={{ position: 'absolute', top: virtualRow.start, left: 0, right: 0 }}
               className={`relative border-b border-rule ${isActive ? 'bg-editorial-accent/5' : 'hover:bg-surface-hover/50'}`}
             >
-              {isActive && <span className="absolute left-0 top-0 h-full w-[3px] bg-editorial-charcoal" aria-hidden="true" />}
+              {isActive && <span className="absolute left-0 top-0 h-full w-[3px] bg-editorial-accent" aria-hidden="true" />}
               <button type="button" onClick={() => onSelect(chunk.id)} className="w-full px-4 pt-3 pb-2 text-left">
                 <div className="flex items-center gap-2">
                   {statusIcon}
-                  <span className={`font-display text-sm italic ${isActive ? 'text-editorial-charcoal' : 'text-editorial-accent'}`}>
+                  <span className={`font-display text-sm italic ${isActive ? 'text-editorial-accent' : 'text-editorial-muted'}`}>
                     {indexPad(index + 1)}
                   </span>
                   <span className="flex-1 line-clamp-2 text-xs leading-snug text-editorial-muted">
@@ -139,7 +129,7 @@ export function IndexTab({ panelId, labelledBy, chunks, currentChunkId, stuckChu
                       )}
                       {chunk.translationLocked && (
                         <Tooltip label={t('document.translationLockedBadge')} side="top">
-                          <CheckCheck size={13} className="text-editorial-success" aria-label={t('document.translationLockedBadge')} />
+                          <CircleCheck size={13} className="text-editorial-success" aria-label={t('document.translationLockedBadge')} />
                         </Tooltip>
                       )}
                       {matchCount > 0 && (

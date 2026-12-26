@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CommandBar, Tooltip } from '../ui';
+import { CatalogTableHead, CommandBar, Tooltip } from '../ui';
 import { ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
 import type { TranscriptionCatalogEntry } from '../../services/transcriptionCatalogService';
 import type { TranscriptionSort } from '../../utils/transcriptionCatalogFilters';
@@ -30,8 +30,8 @@ function TableRow({ entry, workspaceName, providerLabel, commands, renaming, onR
           </Tooltip>
         )}
       </td>
-      <td className="max-w-[12rem] truncate py-2 pr-3 text-sm font-semibold text-editorial-ink">{work?.fields.creator}</td>
-      <td className="max-w-[16rem] py-2 pr-3">
+      <td className="max-w-[9rem] truncate py-2 pr-3 text-sm font-semibold text-editorial-ink">{work?.fields.creator}</td>
+      <td className="max-w-[11rem] py-2 pr-3">
         {work && (
           <Tooltip label={work.source.title} variant="panel" className="w-full min-w-0">
             <span className="block truncate font-display text-sm italic text-editorial-ink">{work.source.title}</span>
@@ -39,7 +39,7 @@ function TableRow({ entry, workspaceName, providerLabel, commands, renaming, onR
         )}
       </td>
       <td className="whitespace-nowrap py-2 pr-3 text-sm tabular-nums text-editorial-ink">{work?.fields.date}</td>
-      <td className="max-w-[10rem] truncate py-2 pr-3 text-xs text-editorial-muted">{workspaceName}</td>
+      <td className="max-w-[8rem] truncate py-2 pr-3 text-xs text-editorial-muted">{workspaceName}</td>
       <td className="max-w-[9rem] truncate py-2 pr-3 text-xs text-editorial-muted">{providerLabel}</td>
       <td className="whitespace-nowrap py-2 pr-3 text-xs tabular-nums text-editorial-muted">{written}</td>
       <td className="py-2 pr-3 text-right text-xs tabular-nums text-editorial-muted">{entry.verifiedPages || ''}</td>
@@ -54,9 +54,11 @@ function TableRow({ entry, workspaceName, providerLabel, commands, renaming, onR
  * Le trascrizioni come tabella, sul modello di quella della Biblioteca: una
  * riga per trascrizione, nome, opera, workspace e avanzamento.
  */
-export function TranscriptionCatalogTable({ entries, sort, onSort, rowPropsFor, providerLabel }: {
+export function TranscriptionCatalogTable({ entries, sort, reversed, grouped, onSort, rowPropsFor, providerLabel }: {
   entries: TranscriptionCatalogEntry[];
   sort: TranscriptionSort;
+  reversed: boolean;
+  grouped: boolean;
   onSort: (sort: TranscriptionSort) => void;
   rowPropsFor: (entry: TranscriptionCatalogEntry) => TranscriptionRowProps;
   providerLabel: (entry: TranscriptionCatalogEntry) => string | undefined;
@@ -64,26 +66,11 @@ export function TranscriptionCatalogTable({ entries, sort, onSort, rowPropsFor, 
   const { t } = useTranslation();
   return (
     <table className="w-full table-auto border-collapse">
-      <thead>
-        <tr className="border-b border-editorial-border text-left">
-          {COLUMNS.map((column) => {
-            const sortKey = SORTABLE[column];
-            const label = t(`areas.transcriptions.catalog.table.${column}`);
-            return (
-              <th key={column} scope="col" aria-sort={sortKey && sortKey === sort ? 'ascending' : undefined}
-                className="py-2 pr-3 text-xs font-semibold uppercase tracking-caption text-editorial-muted">
-                {sortKey ? (
-                  <button type="button" onClick={() => onSort(sortKey)}
-                    className={`uppercase tracking-caption focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent ${sortKey === sort ? 'text-editorial-accent' : 'hover:text-editorial-ink'}`}>
-                    {label}
-                  </button>
-                ) : label}
-              </th>
-            );
-          })}
-          <th className="w-10" aria-label={t('areas.library.moreActions')} />
-        </tr>
-      </thead>
+      <CatalogTableHead
+        columns={COLUMNS.map((column) => ({ key: column, label: t(`areas.transcriptions.catalog.table.${column}`), sort: SORTABLE[column] }))}
+        sort={sort} reversed={reversed} descending={['progress']} grouped={grouped} onSort={onSort}
+        commandsLabel={t('areas.library.moreActions')}
+      />
       <tbody>
         {entries.map((entry) => (
           <TableRow key={entry.document.id} {...rowPropsFor(entry)} providerLabel={providerLabel(entry)} />

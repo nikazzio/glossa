@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { History, NotebookText } from 'lucide-react';
+import { FilePen, History, NotebookText } from 'lucide-react';
 import { relatedWork, workFields } from '../../services/libraryComparison';
 import { useUiStore } from '../../stores/uiStore';
 import { transcriptionsLocation } from '../../navigation/appLocation';
 import { SOURCE_FIELDS } from '../../types';
 import { InspectorSection } from './InspectorSection';
+import { LinkedWorkRow } from './LibraryCatalogDetails';
 
 export function MergeWorkLinks({ sourceId }: { sourceId: string }) {
   const { t } = useTranslation();
@@ -31,16 +32,12 @@ export function MergeWorkLinks({ sourceId }: { sourceId: string }) {
     <>
       {links.documents.length > 0 && (
         <InspectorSection label={t('merge.transcriptions')} icon={NotebookText}>
-          {links.documents.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              className="block text-left underline"
-              onClick={() => navigate(transcriptionsLocation({ documentId: d.id }))}
-            >
-              {d.title} · {d.version}
-            </button>
-          ))}
+          <ul className="space-y-1">
+            {links.documents.map((d) => (
+              <LinkedWorkRow key={d.id} icon={FilePen} name={d.title} progress={d.version}
+                onOpen={() => navigate(transcriptionsLocation({ documentId: d.id }))} />
+            ))}
+          </ul>
         </InspectorSection>
       )}
       {links.originals.length > 0 && (

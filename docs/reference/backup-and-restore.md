@@ -15,7 +15,7 @@ del backup; non esegue un’unione e non importa un singolo workspace.
 | --- | --- |
 | Workspace, progetti, pipeline, traduzioni e revisioni | Immagini e altri file del deposito |
 | Catalogo, metadati, collegamenti e annotazioni | File dei documenti esportati |
-| Dizionari, memoria di frasi e modelli di prompt | Chiavi API e credenziali |
+| Glossari, memoria di frasi e modelli di prompt | Chiavi API e credenziali |
 | Ricerche persistenti, risultati e relativi lavori | Cache di rete |
 | Impostazioni salvate, profili personalizzati, storico delle operazioni ed elenco degli artefatti | Copia completa dell’ambiente o del sistema operativo |
 

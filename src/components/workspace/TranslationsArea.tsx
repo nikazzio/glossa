@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { EASE_EDITORIAL, MOTION_DURATION, MOTION_SHIFT } from '../layout/motion';
 import { AREA_PAPER_CLASSNAME, AreaHeading, CatalogViewSwitch, EmptyState, IconButton, ListReveal, Spinner, type RowCommand } from '../ui';
-import { CATALOG_GRID_CLASSNAME, CATALOG_GROUP_HEADER_CLASSNAME, CATALOG_LIST_CLASSNAME } from '../ui/catalogStyles';
+import { CATALOG_GRID_CLASSNAME, CATALOG_GRID_FRAME_CLASSNAME, CATALOG_GROUP_HEADER_CLASSNAME, CATALOG_LIST_CLASSNAME } from '../ui/catalogStyles';
 import { confirm } from '../../stores/confirmStore';
 import { useProjectStore } from '../../stores/projectStore';
 import { useUiStore } from '../../stores/uiStore';
@@ -93,7 +93,7 @@ export function TranslationsArea() {
   };
 
   const now = Date.now();
-  const filtered = orderTranslationCatalog(filterTranslationCatalog(catalog, filters, now), filters.sort);
+  const filtered = orderTranslationCatalog(filterTranslationCatalog(catalog, filters, now), filters.sort, filters.reversed);
   const counts = Object.fromEntries(TRANSLATION_FACETS.map((facet) =>
     [facet, translationFacetCounts(catalog, filters, now, facet)])) as Record<TranslationFacet, Map<string, number>>;
   const workspaceName = (id: string) =>
@@ -227,10 +227,13 @@ export function TranslationsArea() {
                     <TranslationCatalogTable
                       entries={group.entries}
                       sort={filters.sort}
-                      onSort={(sort) => changeFilters({ ...filters, sort })}
+                      reversed={filters.reversed}
+                      grouped={grouping !== 'none'}
+                      onSort={(sort) => changeFilters({ ...filters, sort, reversed: sort === filters.sort && !filters.reversed })}
                       rowPropsFor={rowPropsFor}
                     />
                   ) : (
+                    <div className={CATALOG_GRID_FRAME_CLASSNAME}>
                     <div className={view === 'grid' ? CATALOG_GRID_CLASSNAME : CATALOG_LIST_CLASSNAME}>
                       {group.entries.map((entry, index) => (
                         <ListReveal key={entry.id} index={index} stagger={firstReveal}
@@ -238,6 +241,7 @@ export function TranslationsArea() {
                           <TranslationCatalogRow view={view} {...rowPropsFor(entry)} />
                         </ListReveal>
                       ))}
+                    </div>
                     </div>
                   )}
                 </section>

@@ -42,8 +42,8 @@ export function WorkIdentity({ work, details, variant = 'row', highlight }: {
   const hasIdentity = Boolean(work.creator || whenWhere);
   const titleClass = {
     row: 'line-clamp-2 text-base',
-    header: 'truncate text-sm',
-    full: 'text-lg',
+    header: 'block truncate text-sm',
+    full: 'block text-lg',
   }[variant];
 
   return (
@@ -56,7 +56,7 @@ export function WorkIdentity({ work, details, variant = 'row', highlight }: {
         </span>
       )}
       <Tooltip label={variant === 'full' ? undefined : work.title} variant="panel" className="w-full min-w-0">
-        <span className={`block font-display italic leading-snug text-editorial-ink ${titleClass}`}>
+        <span className={`font-display italic leading-snug text-editorial-ink ${titleClass}`}>
           <Highlighted text={work.title} terms={highlight} />
         </span>
       </Tooltip>

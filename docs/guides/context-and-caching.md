@@ -4,16 +4,16 @@ title: Contesto e cache dei prompt
 
 # Contesto e cache dei prompt
 
-Il contesto documentale fornisce riferimenti utili alla traduzione del frammento.
+Il contesto documentale fornisce riferimenti utili alla traduzione del chunk.
 La cache del prompt può ridurre il costo di elaborazione delle parti ripetute
 della richiesta. Sono meccanismi distinti: la presenza del contesto non
 implica che il provider lo abbia conservato in cache.
 
 ## Contesto documentale
 
-Ogni frammento può riferirsi a un gruppo di frammenti sorgente. Glossa costruisce
+Ogni chunk può riferirsi a un gruppo di chunk sorgente. Glossa costruisce
 il blocco di contesto da questi riferimenti e indica esplicitamente quale
-frammento tradurre. Il contesto può coprire l’intero documento quando è breve
+chunk tradurre. Il contesto può coprire l’intero documento quando è breve
 oppure un gruppo di passaggi vicini quando è più lungo.
 
 La revisione della bozza riceve anche il sorgente. La formattazione usa solo
@@ -75,7 +75,7 @@ quindi un prefisso mai riutilizzato non produce necessariamente un risparmio.
 La scheda Statistiche mostra i dati di utilizzo restituiti dai provider.
 Un prefisso identico non garantisce una lettura dalla cache: dimensione,
 modello, scadenza e politiche del servizio possono influire. Usa l’anteprima
-del frammento per controllare i messaggi e la console per ispezionare le
+del chunk per controllare i messaggi e la console per ispezionare le
 richieste eseguite.
 
 Il costo stimato addebita i token letti dalla cache al loro prezzo ridotto, dove

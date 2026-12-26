@@ -90,7 +90,7 @@ export function OcrSettingsSection({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <FieldLabel icon={<Cpu size={11} className="shrink-0 text-editorial-accent" />}>
+        <FieldLabel icon={<Cpu size={11} className="shrink-0 text-editorial-muted" />}>
           {t('workspace.settings.ocrDefaultModel')}
         </FieldLabel>
         <div className="flex gap-2">

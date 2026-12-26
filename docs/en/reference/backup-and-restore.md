@@ -15,7 +15,7 @@ datasets or import an individual workspace.
 | --- | --- |
 | Workspaces, projects, pipelines, translations and revisions | Images and other repository files |
 | Catalogue, metadata, links and annotations | Exported document files |
-| Dictionaries, phrase memory and prompt templates | API keys and credentials |
+| Glossaries, phrase memory and prompt templates | API keys and credentials |
 | Persistent searches, results and associated jobs | Network cache |
 | Saved settings, custom profiles, operation history and the artifact register | A complete copy of the environment or operating system |
 

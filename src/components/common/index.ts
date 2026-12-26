@@ -1,5 +1,4 @@
 export { ProcessingLine } from './ProcessingLine';
-export { StatusIndicator } from './StatusIndicator';
 export { ErrorBoundary } from './ErrorBoundary';
 export { ConfirmDialog } from './ConfirmDialog';
 export { PreflightDialog } from './PreflightDialog';

@@ -143,7 +143,7 @@ export function CreateProjectDialog({ open, onClose, workspaceId }: CreateProjec
             }}
             placeholder={t('projects.namePlaceholder')}
             className={FIELD_CLASSNAME}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- campo che compare da un click esplicito (nuovo progetto)
+            // eslint-disable-next-line jsx-a11y-x/no-autofocus -- campo che compare da un click esplicito (nuovo progetto)
             autoFocus
           />
         </label>

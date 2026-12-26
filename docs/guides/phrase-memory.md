@@ -14,7 +14,7 @@ separate.
 
 ## Recupero dei riferimenti
 
-Quando la funzione è attiva, Glossa cerca corrispondenze per i frammenti del
+Quando la funzione è attiva, Glossa cerca corrispondenze per i chunk del
 documento. La ricerca usa le risorse accessibili al workspace e non modifica
 né traduzioni né frasi salvate.
 
@@ -24,12 +24,12 @@ centesimo alla volta), il globo e l’aggiornamento. Ogni risultato mostra
 l’originale in carattere da libro e la traduzione sotto, con il codice della
 lingua a margine; in testa, accanto alla somiglianza, la coppia di lingue della
 frase con le varietà («Italiano (Old Italian) → Inglese»); sotto, una riga con
-opera e frammento; l’icona «i» aggiunge
+opera e chunk; l’icona «i» aggiunge
 workspace, libro e modello. Ogni risultato dice da dove viene: «questo documento»
 (evidenziato), «altra opera del workspace» o «altro workspace». L’ordine è
 prima questo documento, poi il workspace, poi il resto; in ogni gruppo prima la
 somiglianza più alta. Solo le coppie selezionate vengono incluse nella successiva
-richiesta per quel frammento. Se esistono risultati ma nessuno è selezionato,
+richiesta per quel chunk. Se esistono risultati ma nessuno è selezionato,
 l’avvio segnala che la traduzione procederà senza quei riferimenti.
 
 Le coppie sono aggiunte alle istruzioni della fase, dopo il prefisso statico
@@ -48,8 +48,8 @@ semantica o l’adeguatezza della resa al contesto corrente.
 L’estrazione non salva automaticamente. Il dischetto aggiunge soltanto le coppie
 nuove selezionate e conserva quelle già salvate. Per rimuovere una coppia
 salvata usa il suo cestino e conferma. Le modifiche
-non confermate restano nella bozza del frammento quando si passa a un altro
-frammento durante la revisione; non equivalgono a un salvataggio permanente.
+non confermate restano nella bozza del chunk quando si passa a un altro
+chunk durante la revisione; non equivalgono a un salvataggio permanente.
 
 ## Ambito e compatibilità
 
@@ -71,18 +71,18 @@ suggerite; la lingua di partenza non filtra. Se l’opera non ha lingua di arriv
 nessun filtro linguistico. La ricerca confronta sempre embedding dello stesso modello, dimensione e profilo di input.
 Testi privi della misura richiesta restano nel catalogo, senza entrare nei risultati.
 Non si confrontano embedding di modelli diversi. Le coppie già salvate nel
-frammento non diventano automaticamente corrispondenze a distanza zero.
+chunk non diventano automaticamente corrispondenze a distanza zero.
 
 ## Testi, provenienza e più embedding
 
 Ogni coppia è collegata a un’unità testuale con versioni dell’originale e della
 traduzione. Aggiungere un modello conserva gli embedding degli altri modelli e
-non duplica la coppia. Testi uguali provenienti da frammenti diversi restano distinti.
+non duplica la coppia. Testi uguali provenienti da chunk diversi restano distinti.
 
 Creando una traduzione puoi indicare **Libro e versione di origine** scegliendo
 una versione della Biblioteca (con la ricerca per titolo o copia). È una scelta esplicita: senza, il libro resta
 **Non specificato**. Non viene dedotto dal nome del file. Le frasi estratte
-registrano questo libro, la versione, la traduzione, il frammento e il workspace
+registrano questo libro, la versione, la traduzione, il chunk e il workspace
 di origine; non ricevono numeri di pagina se questi non sono noti.
 
 ## Gestire la raccolta
@@ -94,7 +94,7 @@ le frasi; quelle del workspace dalla sua raccolta. Puoi filtrare per workspace,
 Ogni voce affianca originale e traduzione; lingue con varietà, titolo di provenienza e tag
 permettono di orientarsi senza aprire i dettagli. Il comando **Provenienza, tag
 e misure** apre le informazioni complete della sola voce scelta: libro,
-workspace, traduzione, frammento, data, etichette e modelli di misura.
+workspace, traduzione, chunk, data, etichette e modelli di misura.
 
 Nei dettagli scegli un modello e usa il più per aggiungere il suo embedding
 o la freccia circolare per ricalcolarlo. Il calcolo richiede la chiave OpenAI e
@@ -114,8 +114,8 @@ Queste correzioni non modificano il documento di origine.
 
 Le **Etichette del testo** sono manuali e riutilizzabili; separale con un punto
 e virgola. Non sono classificazioni automatiche. Il cestino elimina la coppia,
-le sue revisioni ed embedding dopo conferma. Il comando del dizionario copia la
-coppia nel dizionario scelto: salva prima eventuali sue modifiche pendenti.
+le sue revisioni ed embedding dopo conferma. Il comando del glossario copia la
+coppia nel glossario scelto: salva prima eventuali sue modifiche pendenti.
 **Esporta CSV** include testi, tag, provenienza e modelli delle sole frasi visibili.
 Il backup dell’app conserva anche le revisioni e i vettori; il CSV non lo sostituisce.
 
@@ -130,11 +130,11 @@ l’estrazione iniziale; una riga segnala la correzione, senza riattribuire la c
 
 ## Esempi di stile
 
-Gli esempi di traduzione sono coppie di frammenti completi usate per orientare
+Gli esempi di traduzione sono coppie di chunk completi usate per orientare
 registro e stile della pipeline. Non vengono recuperati in base alla
-somiglianza del frammento corrente.
+somiglianza del chunk corrente.
 
-Da un frammento verificato, il comando **Usa come esempio di stile** nella scheda
+Da un chunk verificato, il comando **Usa come esempio di stile** nella scheda
 Audit aggiunge la coppia alla linguetta Memoria della configurazione della
 pipeline. Lì puoi modificarla
 o rimuoverla. Il limite è cinque esempi; poiché entrano nel contesto statico,
@@ -146,7 +146,7 @@ riferimenti di memoria per formulazioni pertinenti al singolo passaggio.
 ## Nello Studio di traduzione
 
 Nella linguetta Memoria, **Riferimenti** mostra le frasi simili già in memoria:
-per ognuna, sotto la coppia, da dove viene (workspace, traduzione, frammento,
+per ognuna, sotto la coppia, da dove viene (workspace, traduzione, chunk,
 oppure «importata»). La spunta in cerchio decide quali usare nella traduzione.
 **Memoria** si apre solo a traduzione verificata: le coppie già salvate si
 tolgono una a una con il cestino; quelle nuove si spuntano e si aggiungono con

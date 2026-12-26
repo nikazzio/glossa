@@ -20,7 +20,7 @@ features:
   - title: "Biblioteca"
     details: "Ricerca nelle fonti supportate, catalogo bibliografico, lettore IIIF e versioni locali delle immagini."
   - title: "Traduzione e revisione"
-    details: "Pipeline configurabili, glossari, memoria di frasi e controlli di qualità per documenti suddivisi in frammenti."
+    details: "Pipeline configurabili, glossari, memoria di frasi e controlli di qualità per documenti suddivisi in chunk."
   - title: "Dati e integrazioni"
     details: "Ambiti dei workspace, servizi linguistici, lavori in background, formati di esportazione e backup."
 ---

@@ -19,6 +19,7 @@ import { enqueueVaultVerification, isTerminal } from '../../services/jobsService
 import { useJobsStore } from '../../stores/jobsStore';
 import { confirm } from '../../stores/confirmStore';
 import { humanSize } from '../../utils';
+import { commandTitle } from '../../utils/commandTitle';
 
 /**
  * La cartella del deposito, distinta dalla cartella dati.
@@ -253,7 +254,7 @@ export function VaultSection() {
             size="sm"
             onClick={() => void startVerification(false)}
             disabled={busy || loading || !status?.reachable}
-            title={t('settings.storage.vault.verifyQuickTooltip')}
+            title={commandTitle(t, t('settings.storage.vault.verifyQuickTooltip'), status && !status.reachable ? t('settings.storage.vault.reasonUnreachable') : null)}
           >
             <ShieldCheck size={13} />
           </IconButton>
@@ -267,7 +268,7 @@ export function VaultSection() {
             size="sm"
             onClick={() => void startVerification(true)}
             disabled={busy || loading || !status?.reachable}
-            title={t('settings.storage.vault.verifyFullTooltip')}
+            title={commandTitle(t, t('settings.storage.vault.verifyFullTooltip'), status && !status.reachable ? t('settings.storage.vault.reasonUnreachable') : null)}
           >
             <ScanSearch size={13} />
           </IconButton>

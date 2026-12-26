@@ -1,4 +1,4 @@
-import { Globe, Layers, Loader2, Minus, Plus, RefreshCcw } from 'lucide-react';
+import { Globe, Layers, Loader2, Minus, Plus, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -135,7 +135,7 @@ export function ReferencesTab({ panelId, labelledBy, currentChunk }: ReferencesT
         >
           {searchStatus === 'searching'
             ? <Loader2 size={13} className="animate-spin" />
-            : <RefreshCcw size={13} />}
+            : <RefreshCw size={13} />}
         </IconButton>
       </div>
 

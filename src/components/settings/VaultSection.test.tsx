@@ -193,6 +193,8 @@ describe('cartella del deposito', () => {
     render(<VaultSection />);
     await waitFor(() => expect(getStatus).toHaveBeenCalled());
 
-    expect(screen.getByRole('button', { name: 'settings.storage.vault.verifyQuickTooltip' })).toBeDisabled();
+    const blocked = await screen.findAllByRole('button', { name: 'transcription.commandBlocked' });
+    expect(blocked).toHaveLength(2);
+    for (const command of blocked) expect(command).toBeDisabled();
   });
 });

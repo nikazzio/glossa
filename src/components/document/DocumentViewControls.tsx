@@ -22,8 +22,8 @@ function ViewOptionRow({ active, disabled, onClick, icon, label }: ViewOptionRow
 }
 
 /**
- * Menu unico "opzioni vista": quali colonne mostrare, scorrimento
- * sincronizzato, evidenziazioni del glossario.
+ * Menu unico "opzioni vista": quali colonne mostrare, evidenziazioni del
+ * glossario.
  *
  * Accorpati in un solo pulsante trigger di larghezza fissa (nessun contenuto
  * condizionale nel trigger): prima queste cinque azioni stavano come icone
@@ -36,15 +36,9 @@ export function DocumentViewOptionsMenu() {
   const [open, setOpen] = useState(false);
   const documentPaneFocus = useUiStore((state) => state.documentPaneFocus);
   const setDocumentPaneFocus = useUiStore((state) => state.setDocumentPaneFocus);
-  const syncScrollEnabled = useUiStore((state) => state.syncScrollEnabled);
-  const setSyncScrollEnabled = useUiStore((state) => state.setSyncScrollEnabled);
   const highlightsEnabled = useUiStore((state) => state.highlightsEnabled);
   const setHighlightsEnabled = useUiStore((state) => state.setHighlightsEnabled);
   const hasGlossary = usePipelineStore((state) => state.config.glossary.length > 0);
-
-  // Sincronizzare lo scorrimento ha senso solo con due colonne aperte.
-  const syncDisabled = documentPaneFocus !== 'both';
-  const syncOn = syncScrollEnabled && !syncDisabled;
 
   return (
     <ClickPopover
@@ -61,7 +55,7 @@ export function DocumentViewOptionsMenu() {
           ariaPressed={open}
           tooltipSide="bottom"
         >
-          <LayoutGrid size={12} />
+          <LayoutGrid size={14} />
         </IconButton>
       }
     >
@@ -84,23 +78,43 @@ export function DocumentViewOptionsMenu() {
         icon={<PanelRight size={13} />}
         label={t('document.focusTranslation')}
       />
-      <div className="border-t border-rule" />
-      <ViewOptionRow
-        active={syncOn}
-        disabled={syncDisabled}
-        onClick={() => setSyncScrollEnabled(!syncScrollEnabled)}
-        icon={syncOn ? <Link2 size={13} /> : <Link2Off size={13} />}
-        label={syncOn ? t('document.scrollSyncDisable') : t('document.scrollSyncEnable')}
-      />
       {hasGlossary && (
+        <>
+        <div className="border-t border-rule" />
         <ViewOptionRow
           active={highlightsEnabled}
           onClick={() => setHighlightsEnabled(!highlightsEnabled)}
           icon={<Highlighter size={13} />}
           label={t('library.glossaryHighlightToggle')}
         />
+        </>
       )}
       </div>
     </ClickPopover>
+  );
+}
+
+/** Scorrimento agganciato fra testo e traduzione: ha senso solo con le due
+ *  colonne aperte, altrimenti resta visibile e dice perché è spento. */
+export function ScrollSyncButton() {
+  const { t } = useTranslation();
+  const bothPanes = useUiStore((state) => state.documentPaneFocus === 'both');
+  const enabled = useUiStore((state) => state.syncScrollEnabled);
+  const setEnabled = useUiStore((state) => state.setSyncScrollEnabled);
+  const active = enabled && bothPanes;
+  const label = active ? t('document.scrollSyncDisable') : t('document.scrollSyncEnable');
+  return (
+    <IconButton
+      size="sm"
+      tone={active ? 'accent' : 'default'}
+      ariaPressed={active}
+      disabled={!bothPanes}
+      onClick={() => setEnabled(!enabled)}
+      ariaLabel={label}
+      title={bothPanes ? label : t('document.scrollSyncNeedsBoth')}
+      tooltipSide="bottom"
+    >
+      {active ? <Link2 size={14} /> : <Link2Off size={14} />}
+    </IconButton>
   );
 }

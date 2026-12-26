@@ -13,11 +13,11 @@ su `main`; confronta la versione installata con le
 
 - Home con riepiloghi e casella di ricerca; Ricerca su una o più fonti, con apertura diretta di identificativi e indirizzi, collegamento al sito di ogni biblioteca e storico persistente.
 - Analisi con le Statistiche del lavoro.
-- Catalogo delle opere, metadati modificabili, collezioni e collegamenti ai workspace.
+- Catalogo delle opere, metadati modificabili, raccolte e collegamenti ai workspace.
 - Lettura IIIF, download, versioni locali, riduzione e verifica delle immagini.
 - Workspace e progetti di traduzione con importazione e segmentazione del testo.
 - Pipeline Standard, Editoriale e DeepL Hybrid, con revisione e valutazione.
-- Dizionari, memoria di frasi, esempi, annotazioni e storico delle traduzioni.
+- Glossari, memoria di frasi, esempi, annotazioni e storico delle traduzioni.
 - Esportazione delle traduzioni e backup dei dati applicativi.
 
 ## Limiti attuali

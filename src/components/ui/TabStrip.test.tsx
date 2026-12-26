@@ -13,7 +13,7 @@ describe('TabStrip', () => {
     const onChange = vi.fn();
     render(<TabStrip tabs={TABS} activeId="a" onChange={onChange} ariaLabel="Viste" idPrefix="t" />);
     const disabled = screen.getByRole('tab', { name: 'B — spenta' });
-    expect(disabled).not.toBeDisabled();
+    expect(disabled).not.toHaveAttribute('disabled');
     expect(disabled).toHaveAttribute('aria-disabled', 'true');
     expect(disabled).toHaveAttribute('tabindex', '0');
     disabled.focus();

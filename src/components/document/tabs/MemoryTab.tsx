@@ -10,6 +10,7 @@ import { usePipelineStore } from '../../../stores/pipelineStore';
 import { PhraseLine } from './ReferenceMatchRow';
 import type { PhraseCandidateDraft } from '../../../stores/phraseMemoryDraftStore';
 import type { LanguageChoice, TranslationChunk } from '../../../types';
+import { commandTitle } from '../../../utils/commandTitle';
 
 interface MemoryTabProps {
   panelId: string;
@@ -72,7 +73,7 @@ export function MemoryTab({ panelId, labelledBy, currentChunk }: MemoryTabProps)
   return (
     <div id={panelId} role="tabpanel" aria-labelledby={labelledBy} className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b border-editorial-border px-4 py-3">
-        <IconButton size="md" title={t('memory.extractButton')} onClick={() => void handleExtract()} disabled={!canExtract}>
+        <IconButton size="md" title={commandTitle(t, t('memory.extractButton'), currentChunk?.translationLocked || busy ? null : t('memory.reasonNotVerified'))} onClick={() => void handleExtract()} disabled={!canExtract}>
           {status === 'extracting' ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
         </IconButton>
         <IconButton size="md" title={t('memory.addPair')} onClick={addManualCandidate} disabled={busy}>

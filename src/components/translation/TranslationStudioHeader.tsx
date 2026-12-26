@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpenText, FileOutput, Layers, LibraryBig, Network, ScrollText, Trash2, Upload } from 'lucide-react';
+import { BookOpenText, FileOutput, Layers, LibraryBig, Network, ScrollText, Trash2, FileUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CommandRule, Hint, IconButton, PageHeader, RenameField, Tooltip } from '../ui';
@@ -138,7 +138,7 @@ export function TranslationStudioHeader({ onBack, onImportDocument }: Translatio
             title={blockedTitle(t('files.import'), hasDocument ? t('document.reasonHasDocument') : running)}
             tooltipSide="bottom"
           >
-            <Upload size={14} />
+            <FileUp size={14} />
           </IconButton>
           <IconButton
             size="sm"

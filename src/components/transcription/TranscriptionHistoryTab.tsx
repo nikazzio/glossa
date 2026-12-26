@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Check, FileInput, History, Pencil, Pin, PinOff, RotateCcw, ScanText, Trash2, User, X,
-} from 'lucide-react';
+import { FileInput, History, Pencil, Pin, PinOff, RotateCcw, ScanText, Trash2, User, X, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, PANEL_BODY_CLASSNAME, PanelSection } from '../ui';
 import type { TranscriptionRevision, TranscriptionSegment } from '../../services/transcriptionService';
@@ -57,9 +55,9 @@ export function TranscriptionHistoryTab({ revisions, segment, draft, formatDate,
         }}
         aria-label={t('transcription.versionName')}
         className={`${FIELD_CLASSNAME} min-w-0 flex-1 py-1 text-sm`} />
-      <IconButton size="sm" tone="accent" onClick={() => saveName(revision.id)}
+      <IconButton size="sm" onClick={() => saveName(revision.id)}
         title={name.trim() ? t('common.save') : t('transcription.versionNameRequired')}
-        disabled={!name.trim()}><Check size={13} /></IconButton>
+        disabled={!name.trim()}><Save size={13} /></IconButton>
       <IconButton size="sm" onClick={() => setEditingId(null)}
         title={t('common.cancel')}><X size={13} /></IconButton>
     </div>

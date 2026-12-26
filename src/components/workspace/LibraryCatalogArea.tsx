@@ -17,6 +17,7 @@ import { LibraryShelves } from './LibraryShelves';
 import { LibraryQuickFilters } from './LibraryQuickFilters';
 import { LibrarySourcePage } from './LibrarySourcePage';
 import { LibraryCatalogRow, DRAGGED_SOURCES, type RowPick } from './LibraryCatalogRow';
+import { LibraryCatalogGrid } from './LibraryCatalogGrid';
 import { LibraryCatalogTable } from './LibraryCatalogTable';
 import { groupCatalog } from '../../utils/libraryGrouping';
 import { romanNumeral } from '../../utils/workYear';
@@ -90,6 +91,12 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
   const [filters, setFilters] = useState(EMPTY_LIBRARY_FILTERS);
   const [providers, setProviders] = useState<IIIFProvider[]>([]);
   const [transcriptionTarget, setTranscriptionTarget] = useState<LibraryCatalogEntry | null>(null);
+  const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(new Set());
+  const toggleDetails = (sourceId: string) => setOpenDetails((current) => {
+    const next = new Set(current);
+    if (!next.delete(sourceId)) next.add(sourceId);
+    return next;
+  });
   // La cascata delle righe vale solo la prima volta che il catalogo compare.
   const [firstReveal, setFirstReveal] = useState(true);
   // Le righe già montate hanno avviato il loro ingresso: spegnere la cascata
@@ -310,6 +317,26 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
     onRefresh: () => void loadCatalog(),
   });
 
+  const catalogRow = (entry: LibraryCatalogEntry, rowView: 'list' | 'grid', detailsSide?: 'left' | 'right') => (
+    <LibraryCatalogRow
+      entry={entry}
+      view={rowView}
+      selected={selection.selected.has(entry.source.id)}
+      selecting={selection.selected.size > 0}
+      providerLabel={providerLabel}
+      workspaces={workspaces}
+      onToggleLink={(workspaceId, linked) => void toggleLink(entry.source.id, workspaceId, linked)}
+      collections={collections}
+      onSetCollection={(collectionId, member) =>
+        void collectionAction(() => setCollection(entry.source.id, collectionId, member))}
+      onCreateTranscription={() => setTranscriptionTarget(entry)}
+      detailsOpen={openDetails.has(entry.source.id)}
+      onToggleDetails={() => toggleDetails(entry.source.id)}
+      detailsSide={detailsSide}
+      {...rowHandlers(entry)}
+    />
+  );
+
   const isSourcePage = Boolean(itemId && detail && detail.source.id === itemId);
   // Lista e scheda entrano senza aspettare che l'altra esca: un'uscita animata
   // prima dell'ingresso rendeva ogni apertura più lenta di quello che era.
@@ -458,7 +485,7 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                         <LibraryCatalogTable
                           entries={group.entries}
                           sort={filters.sort}
-                          reversed={filters.reversed}
+                          reversed={Boolean(filters.reversed)}
                           grouped={grouping !== 'none'}
                           onSort={(sort) => changeFilters({ ...filters, sort, reversed: sort === filters.sort && !filters.reversed })}
                           providerLabel={(entry) => (entry.providerKey ? providerLabel(entry.providerKey) : undefined)}
@@ -466,25 +493,15 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                           selecting={selection.selected.size > 0}
                           handlersFor={rowHandlers}
                         />
+                      ) : view === 'grid' ? (
+                        <LibraryCatalogGrid entries={group.entries} open={openDetails} stagger={firstReveal}>
+                          {(entry, side) => catalogRow(entry, 'grid', side)}
+                        </LibraryCatalogGrid>
                       ) : (
-                        <div className={view === 'grid' ? 'grid items-start grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 py-4' : '@container flex flex-col gap-2 py-2'}>
+                        <div className="@container flex flex-col gap-2 py-2">
                           {group.entries.map((entry, index) => (
-                            <ListReveal key={entry.source.id} index={index} stagger={firstReveal}
-                              className="min-w-0">
-                              <LibraryCatalogRow
-                                entry={entry}
-                                view={view}
-                                selected={selection.selected.has(entry.source.id)}
-                                selecting={selection.selected.size > 0}
-                                providerLabel={providerLabel}
-                                workspaces={workspaces}
-                                onToggleLink={(workspaceId, linked) => void toggleLink(entry.source.id, workspaceId, linked)}
-                                collections={collections}
-                                onSetCollection={(collectionId, member) =>
-                                  void collectionAction(() => setCollection(entry.source.id, collectionId, member))}
-                                onCreateTranscription={() => setTranscriptionTarget(entry)}
-                                {...rowHandlers(entry)}
-                              />
+                            <ListReveal key={entry.source.id} index={index} stagger={firstReveal} className="min-w-0">
+                              {catalogRow(entry, 'list')}
                             </ListReveal>
                           ))}
                         </div>

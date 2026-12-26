@@ -154,7 +154,8 @@ describe('profili di rete', () => {
     render(<Harness />);
     await screen.findByLabelText('settings.network.selectedProfile');
     expect(screen.queryByText('settings.network.unsaved')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'settings.network.save' })).toBeDisabled();
+    for (const command of screen.getAllByRole('button', { name: 'transcription.commandBlocked' })) expect(command).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'settings.network.save' })).not.toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('settings.network.field.maxAttempts'));
     await user.type(screen.getByLabelText('settings.network.field.maxAttempts'), '4');

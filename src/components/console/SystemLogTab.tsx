@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Braces, RotateCw, Trash2 } from 'lucide-react';
+import { Braces, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LOG_LEVELS, readAppLog, type LogLevel, type LogLine } from '../../services/appLogService';
 import { errorMessage, logger } from '../../utils/logger';
@@ -275,7 +275,7 @@ export function SystemLogTab({ panelId, labelledBy }: { panelId: string; labelle
                 aria-label={t('systemLog.reload')}
                 className="shrink-0 text-terminal-secondary transition-colors hover:text-terminal-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-terminal-accent"
               >
-                <RotateCw size={14} />
+                <RefreshCw size={14} />
               </button>
             </Tooltip>
             {/* Svuota solo quello che si vede: il file su disco non si tocca,

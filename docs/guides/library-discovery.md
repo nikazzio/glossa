@@ -63,9 +63,15 @@ biblioteca o raccolta, con il numero di opere accanto a ogni gruppo; le opere
 senza il dato vanno in un gruppo in fondo, e un'opera in più raccolte compare
 sotto ognuna. Vista e raggruppamento restano come li lasci.
 
-Le viste a elenco e a griglia mostrano provenienza, pagine dichiarate,
-risoluzioni locali, spazio occupato e collegamenti. Un conteggio non disponibile
-non equivale a zero. Le raccolte raggruppano opere senza spostarle o
+Le viste a elenco e a griglia mostrano provenienza, pagine dichiarate, stato del
+lavoro e collegamenti. **Dettagli** apre un riquadro a destra: i dati che fanno
+riconoscere l’opera, le trascrizioni e le traduzioni che ne sono nate, da aprire
+con un clic, e le copie, una riga ciascuna con pagine e spazio occupato. Nella
+griglia la scheda si allarga di un posto e mantiene l’altezza delle altre; sul
+bordo destro si apre a sinistra, così resta dov’era. In una
+finestra a una sola colonna il riquadro sta sotto. Le risoluzioni scaricate
+stanno nella scheda dell’opera, in **Copie digitali**. Un conteggio non
+disponibile non equivale a zero. Le raccolte raggruppano opere senza spostarle o
 duplicarle.
 
 Un’opera può essere collegata a più workspace e raccolte. Rimuovere un
@@ -99,7 +105,7 @@ La scheda affianca il visore a un pannello con quattro sezioni:
 
 - **Opera:** metadati bibliografici, campi aggiuntivi e riferimenti tecnici.
 - **Digitalizzazioni:** copie registrate, scaricamenti e versioni locali.
-- **Organizzazione:** collegamenti a workspace e collezioni.
+- **Organizzazione:** collegamenti a workspace e raccolte.
 - **Note:** annotazioni sull’opera con salvataggio automatico.
 
 Titolo, autore, data e lingua possono essere corretti manualmente. Le correzioni

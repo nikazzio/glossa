@@ -84,7 +84,7 @@ export function Dialog({
                     type="button"
                     disabled={closeDisabled}
                     title={closeLabel}
-                    className="rounded-full border border-editorial-border p-2 text-editorial-muted transition-colors hover:bg-editorial-textbox/50 hover:text-editorial-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent disabled:cursor-not-allowed disabled:opacity-35"
+                    className="rounded-full border border-editorial-border p-2 text-editorial-muted transition-colors hover:bg-surface-hover/50 hover:text-editorial-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent disabled:cursor-not-allowed disabled:opacity-35"
                     aria-label={closeLabel}
                   >
                     <X size={16} />

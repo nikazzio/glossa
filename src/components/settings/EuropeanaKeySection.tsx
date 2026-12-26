@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, Check, Trash2 } from 'lucide-react';
+import { KeyRound, Check, Trash2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { IconButton, SettingRow, PanelSection } from '../ui';
 import { FIELD_CLASSNAME } from '../ui/fieldStyles';
 import { settingsService, type ApiKeyStorage } from '../../services/llmService';
 import { errorMessage, logger } from '../../utils/logger';
+import { commandTitle } from '../../utils/commandTitle';
 
 /** Il nome con cui la chiave sta nel portachiavi, lo stesso che usa il motore. */
 const EUROPEANA = 'europeana';
@@ -120,12 +121,11 @@ export function EuropeanaKeySection() {
             />
             <IconButton
               size="sm"
-              tone="accent"
               disabled={busy || value.trim() === ''}
               onClick={() => void save()}
-              title={t('settings.library.europeanaSave')}
+              title={commandTitle(t, t('settings.library.europeanaSave'), value.trim() || busy ? null : t('settings.reasonKeyMissing'))}
             >
-              <Check size={13} />
+              <Save size={13} />
             </IconButton>
             {saved && (
               <IconButton

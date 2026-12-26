@@ -4,7 +4,7 @@ title: Annotations and notes
 
 # Annotations and notes
 
-Annotations record observations about a segment and can refer to a specific
+Annotations record observations about a chunk and can refer to a specific
 passage in the translation. They are stored separately from the text, so a
 note can be edited or removed without rewriting the translation.
 
@@ -18,7 +18,7 @@ note can be edited or removed without rewriting the translation.
 | Approved | A note recording the outcome of review |
 
 The Approved type does not replace the **Mark as verified** check. Annotations
-describe review work; verification controls whether a segment can be reprocessed.
+describe review work; verification controls whether a chunk can be reprocessed.
 
 ## Creating an annotation
 
@@ -27,7 +27,7 @@ context menu. The selected text becomes the note’s anchor. You can also add
 an unanchored note with **+** in the **Notes** sub-tab of **Review** or convert an audit finding
 into an annotation.
 
-Segment notes are in the studio’s Tools column. They are separate from notes about
+Chunk notes are in the studio’s Tools column. They are separate from notes about
 a bibliographic work, which belong to its Library record.
 
 ## Display and export

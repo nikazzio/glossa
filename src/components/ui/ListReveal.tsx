@@ -21,7 +21,7 @@ export function ListReveal({ index, children, stagger = true, className }: {
   stagger?: boolean;
 }) {
   const reducedMotion = useReducedMotion();
-  if (reducedMotion) return <>{children}</>;
+  if (reducedMotion) return <div className={className}>{children}</div>;
 
   return (
     <motion.div

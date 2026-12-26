@@ -13,7 +13,7 @@ new phrases are separate operations.
 
 ## Retrieving references
 
-When enabled, Glossa searches for matches for the document’s segments using
+When enabled, Glossa searches for matches for the document’s chunks using
 resources available to the workspace. This search changes neither translations
 nor saved phrases.
 
@@ -27,7 +27,7 @@ Each result says where it comes from: “this document”
 (highlighted), “another work in the workspace” or “another workspace”. The
 order is this document first, then the workspace, then the rest; within each
 group the highest similarity comes first. Only selected pairs are included in the next request for that
-segment. If matches exist but none are selected, starting translation warns
+chunk. If matches exist but none are selected, starting translation warns
 that those references will not be used.
 
 Pairs are appended to stage instructions after the static prefix and document
@@ -46,7 +46,7 @@ current context.
 Extraction does not save automatically. Saving only adds selected new pairs,
 preserving existing ones. To remove a saved pair, use its own trash command
 and confirm. Unconfirmed edits remain in the
-segment’s draft when you switch segments during review; this is not a
+chunk’s draft when you switch chunks during review; this is not a
 permanent save.
 
 ## Scope and compatibility
@@ -109,8 +109,8 @@ search uses only the current revision. These edits do not change the source docu
 
 **Text tags** are reusable manual labels, separated by semicolons. They are
 not automatic classifications. After confirmation, the bin removes the pair,
-its revisions and embeddings. The dictionary command copies it into the
-selected dictionary; save pending dictionary edits first. **CSV export**
+its revisions and embeddings. The glossary command copies it into the
+selected glossary; save pending glossary edits first. **CSV export**
 includes text, tags, provenance and models for visible phrases only. The app
 backup also preserves revisions and vectors; CSV does not replace it.
 
@@ -125,11 +125,11 @@ identifies the edit without silently reassigning the citation.
 
 ## Style examples
 
-Translation examples are complete source and translation segment pairs used
+Translation examples are complete source and translation chunk pairs used
 to guide a pipeline’s register and style. They are not retrieved according
-to similarity with the current segment.
+to similarity with the current chunk.
 
-For a verified segment, **Use as a style example** in the Audit tab adds the
+For a verified chunk, **Use as a style example** in the Audit tab adds the
 pair to the Memory tab of the pipeline configuration, where it can be edited or removed. The limit is
 five examples. Since they form part of the static context, their length
 contributes to request size.
@@ -140,7 +140,7 @@ references for wording relevant to an individual passage.
 ## In the Translation Studio
 
 In the Memory tab, **References** shows similar phrases already in memory: for
-each, under the pair, where it comes from (workspace, translation, segment, or
+each, under the pair, where it comes from (workspace, translation, chunk, or
 “imported”). The circled check decides which to use in the translation.
 **Memory** opens only once the translation is verified: saved pairs are removed
 one by one with the bin; new ones are checked and added with the disk, which

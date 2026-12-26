@@ -243,7 +243,7 @@ function WorkspaceSection({ collapsed }: { collapsed: boolean }) {
             onClick={() => setShowCreateDialog(true)}
             title={t('workspace.create')}
             tooltipSide="right"
-            className="bg-editorial-textbox/25 hover:bg-editorial-textbox/45"
+            className="hover:bg-surface-hover/50"
           >
             <Plus size={11} />
           </IconButton>
