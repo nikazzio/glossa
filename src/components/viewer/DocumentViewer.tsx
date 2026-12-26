@@ -1,4 +1,4 @@
-/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- Come il visore delle immagini: la superficie deep-zoom è un widget ARIA application che riceve il fuoco e gestisce le frecce. */
+/* eslint-disable jsx-a11y-x/no-noninteractive-element-interactions, jsx-a11y-x/no-noninteractive-tabindex -- Come il visore delle immagini: la superficie deep-zoom è un widget ARIA application che riceve il fuoco e gestisce le frecce. */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import OpenSeadragon from 'openseadragon';
 import { useTranslation } from 'react-i18next';

@@ -35,7 +35,7 @@ async function copyText(text: string): Promise<void> {
   temporaryInput.style.position = 'fixed';
   temporaryInput.style.opacity = '0';
   window.document.body.appendChild(temporaryInput);
-  let copied = false;
+  let copied: boolean;
   try {
     temporaryInput.select();
     copied = window.document.execCommand('copy');

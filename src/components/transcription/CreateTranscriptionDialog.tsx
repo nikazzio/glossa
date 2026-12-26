@@ -277,7 +277,7 @@ export function CreateTranscriptionDialog({
                       sourceResults.map((entry, index) => (
                         // Il focus resta nel campo (aria-activedescendant): le voci
                         // non sono pulsanti, il mouse sceglie senza togliere il focus.
-                        // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- frecce e Invio li gestisce il campo
+                        // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events -- frecce e Invio li gestisce il campo
                         <li
                           key={entry.source.id}
                           id={optionId(index)}
@@ -329,7 +329,7 @@ export function CreateTranscriptionDialog({
             }}
             placeholder={t('transcription.titlePlaceholder')}
             className={FIELD_CLASSNAME}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- campo che compare da un click esplicito (nuovo documento)
+            // eslint-disable-next-line jsx-a11y-x/no-autofocus -- campo che compare da un click esplicito (nuovo documento)
             autoFocus
           />
         </div>

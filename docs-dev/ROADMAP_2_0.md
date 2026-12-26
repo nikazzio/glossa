@@ -122,7 +122,7 @@ aggiunta e non filtro dei cataloghi remoti.
   - medio: `quick-xml` (import Word, ricerca Gallica/MDZ), `reqwest` (tutte le
     chiamate di rete), `schemars` (schemi delle risposte strutturate), `rand`;
     interfaccia: `lucide-react` 1, `@iconify-icons/game-icons` 2, `react-i18next`,
-    `motion`; strumenti: ESLint 10, Vitest 5, jsdom, jest-dom;
+    `motion`; strumenti: Vitest 5, jsdom, jest-dom;
   - alto: `aes-gcm`/`argon2` (cifratura di backup e chiavi) e `keyring` 4
     (chiavi API salvate), da provare con backup e chiavi reali;
   - TypeScript 7 quando gli strumenti lo supportano; `@types/node` resta sulla

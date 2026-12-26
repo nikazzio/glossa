@@ -25,7 +25,7 @@ export function CatalogSearchField({ value, onChange, placeholder, label, onKeyD
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
-        // eslint-disable-next-line jsx-a11y/no-autofocus -- il chiamante lo chiede solo dopo un comando esplicito
+        // eslint-disable-next-line jsx-a11y-x/no-autofocus -- il chiamante lo chiede solo dopo un comando esplicito
         autoFocus={focusOnMount}
         placeholder={placeholder}
         aria-label={disabled && disabledReason ? `${label} — ${disabledReason}` : label}

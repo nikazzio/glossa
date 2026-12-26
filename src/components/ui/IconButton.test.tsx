@@ -7,7 +7,7 @@ describe('IconButton', () => {
     const onClick = vi.fn();
     const onRowClick = vi.fn();
     render(
-      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+      // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions
       <div onClick={onRowClick}>
         <IconButton title="Salva — manca il nome" disabled onClick={onClick}>x</IconButton>
       </div>,

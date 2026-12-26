@@ -160,7 +160,7 @@ export function ExtractTermDialog({ sourcePhrase, targetPhrase, onClose, onSucce
                 onChange={(e) => setNewGlossaryName(e.target.value)}
                 placeholder={t('glossary.newGlossaryNamePlaceholder')}
                 aria-label={t('glossary.newGlossaryNamePlaceholder')}
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- campo che compare da un click esplicito (crea nuovo glossario)
+                // eslint-disable-next-line jsx-a11y-x/no-autofocus -- campo che compare da un click esplicito (crea nuovo glossario)
                 autoFocus
                 className={`${FIELD_CLASSNAME} mt-2`} />
             )}

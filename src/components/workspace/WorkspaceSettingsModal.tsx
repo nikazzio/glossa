@@ -170,7 +170,7 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
                       onChange={(e) => setName(e.target.value)}
                       placeholder={t('workspace.namePlaceholder')}
                       className={FIELD_CLASSNAME}
-                      // eslint-disable-next-line jsx-a11y/no-autofocus -- finestra impostazioni aperta da un click esplicito
+                      // eslint-disable-next-line jsx-a11y-x/no-autofocus -- finestra impostazioni aperta da un click esplicito
                       autoFocus
                     />
                   </div>

@@ -81,7 +81,7 @@ export function ApiKeyInput({ label, provider, onKeyChange }: ApiKeyInputProps) 
               if (e.key === 'Enter') handleSave();
               if (e.key === 'Escape') { setEditing(false); setKeyValue(''); }
             }}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- campo che compare da un click esplicito (modifica chiave)
+            // eslint-disable-next-line jsx-a11y-x/no-autofocus -- campo che compare da un click esplicito (modifica chiave)
             autoFocus
           />
           {/* Comandi a icona come nel resto della finestra: erano gli unici

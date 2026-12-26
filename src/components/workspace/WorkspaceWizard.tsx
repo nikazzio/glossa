@@ -47,7 +47,7 @@ export function WorkspaceWizard() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void handleCreate(); }}
-          // eslint-disable-next-line jsx-a11y/no-autofocus -- procedura guidata aperta da un click esplicito
+          // eslint-disable-next-line jsx-a11y-x/no-autofocus -- procedura guidata aperta da un click esplicito
           autoFocus
         />
         <WorkspaceIconPicker value={iconKey} onChange={setIconKey} />

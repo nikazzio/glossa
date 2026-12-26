@@ -86,7 +86,7 @@ export function CreateWorkspaceDialog({ open, onClose }: CreateWorkspaceDialogPr
             }}
             placeholder={t('workspace.namePlaceholder')}
             className={FIELD_CLASSNAME}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- campo che compare da un click esplicito (crea nuovo workspace)
+            // eslint-disable-next-line jsx-a11y-x/no-autofocus -- campo che compare da un click esplicito (crea nuovo workspace)
             autoFocus
           />
         </label>

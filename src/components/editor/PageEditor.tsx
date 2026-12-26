@@ -265,7 +265,7 @@ export function PageEditor({
       {reading ? (
         // Il clic su un passaggio è una scorciatoia del mouse: da tastiera la
         // stessa nota si apre dalla scheda Note («trova nel testo»).
-        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+        // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions
         <div
           ref={readRef}
           className="min-h-0 flex-1 overflow-y-auto custom-scrollbar doc-content text-editorial-ink"
