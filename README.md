@@ -100,7 +100,7 @@ Beta data and backup formats may change. Current backups do not accept earlier f
 
 ## Develop
 
-Node and npm requirements are declared in [`package.json`](package.json) under `engines`; `npm ci` refuses to run outside that range, so there is no second copy of the numbers to keep in sync. Rust: current stable. CI runs Node 22 and stable Rust.
+Node and npm requirements are declared in [`package.json`](package.json) under `engines`; `npm ci` refuses to run outside that range, so there is no second copy of the numbers to keep in sync. Rust: current stable, declared in [`mise.toml`](mise.toml); with [mise](https://mise.jdx.dev) run `mise install`. CI runs Node 22 and stable Rust.
 
 Linux system dependencies:
 

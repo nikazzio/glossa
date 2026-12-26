@@ -9,12 +9,18 @@ composizione dei prompt, lingue e varietà dell’opera, corpus con revisioni e
 misure multiple, Home con casella di ricerca, Ricerca come voce autonoma e
 Statistiche dentro Analisi. Le superfici condividono le regole
 di leggibilità e il pannello OCR distingue la scelta dell’immagine dalle istruzioni.
+Biblioteca, Trascrizioni e Traduzioni usano schede e tabelle comuni. Gallica / BnF
+passa dal servizio che la BnF riserva ai programmi.
 
 La beta serve al lavoro personale del maintainer. Si possono sostituire le
 soluzioni sperimentali e rimuovere i percorsi superati. I documenti, le note,
 le traduzioni e le raccolte usati per lavorare devono restare recuperabili.
 
 ## Percorso fino alla 2.0.0
+
+**Lavoro in corso, con precedenza sui passi:** elenco dei modelli aggiornabile
+dalle Impostazioni, prima OpenAI e poi gli altri servizi, con ragionamento e
+temperatura decidibili in ogni chiamata a un modello.
 
 1. **Completare la Trascrizione.** L’importazione di PDF locali, con manifesto
    IIIF facoltativo, e l’estrazione delle pagine sono disponibili (#509).
@@ -37,11 +43,11 @@ le traduzioni e le raccolte usati per lavorare devono restare recuperabili.
    Verificare su un’opera che si possa passare da testo approvato a traduzione,
    revisione ed export. Aggiornare guide e design system con ciascun intervento.
 3. **Rivedere e snellire il codice.** Ripartire dall’app integrata dopo il
-   passo 2. La PR #506 resta sospesa. Eliminare editor e comandi sostituiti,
-   codice inutilizzato e duplicazioni. Confrontare i rilievi su navigazione e
-   interfaccia (#210, #485) con l’app attuale. Verificare il problema dei
-   processi che restano attivi alla chiusura (#495) e correggerlo dove si
-   riproduce. Evitare strati di retrocompatibilità per i prototipi dismessi.
+   passo 2. Eliminare editor e comandi sostituiti e duplicazioni. Il codice
+   senza uso si toglie solo dopo aver controllato che nessuna issue lo preveda.
+   Confrontare i rilievi rimasti su navigazione e interfaccia (#210, #485) con
+   l’app attuale. La finestra si chiude con la X; controllare che non restino
+   processi attivi (#495). Evitare strati di retrocompatibilità per i prototipi dismessi.
 4. **Rilasciare la 2.0.0.** Provare il percorso completo sui materiali reali,
    anche dopo salvataggio, chiusura e riavvio. Verificare interruzione e ripresa,
    backup e recupero dei dati coperti, app installata sui sistemi supportati,
@@ -114,7 +120,7 @@ aggiunta e non filtro dei cataloghi remoti.
 ## Rimandati e manutenzione
 
 - #469: traduzione nella coda persistente. Rimandati anche sblocco dei prompt
-  con frammenti già tradotti e ulteriori rifiniture UI/UX delle traduzioni.
+  con chunk già tradotti e ulteriori rifiniture UI/UX delle traduzioni.
 - #408: monitorare le eccezioni rkyv e SQLite (`libsqlite3-sys` bloccata da
   `tauri-plugin-sql`/`sqlx` 0.8); riesaminarle a ogni aggiornamento upstream.
   Motivazioni e criteri di rimozione in ARCHITECTURE; nessun monitor automatico configurato.
@@ -129,13 +135,15 @@ aggiunta e non filtro dei cataloghi remoti.
     versione di Node usata;
   - bloccati: `sqlx`, `rusqlite`, `libsqlite3-sys`, `gtk` (legato a Tauri).
 - #410/#402: evoluzione delle risposte strutturate senza duplicare il contratto esistente.
-- #496: spostare il comando di aggiornamento dell’app, oggi nella guida; posizione da decidere.
-- Da valutare separatamente: anteprima di audit/coerenza sul frammento, fasi configurabili.
+- #513: aggiornare Glossa dall’app; il plugin è già nelle build di release per
+  questa funzione. #496: posizione del comando, oggi nella guida. Nelle versioni
+  installate la CSP non ammette `api.github.com`: verificare il controllo.
+- Da valutare separatamente: anteprima di audit/coerenza sul chunk, fasi configurabili.
 - #186/#446: Scriptoria resta riferimento tecnico; #404 raccoglie
   gli approfondimenti bibliografici sulle fonti antiche.
 - Nuovi formati, cloud, varianti dei prompt e altre estensioni restano nel backlog.
 
-- Traduzione e prompt: elaborazione di gruppi di file o frammenti (#24, #167),
+- Traduzione e prompt: elaborazione di gruppi di file o chunk (#24, #167),
   DeepL Pro (#287), confronto di modelli (#6), riferimenti, variabili, storico
   e suggerimenti per i prompt (#12, #16, #17, #18), storico dei cambiamenti
   manuali (#141) e documenti cloud (#52).

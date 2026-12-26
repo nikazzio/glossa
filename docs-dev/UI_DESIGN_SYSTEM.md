@@ -173,7 +173,7 @@ interattivi.
 ### PopoverItem e LinkChip
 
 - `PopoverItem`: voce di elenco dentro un `ClickPopover` (scegliere workspace,
-  collezione, vista salvata). Si usa quando accanto alla voce vive un altro
+  raccolta, vista salvata). Si usa quando accanto alla voce vive un altro
   comando o un campo, cioè dove `Menu` non arriva.
 - `MenuActionRow`: voce di comando dentro un `ClickPopover` (icona, etichetta,
   `tone` opzionale `danger`) — per menu di azioni (es. archivia/rimuovi
@@ -281,7 +281,7 @@ solo**.
 ### ChoiceDots
 
 Scelta esclusiva fra poche opzioni a cerchietti da 24 px con icona o lettera
-(immagine inviata all'OCR, livello di ragionamento, modalità della pipeline, modo Struttura / Frammento aperto dell'anteprima prompt).
+(immagine inviata all'OCR, livello di ragionamento, modalità della pipeline, modo Struttura / Chunk aperto dell'anteprima prompt).
 Un'opzione può essere `disabled` (la modalità DeepL senza chiave): resta
 visibile, il motivo è nell'etichetta, le frecce la saltano; `role="radiogroup"`,
 frecce/Home/End spostano scelta e fuoco, suggerimento per opzione, la scelta in
@@ -356,7 +356,7 @@ testo nel suggerimento e per chi legge con la voce.
   e valore, filetto, globo, aggiorna) senza titolo ripetuto; ogni risultato:
   percentuale e cerchio, originale in `font-display` e traduzione in sans con
   il codice lingua a margine, una riga di provenienza e i dettagli in un `Hint`.
-  Le coppie della Memoria del frammento (salvate, estratte, scritte a mano)
+  Le coppie della Memoria del chunk (salvate, estratte, scritte a mano)
   usano la stessa forma (`PhraseLine`), con campi modificabili al posto del testo.
 
 - Finestre modali tramite `Dialog`; conferme distruttive tramite `AlertDialog`.
@@ -371,7 +371,7 @@ testo nel suggerimento e per chi legge con la voce.
 - Contenuto bloccato durante un lavoro: il velo comune `PagePendingOverlay`
   (`components/common`) con la sua riga di stato; rende inerti i comandi
   coperti. Nessun velo scritto a mano. `tone="running"` lo fa oro, per il
-  frammento che la pipeline sta traducendo (solo il testo, non la colonna
+  chunk che la pipeline sta traducendo (solo il testo, non la colonna
   delle fasi).
 
 ### Badge numerici
@@ -706,7 +706,7 @@ colonna vivono in `uiStore` e sopravvivono alla chiusura.
 
 ### Elenchi di versioni e comandi per riga
 
-Le anteprime dei prompt della pipeline, nelle opzioni e nel frammento, usano
+Le anteprime dei prompt della pipeline, nelle opzioni e nel chunk, usano
 la stessa superficie `surface-resource` delle risorse linguistiche e il
 contrasto `linguistic-resource`: un fondo per messaggio/blocco, testo aperto
 senza fondo annidato. Accento verde sul bordo sinistro richiesto esplicitamente dall’utente. Gli editor aprono una bozza con conferma/annullamento a icona; rifinitura e applicazione modelli non salvano prima della conferma. I prompt di sistema nell’anteprima (`SystemTextCard`): carta come gli altri pezzi con lucchetto `IconButton` (aperto in tono accent, `ariaPressed`); aperto diventa `PipelinePromptEditor` con il lucchetto fra i comandi; interruttore di un pezzo facoltativo `ToggleRight`/`ToggleLeft` con `ariaPressed` nel gruppo comandi, anche sulla riga grigia del pezzo spento; i pezzi con contenuto altrove hanno solo `ArrowUpRight` che apre la scheda, senza lucchetto. Testo dei prompt sempre `font-mono`, in lettura e in modifica. L’anteprima delle opzioni è una vista sola: per fase, due gruppi `SectionLabel` (messaggio di sistema / utente) e una carta per pezzo, a destra tre gruppi divisi dal filetto verticale (`CommandRule`, `h-4 w-px bg-editorial-border`): informazioni come icone muted con `Hint` (tipo del pezzo: `Settings2` di sistema, `Braces` automatico; provenienza `PromptSourceIcon`: `BookMarked` template, `PenLine` personalizzato, niente se predefinito) | comandi (apertura della scheda `ArrowUpRight`, lucchetto) | occhio e copia; nessuna scritta lunga, nessun badge; i pezzi assenti sono una riga muted con filetto sinistro neutro, titolo in corsivo con `Hint` e motivo. Ogni testo si espande e si copia integralmente. Le fasi non usate restano visibili ma disabilitate; audit/coerenza restano disponibili in DeepL.
@@ -719,7 +719,7 @@ Anteprima e dettagli aperti ereditano questo fondo: niente superfici annidate,
 bianco acceso o separatori fra i campi di un modulo. I campi modificabili
 conservano il proprio fondo `editorial-textbox`. La classe `linguistic-resource`
 usa `resource-muted` per etichette e metadati: contrasto sulla carta 5,01:1
-in chiaro e 6,13:1 in scuro; testo principale 5,37:1 e 11,10:1. Rinomina del dizionario al posto del
+in chiaro e 6,13:1 in scuro; testo principale 5,37:1 e 11,10:1. Rinomina del glossario al posto del
 nome, nello stesso flex della testata, senza aggiungere un campo a tutta riga. Titoli editoriali distinguono
 le voci, testo e spaziatura distinguono le informazioni al loro interno.
 La variante `compact` di `Dialog` riduce testata e footer delle risorse e
@@ -729,12 +729,12 @@ importazione usa `IconButton`, spiegazioni nei `Hint`, anteprima su carta legger
 esportazione offre CSV/Excel affiancati. Nessun selettore o comando raw locale.
 Riferimento per raggruppamento e superfici: [NN/g, Common Region](https://www.nngroup.com/articles/common-region/).
 
-Dizionari: icona condivisione o scudo per originale condiviso/correzioni locali,
+Glossari: icona condivisione o scudo per originale condiviso/correzioni locali,
 ambito nel `Hint`; il più vicino allo scudo spiega che le nuove voci sono
 condivise. Le coppie si leggono come testo affiancato; solo la voce in modifica
 mostra i campi comuni. Note a richiesta. Il più inserisce in cima e porta il
 fuoco al termine; spunta = termina modifica della voce, dischetto = salva il
-dizionario. Più e dischetto stanno nella stessa intestazione sticky delle voci.
+glossario. Più e dischetto stanno nella stessa intestazione sticky delle voci.
 
 Modelli di prompt: titolo, icone per ambito/flusso/modello, anteprima breve e
 comando per leggere tutto. Il testo condivide la carta della voce, senza
