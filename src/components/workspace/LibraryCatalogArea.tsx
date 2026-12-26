@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { EASE_EDITORIAL, MOTION_DURATION, MOTION_SHIFT } from '../layout/motion';
 import { AREA_PAPER_CLASSNAME, AreaHeading, CatalogViewSwitch, EmptyState, IconButton, ListReveal, Spinner } from '../ui';
-import { CATALOG_EXPANDABLE_CLASSNAME, CATALOG_GRID_CLASSNAME, CATALOG_GRID_FRAME_CLASSNAME, CATALOG_GROUP_HEADER_CLASSNAME } from '../ui/catalogStyles';
+import { CATALOG_GROUP_HEADER_CLASSNAME } from '../ui/catalogStyles';
 import { useSourceLibraryStore } from '../../stores/sourceLibraryStore';
 import { useLibrarySavedViewsStore } from '../../stores/librarySavedViewsStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
@@ -17,6 +17,7 @@ import { LibraryShelves } from './LibraryShelves';
 import { LibraryQuickFilters } from './LibraryQuickFilters';
 import { LibrarySourcePage } from './LibrarySourcePage';
 import { LibraryCatalogRow, DRAGGED_SOURCES, type RowPick } from './LibraryCatalogRow';
+import { LibraryCatalogGrid } from './LibraryCatalogGrid';
 import { LibraryCatalogTable } from './LibraryCatalogTable';
 import { groupCatalog } from '../../utils/libraryGrouping';
 import { romanNumeral } from '../../utils/workYear';
@@ -90,6 +91,12 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
   const [filters, setFilters] = useState(EMPTY_LIBRARY_FILTERS);
   const [providers, setProviders] = useState<IIIFProvider[]>([]);
   const [transcriptionTarget, setTranscriptionTarget] = useState<LibraryCatalogEntry | null>(null);
+  const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(new Set());
+  const toggleDetails = (sourceId: string) => setOpenDetails((current) => {
+    const next = new Set(current);
+    if (!next.delete(sourceId)) next.add(sourceId);
+    return next;
+  });
   // La cascata delle righe vale solo la prima volta che il catalogo compare.
   const [firstReveal, setFirstReveal] = useState(true);
   // Le righe già montate hanno avviato il loro ingresso: spegnere la cascata
@@ -310,6 +317,26 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
     onRefresh: () => void loadCatalog(),
   });
 
+  const catalogRow = (entry: LibraryCatalogEntry, rowView: 'list' | 'grid', detailsSide?: 'left' | 'right') => (
+    <LibraryCatalogRow
+      entry={entry}
+      view={rowView}
+      selected={selection.selected.has(entry.source.id)}
+      selecting={selection.selected.size > 0}
+      providerLabel={providerLabel}
+      workspaces={workspaces}
+      onToggleLink={(workspaceId, linked) => void toggleLink(entry.source.id, workspaceId, linked)}
+      collections={collections}
+      onSetCollection={(collectionId, member) =>
+        void collectionAction(() => setCollection(entry.source.id, collectionId, member))}
+      onCreateTranscription={() => setTranscriptionTarget(entry)}
+      detailsOpen={openDetails.has(entry.source.id)}
+      onToggleDetails={() => toggleDetails(entry.source.id)}
+      detailsSide={detailsSide}
+      {...rowHandlers(entry)}
+    />
+  );
+
   const isSourcePage = Boolean(itemId && detail && detail.source.id === itemId);
   // Lista e scheda entrano senza aspettare che l'altra esca: un'uscita animata
   // prima dell'ingresso rendeva ogni apertura più lenta di quello che era.
@@ -466,29 +493,17 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
                           selecting={selection.selected.size > 0}
                           handlersFor={rowHandlers}
                         />
+                      ) : view === 'grid' ? (
+                        <LibraryCatalogGrid entries={group.entries} open={openDetails} stagger={firstReveal}>
+                          {(entry, side) => catalogRow(entry, 'grid', side)}
+                        </LibraryCatalogGrid>
                       ) : (
-                        <div className={CATALOG_GRID_FRAME_CLASSNAME}>
-                        <div className={view === 'grid' ? CATALOG_GRID_CLASSNAME : 'flex flex-col gap-2 py-2'}>
+                        <div className="@container flex flex-col gap-2 py-2">
                           {group.entries.map((entry, index) => (
-                            <ListReveal key={entry.source.id} index={index} stagger={firstReveal}
-                              className={view === 'grid' ? CATALOG_EXPANDABLE_CLASSNAME : 'min-w-0'}>
-                              <LibraryCatalogRow
-                                entry={entry}
-                                view={view}
-                                selected={selection.selected.has(entry.source.id)}
-                                selecting={selection.selected.size > 0}
-                                providerLabel={providerLabel}
-                                workspaces={workspaces}
-                                onToggleLink={(workspaceId, linked) => void toggleLink(entry.source.id, workspaceId, linked)}
-                                collections={collections}
-                                onSetCollection={(collectionId, member) =>
-                                  void collectionAction(() => setCollection(entry.source.id, collectionId, member))}
-                                onCreateTranscription={() => setTranscriptionTarget(entry)}
-                                {...rowHandlers(entry)}
-                              />
+                            <ListReveal key={entry.source.id} index={index} stagger={firstReveal} className="min-w-0">
+                              {catalogRow(entry, 'list')}
                             </ListReveal>
                           ))}
-                        </div>
                         </div>
                       )}
                     </section>

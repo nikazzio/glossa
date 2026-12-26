@@ -1,6 +1,8 @@
-import { useId, useState, type DragEvent, type MouseEvent } from 'react';
+import { useId, type DragEvent, type MouseEvent } from 'react';
 import { BookOpenText, Check, ChevronRight, FilePen, Link2, Tags } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { EASE_EDITORIAL, MOTION_DURATION } from '../layout/motion';
 import { CompletionBar, IconButton, LinkChip, Tooltip } from '../ui';
 import { CATALOG_CARD_CLASSNAME, ROW_REVEAL_CLASSNAME } from '../ui/catalogStyles';
 import { CachedThumbnail } from '../common/CachedThumbnail';
@@ -38,6 +40,10 @@ interface LibraryCatalogRowProps {
   collections: SourceCollection[];
   onSetCollection: (collectionId: string, member: boolean) => void;
   onCreateTranscription: () => void;
+  detailsOpen: boolean;
+  onToggleDetails: () => void;
+  /** Da che parte della copertina si aprono i dettagli. */
+  detailsSide?: 'left' | 'right';
 }
 
 /**
@@ -51,7 +57,8 @@ interface LibraryCatalogRowProps {
  * Maiuscolo sceglie fino a lei. La riga si trascina su una raccolta.
  *
  * «Dettagli» si apre a destra: una copertina prende due posti e tiene la sua
- * altezza, una riga dell'elenco li mostra nella metà destra.
+ * altezza (sul bordo destro si apre a sinistra), una riga dell'elenco li mostra
+ * nella metà destra.
  */
 export function LibraryCatalogRow({
   entry,
@@ -70,11 +77,13 @@ export function LibraryCatalogRow({
   collections,
   onSetCollection,
   onCreateTranscription,
+  detailsOpen,
+  onToggleDetails,
+  detailsSide = 'right',
 }: LibraryCatalogRowProps) {
   const { t } = useTranslation();
   const actions = useSourceActions(entry, { onRemove, onSetArchived, onRefresh });
   const { summary } = actions;
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const detailsId = useId();
 
   const linkedWorkspaceIds = new Set(entry.workspaces.map((link) => link.workspaceId));
@@ -153,11 +162,11 @@ export function LibraryCatalogRow({
       type="button"
       aria-expanded={detailsOpen}
       aria-controls={detailsOpen ? detailsId : undefined}
-      onClick={() => setDetailsOpen((open) => !open)}
+      onClick={onToggleDetails}
       className="flex shrink-0 items-center gap-1 rounded-sm py-0.5 text-xs text-editorial-muted hover:text-editorial-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent"
     >
       {t('areas.library.catalogDetails')}
-      <ChevronRight size={13} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${detailsOpen ? 'rotate-180' : ''}`} />
+      <ChevronRight size={13} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${detailsOpen === (detailsSide === 'right') ? 'rotate-180' : ''}`} />
     </button>
   );
   const selectButton = (
@@ -212,10 +221,11 @@ export function LibraryCatalogRow({
   const openClassName = 'min-w-0 gap-3 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent';
 
   if (isGrid) {
+    const onLeft = detailsSide === 'left';
     return (
-      <article draggable onDragStart={onDragStart} data-details={detailsOpen ? 'open' : undefined}
-        className={`group/row relative flex min-w-0 flex-col gap-4 @[33rem]:flex-row ${CATALOG_CARD_CLASSNAME} ${tone}`}>
-        <div className={`relative flex min-w-0 flex-col gap-2 ${detailsOpen ? '@[33rem]:w-[calc(50%-1.25rem)] @[33rem]:shrink-0' : 'w-full'}`}>
+      <article draggable onDragStart={onDragStart}
+        className={`group/row relative flex min-w-0 flex-col gap-4 ${onLeft ? '@[33rem]:flex-row-reverse' : '@[33rem]:flex-row'} ${CATALOG_CARD_CLASSNAME} ${tone}`}>
+        <div className={`relative flex min-w-0 flex-col gap-2 ${detailsOpen ? '@[33rem]:w-[calc(50%-1.3125rem)] @[33rem]:shrink-0' : 'w-full'}`}>
           <div className="absolute left-1 top-1 z-[1]">{selectButton}</div>
           <div className="absolute right-1 top-1 z-[1] rounded-full bg-surface-panel">
             <SourceActionBar entry={entry} actions={actions} />
@@ -232,8 +242,8 @@ export function LibraryCatalogRow({
         {/* Il riquadro prende l'altezza della scheda e scorre dentro di sé: le
             schede della fila restano tutte uguali. */}
         {detailsOpen && (
-          <div id={detailsId} className="relative min-w-0 border-t border-rule pt-3 @[33rem]:flex-1 @[33rem]:border-l @[33rem]:border-t-0 @[33rem]:pt-0">
-            <div className="overflow-y-auto custom-scrollbar @[33rem]:absolute @[33rem]:inset-0 @[33rem]:pl-4 @[33rem]:pr-1">
+          <div id={detailsId} className={`relative min-w-0 border-t border-rule pt-3 @[33rem]:flex-1 @[33rem]:border-t-0 @[33rem]:pt-0 ${onLeft ? '@[33rem]:border-r' : '@[33rem]:border-l'}`}>
+            <div className={`overflow-y-auto custom-scrollbar @[33rem]:absolute @[33rem]:inset-0 ${onLeft ? '@[33rem]:pl-1 @[33rem]:pr-4' : '@[33rem]:pl-4 @[33rem]:pr-1'}`}>
               <LibraryCatalogDetails entry={entry} providerLabel={providerLabel} />
             </div>
           </div>
@@ -260,11 +270,17 @@ export function LibraryCatalogRow({
           <SourceActionBar entry={entry} actions={actions} variant="inline" leading={transcriptionButton} />
         </div>
         {detailsToggle}
-        {detailsOpen && (
-          <div id={detailsId} className="w-full border-l border-rule pl-4">
-            <LibraryCatalogDetails entry={entry} providerLabel={providerLabel} />
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {detailsOpen && (
+            <motion.div key="details" id={detailsId} className="w-full overflow-hidden"
+              initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: MOTION_DURATION, ease: EASE_EDITORIAL }}>
+              <div className="border-l border-rule pl-4">
+                <LibraryCatalogDetails entry={entry} providerLabel={providerLabel} />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </article>
   );

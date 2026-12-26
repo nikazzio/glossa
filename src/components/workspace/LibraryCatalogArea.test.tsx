@@ -1507,7 +1507,7 @@ describe('LibraryCatalogArea', () => {
     );
   });
 
-  it('apre e richiude solo i dettagli del libro scelto in griglia e in elenco', () => {
+  it('apre e richiude solo i dettagli del libro scelto in griglia e in elenco', async () => {
     const books = [entry(), entry({ source: { ...entry().source, id: 's2', title: 'Secondo libro' } })];
     useSourceLibraryStore.setState({ catalog: books });
     render(<LibraryCatalogArea />);
@@ -1522,7 +1522,7 @@ describe('LibraryCatalogArea', () => {
       expect(second).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(first);
       expect(first).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByRole('region', { name: 'areas.library.details.book' })).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'areas.library.details.book' })).not.toBeInTheDocument());
     }
   });
 

@@ -65,8 +65,8 @@ List and grid views show provenance, declared page count, work status and links.
 **Details** opens a panel on the right: the data that identify the work, the
 transcriptions and translations made from it, which open with a click, and the
 copies, one line each with pages and disk usage. In the grid the card widens by
-one place and keeps the height of the others; in a single-column window the
-panel sits below. Downloaded resolutions are on the work’s page, under
+one place and keeps the height of the others; on the right edge it opens to the
+left, so it stays where it was. In a single-column window the panel sits below. Downloaded resolutions are on the work’s page, under
 **Digital copies**. An unavailable count is not equivalent to zero.
 Collections group works without moving or duplicating them.
 
