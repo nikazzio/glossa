@@ -1,3 +1,5 @@
+import { LIBRARY_REFUSED, LIBRARY_REFUSED_KEY } from './viewerErrorHint';
+
 /**
  * Le copie importate dal computer hanno indirizzi con lo schema
  * `glossa-import:`: non sono indirizzi di rete, e nessuno li chiede a una
@@ -17,11 +19,12 @@ export function extractedVersionId(pdfVersionId: string): string {
   return `${pdfVersionId}-img`;
 }
 
-export function pdfErrorHint(error: string): string | null {
+export function copyErrorHint(error: string): string | null {
   switch (error) {
     case 'pdf_source_mismatch': return 'areas.library.pdfSourceMismatch';
     case 'pdf_source_unknown': return 'areas.library.pdfSourceUnknown';
     case 'pdf_extraction_too_large': return 'areas.library.extractTooLarge';
+    case LIBRARY_REFUSED: return LIBRARY_REFUSED_KEY;
     default: return null;
   }
 }

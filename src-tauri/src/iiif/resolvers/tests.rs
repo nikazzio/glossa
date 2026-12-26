@@ -53,12 +53,14 @@ fn gallica_finds_the_ark_wherever_it_sits_in_the_address() {
         "https://gallica.bnf.fr/ark:/12148/bpt6k9604118j",
         "https://gallica.bnf.fr/ark:/12148/bpt6k9604118j/f1.image",
         "https://gallica.bnf.fr/iiif/ark:/12148/bpt6k9604118j/manifest.json",
+        "https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/bpt6k9604118j/manifest.json",
+        "ark:/12148/bpt6k9604118j",
     ] {
         let resolved = resolve(ResolverKind::Gallica, written)
             .unwrap_or_else(|| panic!("«{written}» dovrebbe risolversi"));
         assert_eq!(
             resolved.manifest_url,
-            "https://gallica.bnf.fr/iiif/ark:/12148/bpt6k9604118j/manifest.json"
+            "https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/bpt6k9604118j/manifest.json"
         );
         assert_eq!(resolved.strength, Strength::Strong);
     }
@@ -75,7 +77,7 @@ fn an_address_with_accents_does_not_break_the_gallica_recognition() {
     .expect("indirizzo con accenti");
     assert_eq!(
         resolved.manifest_url,
-        "https://gallica.bnf.fr/iiif/ark:/12148/btv1b84260335/manifest.json"
+        "https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/btv1b84260335/manifest.json"
     );
 }
 

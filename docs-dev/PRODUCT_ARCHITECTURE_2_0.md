@@ -335,7 +335,7 @@ esterno attivo con Glossa chiusa: se l'app termina, i job restano persistiti e
 al riavvio vengono ripresi o marcati recuperabili secondo il loro tipo.
 
 I primi consumatori sono acquisizione fonti e asset (#218), poi OCR/HTR,
-export e analisi. Le traduzioni interattive di un singolo frammento possono
+export e analisi. Le traduzioni interattive di un singolo chunk possono
 restare nel flusso diretto; elaborazioni batch o lunghe potranno usare lo
 stesso sistema senza introdurre una seconda coda.
 

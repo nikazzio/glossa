@@ -79,6 +79,9 @@ export function normalize(value: string) {
   return value.normalize('NFKC').replaceAll('&amp;', '&').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+/** Il sito e il servizio per i programmi: lo stesso ARK è la stessa opera. */
+const GALLICA_HOSTS: ReadonlySet<string> = new Set(['gallica.bnf.fr', 'openapi.bnf.fr']);
+
 export function evidence(item: ComparedWork) {
   const facts: {
     kind: 'scan' | 'shelf' | 'edition' | 'failed';
@@ -100,7 +103,7 @@ export function evidence(item: ComparedWork) {
         return;
       }
       const ark =
-        url.hostname === 'gallica.bnf.fr' && url.pathname.match(/\/ark:\/12148\/(b[a-z0-9]+)(?:\/|$)/i);
+        GALLICA_HOSTS.has(url.hostname) && url.pathname.match(/\/ark:\/12148\/(b[a-z0-9]+)(?:\/|$)/i);
       add('scan', value, origin, ark ? 'gallica:' + ark[1] : url.href);
     } else if (provider) add('scan', value, origin, provider + ':' + value);
   }

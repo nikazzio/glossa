@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.unmock('openseadragon');
 vi.mock('../../services/iiifViewerService', () => ({
   fetchIiifBytes: vi.fn(),
+  isGallicaService: () => false,
 }));
 
 import { fetchIiifBytes } from '../../services/iiifViewerService';

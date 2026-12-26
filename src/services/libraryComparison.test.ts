@@ -50,6 +50,13 @@ describe('confronto delle due schede', () => {
     expect(judgment(pair)).toBe('scan');
     expect(recommendedBase(pair)).toBe('online');
   });
+  it('riconosce lo stesso ARK dal sito di Gallica e dal servizio per i programmi', () => {
+    const pair: WorkPair = [strozzi(false), strozzi(false)];
+    pair[1].source.external_ref = null;
+    pair[1].versions[0].source_url =
+      'https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/bpt6k3282120/manifest.json';
+    expect(judgment(pair)).toBe('scan');
+  });
   it('espone le differenze del 1609 e lascia scegliere una correzione per campo', () => {
     const pair: WorkPair = [strozzi(false), strozzi(true, '1609')];
     pair[1].corrections.push({ field: 'notes', value: 'Ex libris' });

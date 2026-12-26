@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  pageThumbnailUrl,
-  preferredPageWidth,
-  readablePageWidth,
-  type ViewerPage,
-} from './iiifViewerService';
+import { pageThumbnailUrl, preferredPageWidth, readablePageWidth, type ViewerPage, pageSourceUrl } from './iiifViewerService';
 
 const page = (width: number | null, height: number | null, thumbnail: string | null = null): ViewerPage => ({
   index: 1,
@@ -77,5 +72,36 @@ describe('la misura da chiedere alla biblioteca', () => {
     expect(pageThumbnailUrl(withReadySizes, 96)).toBe(
       'https://images.example.test/1/full/80,/0/default.jpg',
     );
+  });
+});
+
+describe('pageSourceUrl per Gallica', () => {
+  const service = 'https://openapi.bnf.fr/image/iiif/gallica/1.0.0/image/v3/ark:/12148/bpt6k1/f1';
+
+  it.each([
+    [1348, '1348,'],
+    [2600, '1500,'],
+    [5078, 'max'],
+    [null, 'max'],
+  ])('per una scansione larga %s chiede la forma che dà più pixel', (width, size) => {
+    expect(pageSourceUrl(service, 'max', true, width)).toBe(`${service}/full/${size}/0/default.jpg`);
+  });
+
+  it.each([
+    ['2000', 1237, '1237,'],
+    ['2000', 1800, '1500,'],
+    ['1700', 3400, 'max'],
+    ['1600', 3400, '1500,'],
+    ['3000', 5078, 'max'],
+    ['1000', 5078, '1000,'],
+    ['2000', null, 'max'],
+  ])('alla misura %s su una scansione larga %s non chiede mai più di quanto il servizio accetta', (tag, width, size) => {
+    expect(pageSourceUrl(service, tag, false, width)).toBe(`${service}/full/${size}/0/default.jpg`);
+  });
+
+  it('non cambia la dimensione piena delle altre biblioteche', () => {
+    expect(pageSourceUrl('https://example.org/1', 'max', true, 1348)).toBe('https://example.org/1/full/full/0/default.jpg');
+    expect(pageSourceUrl('https://example.org/1', 'max', false, 1348)).toBe('https://example.org/1/full/max/0/default.jpg');
+    expect(pageSourceUrl('https://example.org/1', '2000', false, 1348)).toBe('https://example.org/1/full/2000,/0/default.jpg');
   });
 });

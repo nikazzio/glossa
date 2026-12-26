@@ -103,6 +103,12 @@ Le biblioteche non cercano tutte allo stesso modo, e i risultati lo riflettono:
 - **Gallica** con le parole libere guarda la scheda **e il testo delle pagine**:
   molti risultati di giornali o riviste escono per una parola in una pagina
   qualunque. Titolo, autore e tipografo nei criteri cercano solo nella scheda.
+  Glossa usa il servizio che la BnF riserva ai programmi, con limiti al minuto:
+  10 ricerche, 5 letture di schede, 12 MB di immagini. Aprire una riga dei
+  risultati o un’opera legge una scheda. Raggiunto un limite, Glossa aspetta; se
+  l’attesa è lunga rinuncia e ti chiede di riprovare fra poco. Se Gallica rifiuta una richiesta, Glossa lo dice e per alcuni minuti
+  non la interroga; puoi scaricare il PDF dal sito e importarlo. Il numero di
+  pagine e la misura della scansione compaiono aprendo la riga.
 - **e-codices** unisce le parole con «o»: Glossa tiene solo i risultati che le
   contengono tutte. Una pagina che resta vuota con altre dopo si continua da
   sola, fino a cinque pagine vuote di fila; poi resta il comando «altri
@@ -154,7 +160,7 @@ un'istituzione non elencata si apre allo stesso modo, incollandone l'indirizzo.
 | Internet Archive | Sì | Indirizzo `archive.org/details/…` |
 | Wellcome Collection | Sì | Indirizzo di un manifesto IIIF |
 | Biblioteca Vaticana | Sì | `Urb.lat.1779` |
-| Gallica | Sì | Identificativo ARK o indirizzo Gallica |
+| Gallica / BnF | Sì | Identificativo ARK o indirizzo Gallica |
 | e-codices | Sì | `bbb-0264` |
 | Bodleian Libraries | Sì | Indirizzo dell’oggetto |
 | Biblioteca Estense | Sì | Identificativo o indirizzo del visore |

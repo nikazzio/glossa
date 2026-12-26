@@ -8,13 +8,17 @@
 use reqwest::Client;
 use serde_json::Value;
 
-use super::{wait_if_gated, DiscoveryResult, Gate, ManifestPreview};
+use super::{gallica_refusal, turn_for, DiscoveryResult, Gate, ManifestPreview};
 
 pub(super) fn text(value: Option<&Value>) -> Option<String> {
     match value? {
         Value::String(value) => Some(value.clone()),
         Value::Array(values) => values.iter().find_map(|item| text(Some(item))),
-        Value::Object(values) => values.values().find_map(|value| text(Some(value))),
+        // Presentation 2: `@value` porta il testo, `@language` solo la sua lingua.
+        Value::Object(values) => match values.get("@value") {
+            Some(value) => text(Some(value)),
+            None => values.values().find_map(|value| text(Some(value))),
+        },
         _ => None,
     }
 }
@@ -35,9 +39,35 @@ pub(super) fn count(value: Option<&Value>) -> Option<usize> {
 pub(super) fn texts(value: Option<&Value>) -> Vec<String> {
     match value {
         Some(Value::String(value)) => vec![value.clone()],
-        Some(Value::Array(values)) => values.iter().filter_map(|item| text(Some(item))).collect(),
+        // Lo stesso valore può essere tradotto in più lingue: si tiene la prima.
+        Some(Value::Array(values)) => {
+            let language = values.first().and_then(|item| item.get("@language"));
+            values
+                .iter()
+                .filter(|item| language.is_none() || item.get("@language") == language)
+                .filter_map(|item| text(Some(item)))
+                .collect()
+        }
+        // Presentation 3: una mappa per lingua, dove ogni lingua ripete gli
+        // stessi valori. Ne basta una.
+        Some(Value::Object(languages)) if !languages.contains_key("@value") => {
+            texts(languages.values().next())
+        }
         _ => Vec::new(),
     }
+}
+
+/// Vero se la voce porta quel nome, in una qualunque delle lingue dichiarate.
+fn labelled(entry: &Value, key: &str) -> bool {
+    fn names(label: &Value, key: &str) -> bool {
+        match label {
+            Value::String(name) => name.eq_ignore_ascii_case(key),
+            Value::Array(items) => items.iter().any(|item| names(item, key)),
+            Value::Object(languages) => languages.values().any(|name| names(name, key)),
+            _ => false,
+        }
+    }
+    entry.get("label").is_some_and(|label| names(label, key))
 }
 
 fn metadata_value(value: &Value, key: &str) -> Option<String> {
@@ -46,8 +76,7 @@ fn metadata_value(value: &Value, key: &str) -> Option<String> {
         .and_then(Value::as_array)
         .and_then(|entries| {
             entries.iter().find_map(|entry| {
-                let label = text(entry.get("label"))?;
-                (label.eq_ignore_ascii_case(key))
+                labelled(entry, key)
                     .then(|| text(entry.get("value")))
                     .flatten()
             })
@@ -63,9 +92,7 @@ fn metadata_values(value: &Value, key: &str) -> Vec<String> {
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter(|entry| {
-            text(entry.get("label")).is_some_and(|label| label.eq_ignore_ascii_case(key))
-        })
+        .filter(|entry| labelled(entry, key))
         .flat_map(|entry| texts(entry.get("value")))
         .collect()
 }
@@ -172,19 +199,14 @@ pub(crate) fn thumbnail_of(thumbnail: &Value) -> Option<String> {
     if let Value::Array(items) = thumbnail {
         return items.iter().find_map(thumbnail_of);
     }
-    text(Some(thumbnail))
-        .or_else(|| {
-            thumbnail
-                .get("id")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-        })
-        .or_else(|| {
-            thumbnail
-                .get("@id")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-        })
+    // L'indirizzo prima di tutto: gli altri campi dell'oggetto (`format`,
+    // `type`) sono testo anche loro, ma non portano a un'immagine.
+    thumbnail
+        .get("id")
+        .or_else(|| thumbnail.get("@id"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .or_else(|| text(Some(thumbnail)))
         .filter(|url| url.starts_with("http"))
 }
 
@@ -278,11 +300,12 @@ pub(crate) async fn read_manifest(
     manifest_url: String,
     gate: Option<&Gate<'_>>,
 ) -> Result<ManifestPreview, (String, ManifestFailure)> {
-    let _turn = wait_if_gated(gate, &manifest_url).await;
+    let _turn = turn_for(gate, &manifest_url)
+        .await
+        .map_err(|reason| (reason, ManifestFailure::Unknown))?;
     let response = client
         .get(&manifest_url)
-        // Verificato su Gallica: senza dichiarare di volere JSON, il server
-        // risponde 500 con una pagina di errore invece del manifesto.
+        // Alcuni servizi, senza questa richiesta, mandano una pagina HTML.
         .header(reqwest::header::ACCEPT, "application/json")
         .send()
         .await
@@ -292,28 +315,30 @@ pub(crate) async fn read_manifest(
                 crate::iiif::search::MANIFEST_UNREACHABLE.to_string(),
                 ManifestFailure::Unknown,
             )
-        })?
-        .error_for_status()
-        .map_err(|error| {
-            log::warn!(
-                "discovery manifest response failed status={:?}",
-                error.status()
-            );
-            // Solo un rifiuto definitivo dice che il libro non c'è. Un 429 o un
-            // guasto del servizio riguardano oggi, non l'opera.
-            let missing = matches!(
-                error.status().map(|status| status.as_u16()),
-                Some(404 | 410)
-            );
-            (
-                crate::iiif::search::MANIFEST_UNREADABLE.to_string(),
-                if missing {
-                    ManifestFailure::Missing
-                } else {
-                    ManifestFailure::Unknown
-                },
-            )
         })?;
+    if let Some(reason) = gallica_refusal(gate, &manifest_url, &response).await {
+        return Err((reason, ManifestFailure::Unknown));
+    }
+    let response = response.error_for_status().map_err(|error| {
+        log::warn!(
+            "discovery manifest response failed status={:?}",
+            error.status()
+        );
+        // Solo un rifiuto definitivo dice che il libro non c'è. Un 429 o un
+        // guasto del servizio riguardano oggi, non l'opera.
+        let missing = matches!(
+            error.status().map(|status| status.as_u16()),
+            Some(404 | 410)
+        );
+        (
+            crate::iiif::search::MANIFEST_UNREADABLE.to_string(),
+            if missing {
+                ManifestFailure::Missing
+            } else {
+                ManifestFailure::Unknown
+            },
+        )
+    })?;
     let value = response.json::<Value>().await.map_err(|_error| {
         log::warn!("discovery manifest parse failed");
         (
@@ -425,6 +450,65 @@ mod tests {
         Mock, MockServer, ResponseTemplate,
     };
 
+    /// La forma dei manifesti di Gallica: etichette bilingui, valori ripetuti in
+    /// ogni lingua, copertina con formato e servizio.
+    #[test]
+    fn a_gallica_manifest_gives_its_record_whatever_the_label_language() {
+        let preview = manifest_preview(
+            "https://example.org/m".into(),
+            serde_json::json!({
+                "label": { "fr": ["BnF, R-25503"] },
+                "homepage": [{ "id": "https://gallica.bnf.fr/ark:/12148/bpt6k8704172c", "type": "Text" }],
+                "thumbnail": [{
+                    "id": "https://openapi.bnf.fr/image/f7/full/,120/0/default.webp",
+                    "type": "Image", "format": "image/webp",
+                    "service": [{ "id": "https://openapi.bnf.fr/image/f7", "type": "ImageService3" }]
+                }],
+                "metadata": [
+                    { "label": { "fr": ["Titre"], "en": ["Title"] }, "value": { "fr": ["Le guidon des capitaines"] } },
+                    { "label": { "en": ["Auteur"], "fr": ["Creator"] }, "value": { "fr": ["Cavalcabo", "Patenostrier"] } },
+                    { "label": { "fr": ["Contributeur"], "en": ["Contributor"] }, "value": { "fr": ["Villamont", "Altro"] } },
+                    { "label": { "fr": ["Date"], "en": ["Date"] }, "value": { "fr": ["1609"] } }
+                ],
+                "items": [{}, {}]
+            }),
+        );
+
+        assert_eq!(preview.title, "Le guidon des capitaines");
+        assert_eq!(preview.creator.as_deref(), Some("Cavalcabo"));
+        assert_eq!(preview.contributors, vec!["Villamont", "Altro"]);
+        assert_eq!(preview.date.as_deref(), Some("1609"));
+        assert_eq!(preview.item_count, Some(2));
+        assert_eq!(
+            preview.thumbnail_url.as_deref(),
+            Some("https://openapi.bnf.fr/image/f7/full/,120/0/default.webp")
+        );
+        assert_eq!(
+            preview.page_url.as_deref(),
+            Some("https://gallica.bnf.fr/ark:/12148/bpt6k8704172c")
+        );
+    }
+
+    /// La forma di Monaco: etichette e valori tradotti con `@language`/`@value`.
+    #[test]
+    fn a_translated_value_gives_its_text_and_not_its_language_code() {
+        let preview = manifest_preview(
+            "https://example.org/m".into(),
+            serde_json::json!({
+                "label": "Psalter",
+                "metadata": [
+                    { "label": [{ "@language": "en", "@value": "Language" }, { "@language": "de", "@value": "Sprache" }],
+                      "value": [{ "@language": "en", "@value": "Latin" }, { "@language": "de", "@value": "Latein" }] },
+                    { "label": [{ "@language": "en", "@value": "Contributor" }],
+                      "value": [{ "@language": "en", "@value": "Monk" }, { "@language": "de", "@value": "Mönch" }] }
+                ]
+            }),
+        );
+
+        assert_eq!(preview.language.as_deref(), Some("Latin"));
+        assert_eq!(preview.contributors, vec!["Monk"]);
+    }
+
     #[test]
     fn the_cover_falls_back_to_the_first_page_when_the_manifest_has_none() {
         // La Nazionale scozzese scrive la miniatura solo sulle pagine: senza
@@ -511,7 +595,7 @@ mod tests {
         // ("BnF, département Littérature et art, V-22944"), il titolo vero
         // sta solo dentro `metadata` con etichetta "Title".
         let preview = manifest_preview(
-            "https://gallica.bnf.fr/iiif/ark:/12148/bpt6k3282120/manifest.json".to_string(),
+            "https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/bpt6k3282120/manifest.json".to_string(),
             serde_json::json!({
                 "label": "BnF, département Littérature et art, V-22944",
                 "metadata": [

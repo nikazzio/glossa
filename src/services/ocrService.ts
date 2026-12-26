@@ -122,7 +122,7 @@ async function buildPageInput(params: BuildPageInputParams): Promise<OcrPageJobI
   if (!settings.provider || !settings.model) throw new Error('noModelConfigured');
   const { page, presentation2 } = await manifestPageOf(viewerRef, segment.position);
   const size = String(image.edge);
-  const cacheRequest = pageRequest(viewerRef, page, size, pageSourceUrl(page.imageService, size, presentation2));
+  const cacheRequest = pageRequest(viewerRef, page, size, pageSourceUrl(page.imageService, size, presentation2, page.width));
   const localRequests = image.mode === 'local' ? await localRequestsFor(viewerRef, page) : [];
   if (isImportUrl(viewerRef.sourceUrl)) {
     const candidates = [...localRequests, cacheRequest];

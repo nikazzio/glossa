@@ -1,5 +1,5 @@
 import OpenSeadragon from 'openseadragon';
-import { fetchIiifBytes } from '../../services/iiifViewerService';
+import { fetchIiifBytes, isGallicaService } from '../../services/iiifViewerService';
 import { errorMessage } from '../../utils/logger';
 
 /**
@@ -42,6 +42,14 @@ export function createControlledIiifTileSource(
   const configured = OpenSeadragon.IIIFTileSource.prototype.configure(normalizedInfo, infoUrl);
   const options = configured as ConstructorParameters<typeof OpenSeadragon.IIIFTileSource>[0];
   const tileSource = new OpenSeadragon.IIIFTileSource(options);
+
+  // Gallica legge `max` come metà della scansione: un tassello che copre tutta
+  // la pagina si chiede con le sue misure, per averne i pixel veri.
+  if (typeof serviceId === 'string' && isGallicaService(serviceId)) {
+    const tileUrl = tileSource.getTileUrl.bind(tileSource);
+    tileSource.getTileUrl = (level, x, y) =>
+      String(tileUrl(level, x, y)).replace('/max/', `/${String(infoJson.width)},${String(infoJson.height)}/`);
+  }
 
   tileSource.downloadTileStart = (context) => {
     const controller = new AbortController();

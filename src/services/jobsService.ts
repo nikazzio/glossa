@@ -19,6 +19,7 @@ export type JobErrorKind =
   | 'transport'
   | 'rateLimited'
   | 'throttled'
+  | 'refused'
   | 'notFound'
   | 'storage'
   | 'format'

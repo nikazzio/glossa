@@ -5,6 +5,7 @@
 
 use serde_json::Value;
 
+use crate::iiif::gallica;
 use crate::iiif::settings::SizePolicy;
 
 use crate::download::manifest::Page;
@@ -76,6 +77,9 @@ pub fn rule_from_info(info: Option<&Value>, cap: SizeCap, policy: SizePolicy) ->
 
 /// Calcola il token di misura per una pagina.
 pub fn token_for(rule: &SizingRule, page: &Page, cap: SizeCap, presentation2: bool) -> String {
+    if gallica::is_gateway(&page.image_service) {
+        return gallica_token(page, cap);
+    }
     let full = || full_size(presentation2);
     let SizeCap::LongEdge(cap) = cap else {
         return full();
@@ -95,6 +99,18 @@ pub fn token_for(rule: &SizingRule, page: &Page, cap: SizeCap, presentation2: bo
         SizingRule::ExactWidth => format!("{},", width_for_cap(width, height, cap)),
         SizingRule::Halvings => format!("{},", halving_for_cap(width, long_edge, cap)),
     }
+}
+
+/// Gallica non serve pagine intere a piena risoluzione, qualunque sia la regola.
+fn gallica_token(page: &Page, cap: SizeCap) -> String {
+    let Some((width, height)) = page.size else {
+        return full_size(false);
+    };
+    let wanted = match cap {
+        SizeCap::Max => width,
+        SizeCap::LongEdge(cap) => width_for_cap(width, height, cap),
+    };
+    gallica::whole_page_token(width, wanted)
 }
 
 /// Larghezza che porta il lato lungo al tetto.
@@ -340,6 +356,33 @@ mod tests {
             ),
             "max"
         );
+    }
+
+    #[test]
+    fn gallica_pages_ask_the_form_that_gives_more_pixels_whatever_the_rule() {
+        let gallica = |width, height| Page {
+            image_service:
+                "https://openapi.bnf.fr/image/iiif/gallica/1.0.0/image/v3/ark:/12148/b/f1"
+                    .to_string(),
+            ..page(width, height)
+        };
+        let cases = [
+            (1348, 2324, SizeCap::Max, "1348,"),
+            (1348, 2324, SizeCap::LongEdge(3000), "1348,"),
+            (1348, 2324, SizeCap::LongEdge(1000), "580,"),
+            (5078, 6711, SizeCap::Max, "max"),
+            (5078, 6711, SizeCap::LongEdge(2000), "1500,"),
+            (5078, 6711, SizeCap::LongEdge(4000), "max"),
+        ];
+        for (width, height, cap, expected) in cases {
+            for rule in [SizingRule::Full, SizingRule::ExactWidth] {
+                assert_eq!(
+                    token_for(&rule, &gallica(width, height), cap, true),
+                    expected,
+                    "pagina {width}×{height} con {cap:?}"
+                );
+            }
+        }
     }
 
     #[test]

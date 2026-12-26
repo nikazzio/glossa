@@ -17,6 +17,8 @@ import type { ViewerVersionRef } from '../../services/libraryService';
 import type { ModelProvider, Workspace } from '../../types';
 import type { SegmentEditor } from './useSegmentEditor';
 import { PAGE_NOT_EXTRACTED } from '../../services/importedCopies';
+import { isRefusal, LIBRARY_REFUSED_KEY } from '../../services/viewerErrorHint';
+import { errorMessage } from '../../utils/logger';
 
 interface StudioOcrOptions {
   editor: SegmentEditor;
@@ -144,7 +146,9 @@ export function useStudioOcr({ editor, documentId, detail, workspace, viewerRef 
       if (err instanceof Error && err.message === PAGE_NOT_EXTRACTED) {
         toast.error(t('transcription.assist.pageNotExtracted'));
       } else {
-        toast.error(t('transcription.assist.jobStartFailed'), errorDescription(err));
+        toast.error(t('transcription.assist.jobStartFailed'), isRefusal(errorMessage(err))
+          ? { description: t(LIBRARY_REFUSED_KEY) }
+          : errorDescription(err));
       }
     } finally {
       setStarting(false);

@@ -60,6 +60,12 @@ fn tag_network_error(error: crate::jobs::JobError) -> String {
     .unwrap_or_else(|_| "Errore di rete non classificabile.".to_string())
 }
 
+/// Vero se l'errore restituito dalla cache è il rifiuto di una biblioteca.
+pub fn is_refusal(error: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(error)
+        .is_ok_and(|tagged| tagged["kind"] == crate::jobs::ErrorKind::Refused.as_str())
+}
+
 /// La stessa qualità dell'ottimizzazione locale: è materiale derivato e
 /// mostrato, non conservato.
 const DOWNSCALE_QUALITY: u8 = 82;
@@ -432,12 +438,24 @@ async fn resolve(
     // può essere di dieci minuti: chi guarda lo sa subito, invece di tenere un
     // posto in coda fino ad allora. Gli scaricamenti invece aspettano.
     let courtesy = app.state::<Arc<Courtesy>>().inner().clone();
+    let window = request.courtesy_key();
     let paused = || {
-        host.as_deref()
-            .is_some_and(|host| courtesy.cooling_down(host))
+        window
+            .as_deref()
+            .is_some_and(|window| courtesy.cooling_down(window))
+    };
+    let paused_error = || {
+        let refused = window
+            .as_deref()
+            .is_some_and(|window| courtesy.refused(window));
+        if refused {
+            tag_network_error(fetch::refused())
+        } else {
+            paused_error(host.as_deref())
+        }
     };
     if paused() {
-        return Err(paused_error(host.as_deref()));
+        return Err(paused_error());
     }
     let read_profile = || {
         crate::storage_config::db_path(app)
@@ -483,7 +501,7 @@ async fn resolve(
     .map_err(tag_network_error)?;
     let Some(fetched) = fetched else {
         return Err(if paused() {
-            paused_error(host.as_deref())
+            paused_error()
         } else {
             "Richiesta interrotta.".to_string()
         });

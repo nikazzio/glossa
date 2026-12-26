@@ -129,4 +129,21 @@ describe('SourceListRow', () => {
     expect(await screen.findByText('dashboard.discovery.notOpenable')).toBeInTheDocument();
     expect(mockInspect).toHaveBeenCalledWith('archive_org', 'https://example.test/ignoto');
   });
+
+  it('di Gallica legge il manifesto solo quando la riga si apre', async () => {
+    const row = (expanded: boolean) => (
+      <SourceListRow card={card({ id: 'g', manifestUrl: 'https://example.test/gallica-row' })} providerKey="gallica"
+        providerLabel="Gallica" expanded={expanded} onToggle={vi.fn()} onAddToLibrary={vi.fn()}
+        onAddToWorkspace={vi.fn()} adding={false} alreadyAdded={false} />
+    );
+    const { rerender } = render(row(false));
+    expect(mockInspect).not.toHaveBeenCalled();
+
+    mockInspect.mockResolvedValue({ ...UNKNOWN_FACTS, openable: true, samplePixels: [5078, 6711] });
+    rerender(row(true));
+
+    expect(await screen.findByText('5078 × 6711 px')).toBeInTheDocument();
+    expect(screen.getByText('dashboard.discovery.scanPixels')).toBeInTheDocument();
+    expect(mockInspect).toHaveBeenCalledTimes(1);
+  });
 });

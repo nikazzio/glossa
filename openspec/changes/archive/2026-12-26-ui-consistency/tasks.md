@@ -8,4 +8,4 @@
 - [x] 1.6 Schermate riportate ai pezzi comuni
 - [x] 1.7 Guida in-app, documentazione IT/EN, design system
 - [x] 1.8 Comandi nella panoramica del workspace
-- [ ] 2.1 Prova dal vivo del maintainer
+- [x] 2.1 Prova dal vivo del maintainer

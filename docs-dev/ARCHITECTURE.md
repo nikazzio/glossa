@@ -29,7 +29,7 @@ una riga sola non svuota più l’intero elenco. I tre template `persona` del
 database di sviluppo sono stati riclassificati a mano in `brief` (correzione
 dati una tantum, nessuna migrazione).
 
-Regole per fase: le frasi della memoria si aggiungono solo a traduzione e Refine (`receivesMemory` in `engine.ts`, stessa regola nell’anteprima); il glossario sta una volta nelle regole del blocco statico, senza promemoria nelle istruzioni; intestazione del contesto `Translation context:`. La prova di equivalenza confronta con una copia della composizione precedente aggiornata con gli stessi cambi di testo voluti. Testi di sistema (`src-tauri/src/llm/prompt_texts.rs`): ogni testo del programma attorno ai prompt dell’utente ha id, predefinito e segnaposto obbligatori (`SYSTEM_TEXTS`); `render(config, id, values)` usa la sostituzione della pipeline se completa, altrimenti il predefinito; sostituzione dei segnaposto in un solo passaggio. Comando `prompt_system_texts` per l’editor. La baseline include `pipelines.prompt_composition` (JSON `{texts: {id: testo}, disabled: [id pezzo]}`, NULL = predefiniti) ↔ `PipelineConfig.promptComposition`; si copia nella duplicazione insieme a `coherence_prompt` (prima perso). I separatori fra pezzi restano nel codice, così i predefiniti producono gli stessi byte di prima. Categoria template `system`. Pezzi spenti: `promptComposition.disabled` con chiavi `fase:pezzo` (`translation`, `refine`, `format`, `audit`, `coherence`); `on()`/`when_on()` in `prompts.rs` li omettono; spenti i frammenti vicini, si omette anche l’id del frammento. Elenco dei facoltativi in `SWITCHABLE_PARTS` (`promptParts.ts`). Composizione a pezzi (`src-tauri/src/llm/composition.rs`): `compose_stage_prompts`,
+Regole per fase: le frasi della memoria si aggiungono solo a traduzione e Refine (`receivesMemory` in `engine.ts`, stessa regola nell’anteprima); il glossario sta una volta nelle regole del blocco statico, senza promemoria nelle istruzioni; intestazione del contesto `Translation context:`. La prova di equivalenza confronta con una copia della composizione precedente aggiornata con gli stessi cambi di testo voluti. Testi di sistema (`src-tauri/src/llm/prompt_texts.rs`): ogni testo del programma attorno ai prompt dell’utente ha id, predefinito e segnaposto obbligatori (`SYSTEM_TEXTS`); `render(config, id, values)` usa la sostituzione della pipeline se completa, altrimenti il predefinito; sostituzione dei segnaposto in un solo passaggio. Comando `prompt_system_texts` per l’editor. La baseline include `pipelines.prompt_composition` (JSON `{texts: {id: testo}, disabled: [id pezzo]}`, NULL = predefiniti) ↔ `PipelineConfig.promptComposition`; si copia nella duplicazione insieme a `coherence_prompt` (prima perso). I separatori fra pezzi restano nel codice, così i predefiniti producono gli stessi byte di prima. Categoria template `system`. Pezzi spenti: `promptComposition.disabled` con chiavi `fase:pezzo` (`translation`, `refine`, `format`, `audit`, `coherence`); `on()`/`when_on()` in `prompts.rs` li omettono; spenti i chunk vicini, si omette anche l’id del chunk. Elenco dei facoltativi in `SWITCHABLE_PARTS` (`promptParts.ts`). Composizione a pezzi (`src-tauri/src/llm/composition.rs`): `compose_stage_prompts`,
 `compose_judge_prompts`, `compose_coherence_prompts` producono blocchi di `PromptPart`
 con id stabile; `into_structured()` li concatena (la richiesta vera), `preview_parts()`
 li restituisce all’anteprima nei comandi `preview_*_prompt` (campo `parts`). Anteprima e
@@ -39,9 +39,9 @@ composizione precedente (`legacy_prompts_test.rs`). L’anteprima delle opzioni
 in ordine, con tipo (fisso/tuo/dati/automatico), luogo di modifica e motivo di assenza.
 L’impronta di ripresa (`pipelineFingerprint`) include modelli, prompt
 delle fasi LLM attive, prompt dell’audit, descrizione e parametri DeepL.
-La linguetta Anteprima dello Studio è stata rimossa: il modo «Frammento aperto» di `PromptPreviewTab` usa `useChunkPromptPreview` sul frammento selezionato (o il primo). L’hook offre anche `preview-audit` e
+La linguetta Anteprima dello Studio è stata rimossa: il modo «Chunk aperto» di `PromptPreviewTab` usa `useChunkPromptPreview` sul chunk selezionato (o il primo). L’hook offre anche `preview-audit` e
 `preview-coherence`: stessi input dell’esecuzione manuale (traduzione attuale; per la
-coerenza blocco dei frammenti vicini tradotti) tramite `preview_judge_prompt` e
+coerenza blocco dei chunk vicini tradotti) tramite `preview_judge_prompt` e
 `preview_coherence_prompt`; voci spente senza traduzione.
 
 Traduzione/refine, audit e coerenza ricevono ruolo neutro, descrizione opzionale
@@ -65,8 +65,8 @@ costruzione per blocchi selezionabile per fasi LLM, messaggi audit/coerenza e
 corpo DeepL. Segnaposto espliciti per testo, blob, memoria e risultato
 precedente; non sono richieste storiche. Risposte superate ignorate.
 `PromptMessage` unifica carta tenue/verde, espansione e copia integrale nelle
-opzioni e nel frammento. Log mantengono le richieste effettive.
-Anteprima diretta audit/coerenza nel singolo frammento ancora da completare.
+opzioni e nel chunk. Log mantengono le richieste effettive.
+Anteprima diretta audit/coerenza nel singolo chunk ancora da completare.
 
 Tutti i quattro ruoli restano nella configurazione; la modalità determina
 `enabled`. Cambio modalità conserva prompt/modello/opzioni/profilo custom.
@@ -125,10 +125,8 @@ aggiungibile alla Biblioteca. Un indirizzo completo si apre anche con Invio. La
 risincronizzazione di un'opera usa lo stesso `open_work` sul manifesto
 salvato. Il lavoro di ricerca arricchisce i risultati dai manifesti
 (`search_provider` = `search::run` + `enrich_results`), come faceva la ricerca
-singola, **tranne per Gallica**: l'SRU porta già autore e date, e una raffica di
-manifesti dopo ogni pagina faceva rispondere Gallica 429 e poi chiudere le
-connessioni, così la pagina successiva e il «riprova» fallivano per minuti
-(`search_unreachable`, broken pipe sul log del 25 settembre 2026). Anche
+singola, **tranne per Gallica**: l'SRU porta già autore e date, e la quota della BnF
+ammette cinque manifesti al minuto. Anche
 e-codices non si arricchisce: la pagina dei risultati ha già titolo, segnatura,
 copertina e sommario, e venti manifesti da 100–400 KB portavano una ricerca a
 49 s. Per le altre l'arricchimento tiene sempre quattro letture in corso
@@ -367,7 +365,7 @@ lavori restano globali.
 
 Backup dati versione 5: oltre alle ricerche, include annotazioni, provider
 personalizzati, storico delle operazioni ed elenco degli artefatti. Le colonne
-che citano righe assenti (frammento di un registro, lavoro di un artefatto) si
+che citano righe assenti (chunk di un registro, lavoro di un artefatto) si
 riscrivono a fine ripristino solo quando la riga esiste. Restano fuori i file
 del deposito e le chiavi, che vivono nel portachiavi del sistema.
 Prima di sostituire i dati, il ripristino verifica che ogni segmento di
@@ -446,10 +444,10 @@ workspace è un contesto operativo, non una copia dei dati.
 Esistono due forme di appartenenza:
 
 - traduzioni e trascrizioni hanno una casa unica, indicata sulla loro riga;
-- fonti, dizionari e memoria importata possono essere collegati a più workspace
+- fonti, glossari e memoria importata possono essere collegati a più workspace
   tramite `workspace_items`.
 
-Le collezioni (`source_collections`, `source_collection_items`) sono etichette
+Le raccolte (`source_collections`, `source_collection_items`) sono etichette
 sulle opere: appartenenza multipla, sempre reversibile, nessuna fusione di
 schede. Le viste salvate (`library_saved_views`) conservano i filtri come JSON,
 riletti in modo difensivo: una vista scritta quando i filtri erano altri resta
@@ -490,7 +488,7 @@ trascinamento su una raccolta porta gli identificativi nel tipo
 `application/x-glossa-sources`.
 
 Le correzioni a mano ai dati di un'opera vivono in `source_field_overrides`,
-come le correzioni locali ai dizionari: il valore della biblioteca resta intatto
+come le correzioni locali ai glossari: il valore della biblioteca resta intatto
 in `sources` e nei metadati della copia, e la lettura del catalogo applica la
 correzione restituendo anche l'originale. Correggere con lo stesso valore
 dell'originale non lascia una riga di correzione.
@@ -523,8 +521,8 @@ una volta e nasconde le archiviate nei filtri di vista, non con una seconda
 query.
 
 `workspace_items.is_origin` registra dove nasce una risorsa condivisa. Le
-correzioni locali ai dizionari vivono in `glossary_entry_overrides`; non
-modificano il dizionario degli altri workspace. Archiviare un workspace nasconde
+correzioni locali ai glossari vivono in `glossary_entry_overrides`; non
+modificano il glossario degli altri workspace. Archiviare un workspace nasconde
 il contesto senza eliminare ciò che contiene. L'eliminazione applica una scelta
 esplicita di spostamento o rimozione e non elimina le fonti condivise.
 
@@ -542,12 +540,12 @@ attivo, così tornare indietro non perde la vista da cui si veniva.
 | `workspaceStore` | elenco e workspace operativo |
 | `projectStore` | progetti e pipeline |
 | `pipelineStore` | configurazione ed esecuzione della pipeline |
-| `chunksStore` | frammenti, risultati degli stadi, contatore ridondante di consumo (token/costo/durata) per frammento |
+| `chunksStore` | chunk, risultati degli stadi, contatore ridondante di consumo (token/costo/durata) per chunk |
 | `operationLogStore` | log strutturato delle chiamate ai modelli (in memoria + persistenza) |
 | `pricingStore` | override del listino prezzi, usati sia per la stima pre-traduzione sia per congelare il costo reale al momento della scrittura |
 | `jobsStore` | snapshot della coda ricevuto dagli eventi backend |
 | `sourceLibraryStore` | catalogo e dettaglio delle fonti |
-| `libraryStore` | dizionari e ambito di lettura |
+| `libraryStore` | glossari e ambito di lettura |
 | `transcriptionStore` | documento di trascrizione aperto (solo per il breadcrumb dell'header, stesso schema di `sourceLibraryStore.detail`) |
 
 Gli store non duplicano il database. Oggetti e collezioni vengono aggiornati in
@@ -1043,7 +1041,7 @@ pezzi del catalogo delle Trascrizioni (scaffali, ricerca, filtri rapidi, tre
 viste, `CommandBar`, `CompletionBar`, `RenameField` comune in `ui/`).
 `listTranslationCatalog` (`services/translationCatalogService.ts`) legge in una
 query tutti i progetti di tutti i workspace con lingue, `updated_at` e i
-conteggi dei frammenti della **prima pipeline** (quella che `openProject`
+conteggi dei chunk della **prima pipeline** (quella che `openProject`
 apre): totale, tradotti (`chunk_status = 'completed'`), verificati
 (`translation_locked = 1`). Scaffali (Tutte, Recenti, Da iniziare, In corso,
 Verificate), filtri rapidi (workspace, coppia di lingue), ordine e
@@ -1097,7 +1095,7 @@ quando `projectStore.currentProjectId` è valorizzato, **dentro**
 (`WorkspaceRailNext`) resta. Con un progetto aperto la barra marca Traduzioni
 come area attiva; ogni voce chiude il progetto (`closeProject`) prima di
 `navigate`, e tutte si spengono mentre `chunksStore.isProcessing`: chiudere il
-progetto sotto la pipeline svuoterebbe i frammenti a lavoro in corso. Il
+progetto sotto la pipeline svuoterebbe i chunk a lavoro in corso. Il
 ritorno al catalogo (`leaveTranslation` in `App`) fa lo stesso e porta a
 `{ area: 'translations' }`. Ogni uscita (ritorno, voci della barra, percorso
 nell'`Header`, cambio di workspace, creazione di un workspace,
@@ -1120,7 +1118,7 @@ vale anche dentro i campi e non mostra l'avviso di riuscita; senza progetto
 salva solo le risorse linguistiche, fuori dai campi, come prima.
 
 Memoria di frasi: `vec_save_locked_phrases` **aggiunge** e
-basta (niente più cancellazione delle coppie del frammento); le lingue delle
+basta (niente più cancellazione delle coppie del chunk); le lingue delle
 revisioni le legge dal progetto (`text_languages::project_languages`, `und` se
 non indicata), non dal chiamante. Una coppia si
 toglie con `vec_delete_phrase_memory`. `vec_list_phrase_memory(workspaceId?,
@@ -1150,7 +1148,7 @@ si apre nella propria voce; ricerca e filtri restano disabilitati finché la
 bozza è aperta. Anteprima breve e lettura integrale non alterano il prompt.
 `DictionaryEntryEditor` legge le coppie come testo; il più inserisce in cima
 con focus esplicito. Modificare una voce aggiorna ancora la bozza nello store:
-la spunta chiude l'editor, solo il dischetto persiste il dizionario.
+la spunta chiude l'editor, solo il dischetto persiste il glossario.
 
 Memorie legge `listPhraseMemoryEntries(null)` per «tutti» e «senza workspace»,
 senza dipendere dall’esistenza di workspace; filtro e ricerca restringono
@@ -1162,20 +1160,20 @@ dopo la conferma, e si azzera anche in caso di errore. Durante correzione/testo 
 filtri e chiusura dei dettagli, così la bozza non viene smontata. Correggere la sola resa conserva le misure; correggere l’originale crea una revisione e ricalcola atomicamente tutti i modelli già presenti.
 La ricerca richiede misure con modello, dimensioni e profilo compatibili.
 Non esistono embedding senza modello né riferimenti esatti inseriti fuori
-dalla graduatoria semantica. Le coppie salvate restano nella Memoria del frammento.
+dalla graduatoria semantica. Le coppie salvate restano nella Memoria del chunk.
 
-Dizionari: il filtro globale usa i **collegamenti** (`listGlossaries(ws)`),
+Glossari: il filtro globale usa i **collegamenti** (`listGlossaries(ws)`),
 con provenienza dal legame `is_origin`; il filtro non modifica l’ambito di
 lettura/scrittura delle voci, che resta canonico (`null`) nelle risorse generali.
 Nel workspace ospite la scrittura usa `saveGlossaryEntriesAsOverrides`; il
 termine originale resta in sola lettura e nuove voci entrano nel canonico.
 La vista aperta dichiara risorsa, destinatari delle modifiche e ambito delle
-nuove voci. `entriesWorkspaceMap` conserva l’ambito della bozza per dizionario:
+nuove voci. `entriesWorkspaceMap` conserva l’ambito della bozza per glossario:
 letture con ambito diverso ricaricano, le risposte superate si ignorano e
 `saveAllDirty` conserva le correzioni locali. Chiudere dopo un salvataggio
 fallito mantiene la finestra; scartare elimina le bozze dalla cache.
 
-Frammento in lavorazione (`status === 'processing'`): il testo della traduzione
+Chunk in lavorazione (`status === 'processing'`): il testo della traduzione
 (editor o confronto) è coperto da `PagePendingOverlay` `tone="running"`
 («Traduzione in corso…»), che lo rende inerte; prima restava scrivibile e si
 scontrava col risultato della pipeline. La colonna delle fasi è fuori dal velo.
@@ -1192,7 +1190,7 @@ più largo su entrambe le pagine (`pr-11`), con o senza colonna.
 
 Verifica: `translationLocked` resta il dato (e `translation_locked` la colonna),
 ma in interfaccia è «verificata» — `CircleCheck` accanto al titolo del foglio
-della traduzione, `success` quando acceso, spento con il motivo a frammento in
+della traduzione, `success` quando acceso, spento con il motivo a chunk in
 lavorazione o senza testo. Accanto, non al posto, l'etichetta ocra
 «Sorgente modificata» (`translationStale`); il segno del pallino è
 `editorial-warning`. `toggleChunkTranslationLock`, quando verifica, azzera
@@ -1204,15 +1202,15 @@ portano il motivo nel formato «Comando — motivo»
 `translationStale` vive solo in memoria (non è in `translation_chunks`), quindi
 riaprendo il progetto il «da aggiornare» si perde; non si aggiunge una colonna.
 
-Storico del frammento (Revisione → Storico, `TranslationHistoryList`): legge
-`translation_revisions` del frammento (`listTranslationRevisions`, con
+Storico del chunk (Revisione → Storico, `TranslationHistoryList`): legge
+`translation_revisions` del chunk (`listTranslationRevisions`, con
 `translations.approved_revision_id` per il segno «verificata»). Autori: `model`
 (passata della pipeline e riscrittura dopo l'audit, non distinte: lo schema non
 lo dice) e `human` (verifica con testo diverso, salvataggio manuale, ripristino).
 Il salvataggio manuale è `projectStore.saveVersionNow`: `saveCurrentProject`,
-poi `recordManualRevision` per ogni frammento di `unversionedChunks` (testo non
+poi `recordManualRevision` per ogni chunk di `unversionedChunks` (testo non
 vuoto, non verificato, diverso dall'ultima versione). L'ultima versione per
-frammento sta in `translationHistoryStore.latestText`, caricata all'apertura
+chunk sta in `translationHistoryStore.latestText`, caricata all'apertura
 della pipeline (`useLatestRevisionTexts`, una query) e aggiornata da
 `insertRevision` stesso (`noteRevision`, che fa anche rileggere lo storico
 aperto). Il dischetto è acceso se c'è da salvare **o** da versionare.
@@ -1248,11 +1246,11 @@ linguistiche (`PromptTemplatesTab`). Nessuna spiegazione fissa: stanno negli `hi
 Composizione: `TranslationStudioHeader` (`PageHeader` area traduzioni: nome con
 `RenameField`, accessorio `titleAccessory`: separatore /, `PipelineSwitch` con menu scelta/creazione/rinomina/eliminazione e ⚙, tipo Semplice/Editoriale/DeepL come sola icona con `Hint`; a destra `WorkLanguagesControl` (coppia dell'opera e icona che apre la finestra; la coppia DeepL resta nelle opzioni della fase), `CommandRule`, poi importa, esporta,
 risorse linguistiche del workspace, elimina), al centro `DocumentView` invariato salvo la fila
-`ChunkStrip` («nn/nn», poi una finestra di 7 `ChunkDot` con il frammento
+`ChunkStrip` («nn/nn», poi una finestra di 7 `ChunkDot` con il chunk
 aperto fisso al centro: la fila intera trasla di `SLOT_PX` per posto, i
 pallini fuori finestra restano montati per lo scorrimento ma con `tabIndex`
 -1 e `aria-hidden`; frecce ±1 e ±7, rotella con ascoltatore nativo non
-passivo), `StageStatusRow` (spie delle fasi del frammento aperto, aprono
+passivo), `StageStatusRow` (spie delle fasi del chunk aperto, aprono
 `StageTraceDialog`) e la lente che apre `SearchTab` sotto la fila (regione,
 non più linguetta; Esc dal campo la chiude), a destra `TranslationInspector`: `InspectorShell` con `beforeTabs`
 per l'esecuzione (`PipelineSidebarRunSection` + `ChunkCostPanel`: una riga
@@ -1262,14 +1260,14 @@ stima/speso che con un clic apre a sinistra un `ClickPopover` con due
 esecuzione appartiene una chiamata) e cinque
 linguette (Glossario, Memoria, Anteprima, Revisione, Documento) su un solo
 stato, `uiStore.studioTab` (`TranslationStudioTab` =
-linguette del frammento ∪ linguette del documento). `studioGroupViews` conserva
+linguette del chunk ∪ linguette del documento). `studioGroupViews` conserva
 in memoria la scelta di ogni gruppo; `setStudioTab` registra anche la vista
 lasciata aperta dai percorsi di navigazione esterni. Il primo ingresso in
 Revisione sceglie Audit/Note in base alle segnalazioni, i successivi riaprono
 la scelta dell'utente; una vista indisponibile usa il ripiego del suo gruppo.
 Cambio e creazione pipeline sono bloccati durante `chunksStore.isProcessing`,
 nel menu e nelle operazioni di `projectStore`; il cambio ricontrolla il blocco
-anche dopo le letture asincrone, prima di sostituire configurazione e frammenti.
+anche dopo le letture asincrone, prima di sostituire configurazione e chunk.
 Revisione (`ReviewTab`) è
 una linguetta della colonna ma quattro valori di `studioTab` — `audit`, `notes`,
 `sourceNotes`, `history` — mostrati come sottolinguette (`TabStrip`, linguette a icona con
@@ -1290,7 +1288,7 @@ Il motore frontend coordina:
 1. controllo di provider e modelli;
 2. salvataggio dello stato;
 3. assegnazione dei blob di contesto;
-4. esecuzione degli stadi per frammento;
+4. esecuzione degli stadi per chunk;
 5. giudizio ed eventuale ciclo di riscrittura;
 6. controllo di coerenza, quando richiesto;
 7. salvataggio finale e registrazione dei fatti.
@@ -1301,7 +1299,7 @@ timeout e gestione errori propri. DeepL segue un percorso dedicato.
 Ogni prompt mantiene questo ordine:
 
 1. regole statiche comuni;
-2. blob di contesto assegnati al frammento;
+2. blob di contesto assegnati al chunk;
 3. istruzioni dello stadio corrente.
 
 Il prefisso statico deve restare byte-per-byte stabile tra richieste compatibili:
@@ -1325,7 +1323,7 @@ quel momento. Non va ricalcolato in lettura: un'analisi storica che usasse il
 listino attuale per chiamate passate produrrebbe numeri sbagliati.
 
 `translations` porta un contatore ridondante (token/costo/durata totali per
-frammento), aggiornato in incremento — mai sovrascritto — nella STESSA
+chunk), aggiornato in incremento — mai sovrascritto — nella STESSA
 transazione della riga di log corrispondente (`saveOperationLogEntry` accetta
 un `chunkUsageBump` opzionale). Le due scritture sono atomiche di proposito:
 prima erano indipendenti, e un fallimento silenzioso di una sola delle due
@@ -1336,11 +1334,11 @@ refactor. L'aggiornamento del contatore avviene anche in memoria (store
 attendere un ricaricamento del progetto.
 
 `operation_logs.chunk_id` referenzia `translations(id)` con `ON DELETE SET
-NULL`, non `CASCADE`: il salvataggio dei frammenti esegue di routine una
+NULL`, non `CASCADE`: il salvataggio dei chunk esegue di routine una
 pulizia dei chunk non più presenti, e un `CASCADE` cancellerebbe con essa
-tutta la cronologia log del frammento rimosso. Con `SET NULL` il log resta
+tutta la cronologia log del chunk rimosso. Con `SET NULL` il log resta
 disponibile per analisi a livello progetto/modello, perde solo il riferimento
-al frammento specifico che non esiste più.
+al chunk specifico che non esiste più.
 
 ## Jobs: viste e retention
 
@@ -1394,7 +1392,7 @@ I confini locali del mese e del calendario sono passati a SQLite come istanti
 ISO con offset UTC. Le spese con prezzi mancanti non diventano zero né una
 proiezione completa. Gli errori di fase registrano provider e modello; per lo
 storico senza questi campi si usa l’avvio precedente della stessa fase,
-frammento e pipeline. I conflitti dei glossari rispettano la coppia di lingue;
+chunk e pipeline. I conflitti dei glossari rispettano la coppia di lingue;
 il confronto testuale usa lowercase Unicode indipendente dal locale.
 
 
@@ -1403,19 +1401,19 @@ registrati e calcolato nel frontend.
 
 - **Home** (`AppDashboard`): «A che punto sei» viene da
   `workProgressService.loadWorkProgress`, che riusa i servizi dei cataloghi
-  (pagine scritte sul totale atteso dell'opera; frammenti tradotti sulla prima
+  (pagine scritte sul totale atteso dell'opera; chunk tradotti sulla prima
   pipeline del progetto), aggiunge la previsione e, per le traduzioni, la stima
   a listino per finire; «Riprendi» unisce opere, trascrizioni
   (`recentTranscriptions`, ultima revisione scritta) e traduzioni; «Richiede
-  attenzione» aggiunge ai frammenti critici i job falliti di tutto lo storico (escluse le ricerche); la riga del
+  attenzione» aggiunge ai chunk critici i job falliti di tutto lo storico (escluse le ricerche); la riga del
   mese viene da `statsService.loadMonthSummary`.
 - **Statistiche** (`StatsDashboard`, letture in `useDashboardStats`, una per
   sezione con il proprio stato di errore): `statsService` legge storico delle
   chiamate (`operation_logs` con token, errori e `phase = 'retry'`), attività per
   giorno, lavoro per giorno lavorato (`loadDailyOutput`: una pagina nel giorno
-  del suo primo testo, un frammento nel giorno della sua prima fase conclusa),
-  parole per frammento, giudizi con il modello dell'ultima fase conclusa sul
-  frammento, pagine OCR poi corrette a mano (ultima revisione `ocr` contro
+  del suo primo testo, un chunk nel giorno della sua prima fase conclusa),
+  parole per chunk, giudizi con il modello dell'ultima fase conclusa sul
+  chunk, pagine OCR poi corrette a mano (ultima revisione `ocr` contro
   l'ultima `user` successiva, al massimo 200 pagine; il modello è quello
   del primo esito OCR riuscito dopo la revisione, sulla stessa pagina entro cinque minuti e prima di un’altra revisione OCR; errori e risultati invariati sono esclusi, perché la
   riga di log non porta l'identificativo della revisione), memoria delle frasi,
@@ -1429,30 +1427,30 @@ registrati e calcolato nel frontend.
     finché coprono quanto manca; mediana e 10°–90° percentile delle giornate.
     Niente data di calendario: non si sa quando si lavorerà.
   - *Costo per finire una traduzione*: `estimatePipelineCost` (la stessa stima
-    dello Studio) sui frammenti non completati della prima pipeline, con la sua
-    configurazione e il listino; non dipende dallo storico. Frammenti mancanti e
+    dello Studio) sui chunk non completati della prima pipeline, con la sua
+    configurazione e il listino; non dipende dallo storico. Chunk mancanti e
     configurazioni delle sei voci si leggono in due query complessive, senza
     caricare glossari e note.
   - *Costo per 1.000 parole*: stimatore a rapporto Σcosti/Σparole sui soli
-    frammenti completati nel periodo con costo registrato, includendo tutte le
-    loro chiamate (i frammenti tradotti prima che lo storico
+    chunk completati nel periodo con costo registrato, includendo tutte le
+    loro chiamate (i chunk tradotti prima che lo storico
     registrasse i costi restano fuori da numeratore e denominatore), intervallo
-    bootstrap al 95% sui frammenti, almeno 3.
+    bootstrap al 95% sui chunk, almeno 3.
   - *Qualità*: quota di buoni o ottimi con intervallo di Wilson al 95%; costo per
-    frammento buono = spesa dei frammenti giudicati con costo registrato / quanti
+    chunk buono = spesa dei chunk giudicati con costo registrato / quanti
     di essi sono buoni o ottimi, almeno 3.
   - *Precisione OCR*: Character Error Rate = Σ distanze di Levenshtein (punti di
     codice dopo NFC) / Σ lunghezze del testo corretto, intervallo bootstrap
     sulle pagine.
   - *Tempi*: mediana e 90° percentile (quantili di tipo 7). *Affidabilità*:
     tentativi falliti (righe d'errore e «retry») / tentativi, Wilson al 95%.
-  - *Glossari* (`utils/glossaryStats.ts`): un caso è una coppia frammento
+  - *Glossari* (`utils/glossaryStats.ts`): un caso è una coppia chunk
     completato–termine presente nell'originale (parola intera Unicode, senza
     maiuscole, NFC); rispettato se la traduzione contiene una forma ammessa (la
     traduzione della voce o quella corretta nel workspace del progetto,
     alternative separate da «/» o «;»); voci nascoste nel workspace escluse;
     Wilson al 95%. Voci mai incontrate: mai trovate nell'originale di nessun
-    frammento delle traduzioni legate. Conflitti: stesso termine normalizzato
+    chunk delle traduzioni legate. Conflitti: stesso termine normalizzato
     con traduzioni normalizzate diverse fra glossari.
   - *Spesa a fine mese*: spesa del mese / frazione di mese trascorsa, dal quarto
     giorno. Costo di una chiamata = `cost_usd` fissato alla scrittura, altrimenti
@@ -1759,8 +1757,7 @@ di lei si accodava tutto quello che riguardava quella biblioteca — aggiunta di
 opere compresa. Due cause, entrambe corrette:
 
 - `Gate::wait_in` aspettava il turno con `stop = || false`, cioè per sempre. Il
-  raffreddamento di una biblioteca dura minuti (Gallica ne chiede dieci dopo un
-  rifiuto). Adesso l'attesa ha una scadenza — `WATCHED_DEADLINE` 20 s per quello
+  raffreddamento di una biblioteca dura minuti. Adesso l'attesa ha una scadenza — `WATCHED_DEADLINE` 20 s per quello
   che l'utente sta guardando, `BACKGROUND_DEADLINE` 8 s per i controlli di
   sfondo — e chi non ottiene il turno **rinuncia**: `inspect_manifest` risponde
   «non verificato» invece di bussare senza turno.
@@ -1910,6 +1907,36 @@ sono un valore iniettabile, così le prove li puntano a un server finto. Il
 riferimento di comportamento è Scriptoria
 (`resolvers/{vatican,gallica,ecodices}.py` e i rispettivi `search/`), adattato:
 niente librerie di regex né di parsing HTML.
+
+### Gallica attraverso `openapi.bnf.fr`
+
+La BnF tiene due ingressi: `gallica.bnf.fr` è il sito per il browser e risponde
+403 ai programmi; `openapi.bnf.fr` è il servizio per i programmi, senza chiave.
+Glossa interroga solo il secondo; il primo resta nei collegamenti aperti nel
+browser. Indirizzi, quote e misure stanno in `iiif/gallica.rs`.
+
+- **Riconoscimento:** ARK, identificativi e indirizzi di entrambi gli host
+  portano allo stesso manifesto Presentation 3 sul servizio. Anche il confronto
+  fra opere riconosce lo stesso ARK sui due host.
+- **Chi chiede:** `client_for` presenta Glossa con il proprio nome. Le altre
+  biblioteche mantengono il client della ricerca.
+- **Quote:** ogni servizio ha la sua finestra di cortesia (`courtesy_key`):
+  ricerca 10 richieste al minuto, manifesti 5, immagini IIIF 85 e 12 MB,
+  immagini pronte 50. La somma resta entro le 150 comuni. Il ritmo scelto nelle
+  Impostazioni può solo rallentare. Un 429 ferma la finestra per il
+  `Retry-After` dichiarato.
+- **Rifiuto:** un 403 è `ErrorKind::Refused`, codice `library_refused`. Non si
+  ritenta e per dieci minuti nessuno interroga quel servizio; ricerca, apertura,
+  visore, scaricamento e OCR mostrano la stessa spiegazione. La verifica di una
+  riga dei risultati resta «non verificato».
+- **Pagine intere:** il servizio dà al massimo 1500 pixel di larghezza a misura
+  esplicita, oppure metà della scansione con `max`. `whole_page_token` sceglie la
+  forma con più pixel entro il tetto; `pageSourceUrl` applica la stessa regola
+  nella finestra. Una larghezza oltre quella della scansione riceve 400. L'inventario riporta i pixel della pagina più grande ricevuta.
+- **Zoom:** i tasselli chiedono sempre misure esplicite e arrivano alla
+  risoluzione della scansione. Le pagine non si ricompongono dai tasselli.
+- **Risultati:** nella riga chiusa di Gallica il manifesto non si legge; si legge
+  all'apertura della riga, per non consumare la quota.
 
 ### Se un risultato si apre davvero
 
@@ -2390,7 +2417,7 @@ transazione. La finestra di creazione propone versioni della Biblioteca, senza
 deduzioni dal file. Il collegamento non cambia né importa una trascrizione.
 
 Costi Studio: stima e consumi usano il Popover comune; eliminati posizionamento,
-portal e timer privati. Calcoli di stima e contatori del frammento invariati.
+portal e timer privati. Calcoli di stima e contatori del chunk invariati.
 Opzioni vista su SettingRow/IconButton; importazione nella schermata vuota con
 IconButton neutro.
 

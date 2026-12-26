@@ -49,9 +49,9 @@ export function libraryPageUrl(
   return null;
 }
 
-/** `https://gallica.bnf.fr/iiif/ark:/12148/btv1b8449691v/manifest.json` → `12148/btv1b8449691v`. */
+/** `https://openapi.bnf.fr/…/ark:/12148/btv1b8449691v/manifest.json` → `12148/btv1b8449691v`. */
 function gallicaArk(manifestUrl: string): string | null {
-  const match = /gallica\.bnf\.fr\/iiif\/ark:\/(\d+)\/([^/]+)\//.exec(manifestUrl);
+  const match = /^https:\/\/(?:openapi|gallica)\.bnf\.fr\/.*ark:\/(\d+)\/([^/]+)\//.exec(manifestUrl);
   return match ? `${match[1]}/${match[2]}` : null;
 }
 

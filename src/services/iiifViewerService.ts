@@ -196,6 +196,26 @@ export async function fetchViewerManifestWithRetry(
   }
 }
 
+/** Il servizio con cui Gallica serve le immagini ai programmi. */
+export function isGallicaService(url: string): boolean {
+  return url.startsWith('https://openapi.bnf.fr/');
+}
+
+const GALLICA_EXPLICIT_WIDTH_PX = 1500;
+
+/**
+ * Una pagina intera di Gallica, larga al più `wanted`. Il servizio risponde 400
+ * a una larghezza maggiore della scansione, non supera 1500 a misura esplicita e
+ * legge `max` come metà. La stessa regola dello scaricamento (`iiif/gallica.rs`).
+ */
+function gallicaPageUrl(imageService: string, wanted: number, pageWidth: number | null): string {
+  const half = Math.floor((pageWidth ?? 0) / 2);
+  if (pageWidth === null || (half > GALLICA_EXPLICIT_WIDTH_PX && half <= wanted)) {
+    return `${imageService}/full/max/0/default.jpg`;
+  }
+  return wholePageUrl(imageService, Math.min(wanted, pageWidth, GALLICA_EXPLICIT_WIDTH_PX));
+}
+
 /**
  * Dove chiedere alla biblioteca la pagina **alla misura di una cartella del
  * deposito**.
@@ -210,12 +230,15 @@ export function pageSourceUrl(
   imageService: string,
   sizeTag: string,
   presentation2: boolean,
+  pageWidth: number | null,
 ): string {
-  if (sizeTag === MAX_SIZE) {
-    return `${imageService}/full/${presentation2 ? 'full' : 'max'}/0/default.jpg`;
-  }
   const width = Number(sizeTag);
-  return wholePageUrl(imageService, Number.isFinite(width) && width > 0 ? width : WHOLE_PAGE_WIDTH_PX);
+  const wanted = Number.isFinite(width) && width > 0 ? width : WHOLE_PAGE_WIDTH_PX;
+  if (isGallicaService(imageService)) {
+    return gallicaPageUrl(imageService, sizeTag === MAX_SIZE ? Infinity : wanted, pageWidth);
+  }
+  if (sizeTag === MAX_SIZE) return `${imageService}/full/${presentation2 ? 'full' : 'max'}/0/default.jpg`;
+  return wholePageUrl(imageService, wanted);
 }
 
 /**

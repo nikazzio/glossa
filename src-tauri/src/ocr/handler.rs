@@ -417,6 +417,12 @@ impl OcrJobHandler {
             httpcache_commands::bytes_and_source_of(&self.0, &page.cache_request)
                 .await
                 .map_err(|error| {
+                    if httpcache_commands::is_refusal(&error) {
+                        return (
+                            ErrorKind::Refused,
+                            crate::iiif::gallica::REFUSED.to_string(),
+                        );
+                    }
                     (
                         ErrorKind::Transport,
                         format!("immagine non raggiungibile: {error}"),

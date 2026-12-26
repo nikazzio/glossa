@@ -374,6 +374,7 @@ export function LibrarySourcePage({
                 imageUrl: position.imageUrl,
                 imageService: position.imageService,
                 presentation2: position.presentation2,
+                pageWidth: position.pageWidth,
               });
               // Il manifesto letto dal visore dice quante pagine ha il libro, e
               // il motore lo registra. La scheda però tiene in mano il numero
@@ -485,7 +486,7 @@ export function LibrarySourcePage({
                     viewedLocalSize={readingLocalSize}
                     onViewLocalSize={(id, size) => { setSelectedVersionId(id); setChosenLocalSize(size); }}
                     provider={provider}
-                    shownPage={readingDocument && pdfPosition ? { index: pdfPosition.index, imageUrl: null, imageService: '', presentation2: false } : shownPage}
+                    shownPage={readingDocument && pdfPosition ? { index: pdfPosition.index, imageUrl: null, imageService: '', presentation2: false, pageWidth: null } : shownPage}
                     pageStatus={pageStatus}
                     localPdfIds={documents.filter((v) => fileChecks.get(v.id)?.ready).map((v) => v.id)}
                   />

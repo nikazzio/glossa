@@ -26,7 +26,7 @@ export function LibraryLibrariesSection({
           <SettingRow
             key={library.key}
             label={library.label}
-            hint={t(`settings.network.sizePolicyHint.${library.sizePolicy}`)}
+            hint={t(`settings.network.sizePolicyHint.${library.key === 'gallica' ? 'gallica' : library.sizePolicy}`)}
           >
             <div className="flex shrink-0 items-center gap-2">
               <Select
@@ -40,7 +40,8 @@ export function LibraryLibrariesSection({
                 }))}
               />
               <Select
-                value={library.sizePolicy}
+                value={library.key === 'gallica' ? 'auto' : library.sizePolicy}
+                disabled={library.key === 'gallica'}
                 onChange={(value) => onChooseSizePolicy(library.key, value as SizePolicy)}
                 ariaLabel={`${library.label} · ${t('settings.network.imageRequestMode')}`}
                 size="md"

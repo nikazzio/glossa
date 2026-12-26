@@ -113,7 +113,7 @@ describe('finestra di importazione di un PDF', () => {
       providerKey: 'gallica',
       pages: 308,
       preview: {
-        manifestUrl: 'https://gallica.bnf.fr/iiif/ark:/12148/x/manifest.json',
+        manifestUrl: 'https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/x/manifest.json',
         title: 'Opera della biblioteca',
         creator: 'Sanuto, Marino',
         date: '1887',

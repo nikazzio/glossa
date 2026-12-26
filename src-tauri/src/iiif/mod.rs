@@ -2,6 +2,7 @@ use serde::Serialize;
 
 pub mod commands;
 pub mod discovery;
+pub mod gallica;
 pub mod network;
 pub mod resolvers;
 pub mod search;
@@ -191,7 +192,7 @@ pub const PROVIDERS: &[IIIFProvider] = &[
     IIIFProvider {
         key: "gallica",
         network: network::GALLICA,
-        label: "Gallica",
+        label: "Gallica / BnF",
         aliases: &["bnf", "gallica"],
         placeholder: "e.g. btv1b84260335",
         is_enabled: true,

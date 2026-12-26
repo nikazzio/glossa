@@ -19,6 +19,8 @@ import { LibrarySourcePage } from './LibrarySourcePage';
 import { LibraryCatalogRow, DRAGGED_SOURCES, type RowPick } from './LibraryCatalogRow';
 import { LibraryCatalogGrid } from './LibraryCatalogGrid';
 import { LibraryCatalogTable } from './LibraryCatalogTable';
+import { isRefusal, LIBRARY_REFUSED_KEY } from '../../services/viewerErrorHint';
+import { errorMessage } from '../../utils/logger';
 import { groupCatalog } from '../../utils/libraryGrouping';
 import { romanNumeral } from '../../utils/workYear';
 import { LibraryMergeDialog } from './LibraryMergeDialog';
@@ -220,8 +222,10 @@ export function LibraryCatalogArea({ itemId }: LibraryCatalogAreaProps) {
     try {
       await resyncSource(sourceId);
       toast.success(t('areas.library.resyncSuccess'));
-    } catch {
-      toast.error(t('areas.library.resyncFailed'));
+    } catch (error) {
+      toast.error(t('areas.library.resyncFailed'), {
+        description: isRefusal(errorMessage(error)) ? t(LIBRARY_REFUSED_KEY) : undefined,
+      });
     }
   };
 

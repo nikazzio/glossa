@@ -928,6 +928,7 @@
         "exact": "Misura precisa"
       },
       "sizePolicyHint": {
+        "gallica": "Gallica prepara le immagini al momento e limita le pagine intere, quindi qui non c'è una scelta: Glossa chiede ogni volta la forma che dà più pixel entro la misura impostata.",
         "auto": "Glossa sceglie da sé: usa un formato che la biblioteca tiene già pronto quando c'è, altrimenti chiede la misura impostata. È la scelta consigliata.",
         "readyOnly": "Chiede solo formati già pronti: nessuna attesa, ma la pagina può arrivare più grande o più piccola della misura impostata.",
         "exact": "Chiede sempre la misura impostata, anche quando la biblioteca deve costruirla al momento: misura esatta, prima apertura più lenta."
@@ -1827,6 +1828,7 @@
       "provenanceMissing": "Provenienza assente: quest'opera è stata aggiunta senza biblioteca di origine. Rimuovila e riaggiungila per avere nome e collegamento.",
       "pageSizeField": "Risoluzione",
       "pagePixels": "{{width}} × {{height}}",
+      "largestPageField": "Pagina più grande",
       "compressTitle": "Ricomprimere le pagine?",
       "compressMessage": "Ogni pagina viene riscritta a qualità inferiore, stesse dimensioni in pixel. Operazione non reversibile: per tornare alla qualità attuale occorre riscaricare il libro.",
       "freeSpace": "Elimina dal disco tutte le pagine di quest'opera",
@@ -1951,6 +1953,7 @@
       "importExtractNow": "Estrai subito le pagine",
       "importExtractNowHint": "Dopo l'importazione disegna ogni pagina del PDF come immagine, in sottofondo nei Lavori. Servono le immagini per la lettura automatica.",
       "downloadResolutionHint": "Risoluzione da chiedere alla biblioteca per il download. La misura disponibile dipende dalla scansione.",
+      "downloadResolutionHintGallica": "Risoluzione da chiedere per il download. Gallica serve le pagine intere ridotte: larghe al massimo 1500 pixel, oppure metà della scansione quando è di più. Glossa sceglie la più grande entro la misura impostata e mostra i pixel ricevuti. Il dettaglio pieno si vede ingrandendo la pagina nel visore, online.",
       "inventoryFailed": "Non è stato possibile leggere i dati sul computer.",
       "inventoryLoading": "Lettura dei dati sul computer…",
       "restoreMissing": "Recupera dal PDF",
@@ -2237,6 +2240,7 @@
       "addToWorkspace": "Aggiungi a un workspace",
       "noWorkspaces": "Nessun workspace disponibile. Creane uno prima di collegare una fonte.",
       "errorRefused": "Questa biblioteca ha respinto la richiesta perché automatica. Non si risolve riprovando: si può aprire l'opera incollando il suo indirizzo.",
+      "errorLibraryRefused": "Gallica / BnF ha rifiutato la richiesta automatica di Glossa. Riprovare subito non serve: per alcuni minuti Glossa non la interroga più. Nel frattempo puoi scaricare il PDF dal sito di Gallica con il browser e importarlo dalla Biblioteca.",
       "errorRateLimited": "Questa biblioteca chiede di rallentare: troppe richieste. Riprova fra qualche minuto.",
       "errorUnavailable": "Il servizio della biblioteca non risponde. Riprova più tardi.",
       "errorUnreachable": "Non è stato possibile raggiungere la biblioteca. Controlla il collegamento a internet.",
@@ -2254,6 +2258,7 @@
       "documentLabel": "PDF",
       "manifestPages": "Pagine nel manifesto",
       "samplePixels": "Misura della prima pagina",
+      "scanPixels": "Misura della scansione, prima pagina",
       "documentUnavailable": "PDF non disponibile",
       "documentUnverified": "PDF non verificato",
       "documentChecking": "PDF: verifica in corso"
@@ -3219,6 +3224,7 @@
             "title": "Fonti, storico e salvataggio",
             "paragraphs": [
               "La scheda Fonti, a destra, ha una riga per biblioteca: stato, quanti risultati sono arrivati, il sito della biblioteca, «riprova» dopo un errore e il filtro per guardare solo quella fonte. L'avviso «fonti non hanno risposto», sopra i risultati, porta a questa scheda.",
+              "Glossa interroga Gallica dal servizio che la Biblioteca nazionale di Francia riserva ai programmi. Il servizio ha dei limiti al minuto (10 ricerche, 5 letture di schede, 12 MB di immagini): quando si raggiungono, Glossa aspetta e, se l’attesa è lunga, ti chiede di riprovare fra poco. Se Gallica rifiuta una richiesta, Glossa lo dice e per alcuni minuti non la interroga; nel frattempo puoi scaricare il PDF dal sito e importarlo.",
               "Lo storico delle ricerche vive nella scheda Ricerche, accanto: da lì riapri una ricerca precedente con i suoi criteri e i risultati.",
               "Aggiungi alla Biblioteca salva la scheda. Aggiungi a un workspace salva anche il collegamento al workspace scelto. Lo stesso manifesto non viene duplicato. Estendi alle raccolte avvia una ricerca collegata sulle sole raccolte nuove selezionate.",
               "Puoi cambiare schermata mentre la ricerca prosegue. Chiudendo Glossa si ferma; lo storico resta disponibile alla riapertura."
@@ -3271,6 +3277,7 @@
             "title": "Scaricare e conservare",
             "paragraphs": [
               "In Digitalizzazioni scegli la risoluzione e avvia il download dell’opera. Una risoluzione diversa crea un’altra versione locale. Puoi scegliere quale versione aprire.",
+              "Gallica consegna le pagine intere ridotte: larghe al massimo 1500 pixel, oppure metà della scansione quando è di più. In Copie digitali, «Pagina più grande» mostra i pixel ricevuti. Ingrandendo nel visore, online, vedi il dettaglio pieno.",
               "Salva pagina conserva solo l’immagine aperta, alle dimensioni indicate nel suggerimento. Non richiede una nuova immagine alla risoluzione impostata."
             ]
           },

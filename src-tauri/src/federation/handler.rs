@@ -95,7 +95,7 @@ impl JobHandler for SearchJob {
             .ok(),
             ..SearchEndpoints::default()
         };
-        let client = crate::iiif::discovery::client().map_err(failure)?;
+        let client = crate::iiif::discovery::client_for(&config.provider_key).map_err(failure)?;
         let request = crate::httpcache::request::CacheRequest::Search {
             provider_key: config.provider_key.clone(),
             // Tutti i criteri fanno parte della richiesta: Gallica li interroga
@@ -149,7 +149,7 @@ impl JobHandler for SearchJob {
             tokio::select! {
                 answer=&mut work=>break answer.map_err(|message| {
                     let safe = match message.as_str() {
-                        "search_rate_limited" | "search_unreachable" | "search_unavailable" | "search_refused" | "search_key_missing" | "search_invalid_data" => message,
+                        "search_rate_limited" | "search_unreachable" | "search_unavailable" | "search_refused" | crate::iiif::gallica::REFUSED | "search_key_missing" | "search_invalid_data" => message,
                         _ => "search_failed".into(),
                     };
                     log("search.execution.failed",serde_json::json!({"errorCode":safe,"durationMs":started.elapsed().as_millis()}));

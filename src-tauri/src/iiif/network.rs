@@ -3,8 +3,8 @@
 //! Ogni biblioteca dichiara **come si sta al suo tavolo**: quante richieste in
 //! un minuto, quante insieme, quante pagine per volta, quanto raffreddarsi dopo
 //! un rifiuto, quanti tentativi. I valori vengono dalle prove sul campo fatte in
-//! Scriptoria, dove un 403 su Gallica significa "stai correndo troppo" e non
-//! "vietato".
+//! Scriptoria, dove un 403 significa spesso "stai correndo troppo" e non
+//! "vietato". Gallica fa eccezione: lì il 403 è un rifiuto e non si ritenta.
 //!
 //! **Non esiste una pausa fra due richieste riuscite.** È la scelta di
 //! Scriptoria, verificata nel suo client HTTP: i freni sono il numero di
@@ -82,9 +82,9 @@ pub const CAUTIOUS: NetworkProfile = NetworkProfile {
     needs_viewer_warmup: false,
 };
 
-/// Gallica è la più severa delle biblioteche provate: due richieste insieme, una
-/// pagina alla volta, e dopo un 403 dieci minuti di silenzio. Il raffreddamento
-/// lungo, non una pausa fra richieste, è quello che evita di farsi bandire.
+/// Gallica è la più severa delle biblioteche provate: due richieste insieme per
+/// servizio, una pagina alla volta, e dopo un 403 dieci minuti di silenzio. Le
+/// quote di ogni servizio stanno in `iiif::gallica` e valgono sopra a questo ritmo.
 pub const GALLICA: NetworkProfile = NetworkProfile {
     burst_requests: 120,
     cooldown_403_secs: 600,
@@ -147,7 +147,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_403_on_gallica_means_slow_down_not_forbidden() {
+    fn a_refusal_silences_gallica_for_ten_minutes() {
         assert_eq!(GALLICA.wait_after(Some(403), 1, None), 600);
     }
 

@@ -151,6 +151,9 @@ pub enum ErrorKind {
     /// 403: ritentabile. Su questi servizi significa "stai correndo troppo",
     /// non "vietato per sempre", quindi si riprova dopo un'attesa lunga.
     Throttled,
+    /// 403 di una biblioteca che respinge i programmi (Gallica): insistere non
+    /// cambia la risposta, quindi non si ritenta.
+    Refused,
     /// 404, risorsa che non esiste.
     NotFound,
     /// 400 o 501: **la misura chiesta** non si può servire. Non è un guasto e
@@ -178,6 +181,7 @@ impl ErrorKind {
             ErrorKind::Transport => "transport",
             ErrorKind::RateLimited => "rateLimited",
             ErrorKind::Throttled => "throttled",
+            ErrorKind::Refused => "refused",
             ErrorKind::NotFound => "notFound",
             ErrorKind::SizeRejected => "sizeRejected",
             ErrorKind::Storage => "storage",

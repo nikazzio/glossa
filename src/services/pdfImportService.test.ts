@@ -30,7 +30,7 @@ const manifest = {
   providerKey: 'gallica',
   pages: 3,
   preview: {
-    manifestUrl: 'https://gallica.bnf.fr/iiif/ark:/12148/x/manifest.json',
+    manifestUrl: 'https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/x/manifest.json',
     title: 'Opera della biblioteca',
     creator: 'Autore della biblioteca',
     date: '1550',
