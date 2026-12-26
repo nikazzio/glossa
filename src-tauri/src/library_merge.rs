@@ -244,6 +244,10 @@ pub async fn merge_library_sources(
 mod tests {
     use super::*;
     use std::path::PathBuf;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Distingue le cartelle delle prove che girano insieme.
+    static FIXTURES: AtomicUsize = AtomicUsize::new(0);
 
     fn fixture() -> (Connection, PathBuf) {
         let c = Connection::open_in_memory().expect("memory");
@@ -271,11 +275,9 @@ mod tests {
         let directory = std::env::temp_dir().join(format!(
             "glossa_merge_{}_{}",
             std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("clock")
-                .as_nanos()
+            FIXTURES.fetch_add(1, Ordering::Relaxed)
         ));
+        let _ = std::fs::remove_dir_all(&directory);
         std::fs::create_dir(&directory).expect("vault");
         (c, directory)
     }
