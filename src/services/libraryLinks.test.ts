@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { libraryItemUrl, libraryPageUrl } from './libraryLinks';
 
-const GALLICA = 'https://gallica.bnf.fr/iiif/ark:/12148/btv1b8449691v/manifest.json';
+const GALLICA = 'https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/btv1b8449691v/manifest.json';
 const ARCHIVE = 'https://iiif.archive.org/iiif/ladivinacommedia00dantuoft/manifest.json';
 
 describe('collegamenti al sito della biblioteca', () => {
@@ -9,6 +9,12 @@ describe('collegamenti al sito della biblioteca', () => {
     expect(libraryItemUrl('gallica', GALLICA)).toBe('https://gallica.bnf.fr/ark:/12148/btv1b8449691v');
     expect(libraryPageUrl('gallica', GALLICA, 11)).toBe(
       'https://gallica.bnf.fr/ark:/12148/btv1b8449691v/f12.item',
+    );
+  });
+
+  it('di Gallica riconosce anche l’indirizzo del sito', () => {
+    expect(libraryItemUrl('gallica', 'https://gallica.bnf.fr/iiif/ark:/12148/btv1b8449691v/manifest.json')).toBe(
+      'https://gallica.bnf.fr/ark:/12148/btv1b8449691v',
     );
   });
 

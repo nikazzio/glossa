@@ -28,7 +28,7 @@ import { libraryPageUrl } from '../../services/libraryLinks';
 import { readableLocalSize, versionInventory } from '../../services/inventoryService';
 import { errorMessage, logger } from '../../utils/logger';
 import { isImportUrl } from '../../services/importedCopies';
-import { networkErrorHintKey } from '../../services/viewerErrorHint';
+import { isRefusal, LIBRARY_REFUSED_KEY, networkErrorHintKey } from '../../services/viewerErrorHint';
 
 /** Dove si è arrivati nel libro, per chi sta fuori dal visore. */
 export interface ViewerPagePosition {
@@ -43,6 +43,8 @@ export interface ViewerPagePosition {
    *  senza dover chiedere al visore di scaricare per conto suo. */
   imageService: string;
   presentation2: boolean;
+  /** Larghezza della scansione dichiarata dalla biblioteca. */
+  pageWidth: number | null;
 }
 
 interface PageViewerProps {
@@ -396,7 +398,7 @@ export function PageViewer({
           size,
           remoteUrl: localOnly && !isImportUrl(page.imageService)
             ? undefined
-            : pageSourceUrl(page.imageService, size, manifest?.presentation2 ?? false),
+            : pageSourceUrl(page.imageService, size, manifest?.presentation2 ?? false, page.width),
           providerKey,
         };
         try {
@@ -525,9 +527,11 @@ export function PageViewer({
               ? shownRequest.current.size
               : wholePageAttempts(page, null, buildsImagesOnDemand(providerKey))[0],
             manifest?.presentation2 ?? false,
+            page.width,
           ),
           imageService: page.imageService,
           presentation2: manifest?.presentation2 ?? false,
+          pageWidth: page.width,
         });
         void setLastViewedPage(sourceId, currentIndex).catch((error) => {
           logger.warn('library.viewer.lastPageSaveFailed', {
@@ -697,7 +701,7 @@ export function PageViewer({
               <EmptyState
                 icon={<Images size={28} />}
                 message={t('areas.library.viewerLoadError')}
-                hint={t('areas.library.viewerLoadErrorHint')}
+                hint={t(isRefusal(manifestError) ? LIBRARY_REFUSED_KEY : 'areas.library.viewerLoadErrorHint')}
               />
               <IconButton size="sm" onClick={() => setManifestAttempt((n) => n + 1)} title={t('areas.library.viewerRetry')}>
                 <RefreshCw size={14} />

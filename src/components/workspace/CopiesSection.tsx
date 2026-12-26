@@ -660,6 +660,10 @@ function ResolutionRow({
           }
         />
         <StatRow label={t('areas.library.pagesField')} value={pagesLabel} />
+        {size.largestPage && (
+          <StatRow label={t('areas.library.largestPageField')}
+            value={t('areas.library.pagePixels', { width: size.largestPage[0], height: size.largestPage[1] })} />
+        )}
         <StatRow label={t('areas.library.localVersionSpace')} value={humanSize(size.bytes)} />
         <StatRow
           label={t('areas.library.statusField')}
@@ -775,7 +779,7 @@ function DownloadRow({
 
   return (
     <div className="flex items-center gap-2 py-2">
-      <Hint label={t('areas.library.downloadResolutionHint')} />
+      <Hint label={t(version.providerKey === 'gallica' ? 'areas.library.downloadResolutionHintGallica' : 'areas.library.downloadResolutionHint')} />
       <Select
         value={cap ?? ''}
         onChange={(value) => void changeCap(value)}

@@ -79,8 +79,7 @@ impl CacheRequest {
         matches!(self, CacheRequest::Search { .. })
     }
 
-    /// L'host verso cui si parla, quando la richiesta ne nomina uno: serve alla
-    /// cortesia, che conta per host e non per biblioteca.
+    /// L'host verso cui si parla, quando la richiesta ne nomina uno.
     pub fn host(&self) -> Option<String> {
         match self {
             CacheRequest::Remote { url, .. } => crate::download::fetch::host_of(url).ok(),
@@ -89,6 +88,17 @@ impl CacheRequest {
                 .and_then(|url| crate::download::fetch::host_of(url).ok()),
             CacheRequest::Search { .. } => None,
         }
+    }
+
+    /// La finestra di cortesia della richiesta: l'host, o il singolo servizio
+    /// quando la biblioteca dichiara una quota per ognuno.
+    pub fn courtesy_key(&self) -> Option<String> {
+        let url = match self {
+            CacheRequest::Remote { url, .. } => url,
+            CacheRequest::Page { remote_url, .. } => remote_url.as_ref()?,
+            CacheRequest::Search { .. } => return None,
+        };
+        crate::download::fetch::courtesy_key(url).ok()
     }
 
     pub fn provider_key(&self) -> Option<&str> {

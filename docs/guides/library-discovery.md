@@ -160,6 +160,8 @@ Non richiede una nuova immagine alla risoluzione configurata: le dimensioni
 effettive sono indicate nel suggerimento. Durante la lettura di una versione
 scaricata parzialmente, le pagine mancanti acquisite possono completarla.
 
+Gallica consegna le pagine intere ridotte: larghe al massimo 1500 pixel, oppure metà della scansione quando è di più. In Copie digitali, «Pagina più grande» mostra i pixel ricevuti. Ingrandendo nel visore, online, vedi il dettaglio pieno.
+
 Lo scaricamento dell’intera digitalizzazione crea un lavoro in background.
 Prima di scaricare a una risoluzione diversa si conferma la sostituzione. Le altre risoluzioni scaricate vengono eliminate dopo il successo. Le regole di dimensionamento
 sono descritte in [Archiviazione e lavori](./storage-and-jobs).

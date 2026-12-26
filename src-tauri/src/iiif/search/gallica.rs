@@ -5,7 +5,8 @@ use quick_xml::Reader;
 use reqwest::Client;
 use std::collections::BTreeMap;
 
-use super::super::discovery::{DiscoveryResult, Gate, SearchPage};
+use super::super::discovery::{gallica_refusal, turn_for, DiscoveryResult, Gate, SearchPage};
+use super::super::gallica::{declared_thumbnail, thumbnail_url};
 use super::super::resolvers;
 use super::super::ResolverKind;
 use super::{local_name, SearchEndpoints, PAGE_SIZE};
@@ -58,7 +59,7 @@ pub(super) async fn gallica(
     let start_record = (page.max(1) - 1) * PAGE_SIZE + 1;
     let cql = gallica_cql(criteria);
 
-    let _turn = super::super::discovery::wait_if_gated(gate, &endpoints.gallica_sru).await;
+    let _turn = turn_for(gate, &endpoints.gallica_sru).await?;
     let response = client
         .get(&endpoints.gallica_sru)
         .query(&[
@@ -74,12 +75,14 @@ pub(super) async fn gallica(
         .map_err(|error| {
             log::warn!("discovery gallica request failed error={error}");
             super::SEARCH_UNREACHABLE.to_string()
-        })?
-        .error_for_status()
-        .map_err(|error| {
-            log::warn!("discovery gallica response failed error={error}");
-            super::reason_for(&error)
         })?;
+    if let Some(reason) = gallica_refusal(gate, &endpoints.gallica_sru, &response).await {
+        return Err(reason);
+    }
+    let response = response.error_for_status().map_err(|error| {
+        log::warn!("discovery gallica response failed error={error}");
+        super::reason_for(&error)
+    })?;
     let body = response.text().await.map_err(|error| {
         log::warn!("discovery gallica body failed error={error}");
         super::SEARCH_INVALID_DATA.to_string()
@@ -320,12 +323,9 @@ fn gallica_result(record: GallicaRecord) -> Option<DiscoveryResult> {
             .filter(|value| value.starts_with("http"))
             .cloned()
     };
-    let thumbnail = declared("thumbnail").unwrap_or_else(|| {
-        format!(
-            "https://gallica.bnf.fr/ark:/{naan}/{}.thumbnail",
-            resolved.doc_id
-        )
-    });
+    let thumbnail = declared("thumbnail")
+        .and_then(|url| declared_thumbnail(&url))
+        .unwrap_or_else(|| thumbnail_url(&naan, &resolved.doc_id));
     let page_url = declared("link")
         .unwrap_or_else(|| format!("https://gallica.bnf.fr/ark:/{naan}/{}", resolved.doc_id));
     let item_count = gallica_view_count(&record.format);
@@ -438,7 +438,7 @@ mod tests {
         assert_eq!(first.creator.as_deref(), Some("Anonyme"));
         assert_eq!(
             first.manifest_url,
-            "https://gallica.bnf.fr/iiif/ark:/12148/btv1b84260335/manifest.json"
+            "https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/btv1b84260335/manifest.json"
         );
     }
 
@@ -457,7 +457,7 @@ mod tests {
         assert_eq!(results[0].title, "Heures & usages");
         assert_eq!(
             results[0].thumbnail_url.as_deref(),
-            Some("https://gallica.bnf.fr/ark:/54321/btv1b84260335.thumbnail")
+            Some("https://openapi.bnf.fr/image/gallica/1.0.0/ark:/54321/btv1b84260335.thumbnail")
         );
         assert_eq!(
             results[0].page_url.as_deref(),
@@ -598,7 +598,7 @@ mod tests {
         );
         assert_eq!(
             result.thumbnail_url.as_deref(),
-            Some("https://gallica.bnf.fr/ark:/12148/bpt6k5790615p.thumbnail")
+            Some("https://openapi.bnf.fr/image/gallica/1.0.0/ark:/12148/bpt6k5790615p.thumbnail")
         );
         assert_eq!(
             result.raw.get("typedoc").map(Vec::as_slice),

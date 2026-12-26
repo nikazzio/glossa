@@ -64,7 +64,7 @@ impl Default for SearchEndpoints {
     fn default() -> Self {
         Self {
             archive_search: "https://archive.org/advancedsearch.php".to_string(),
-            gallica_sru: "https://gallica.bnf.fr/SRU".to_string(),
+            gallica_sru: super::gallica::SRU_URL.to_string(),
             vatican_search: "https://digi.vatlib.it/mss/search".to_string(),
             ecodices_search: "https://www.e-codices.unifr.ch/en/search/all".to_string(),
             loc_search: "https://www.loc.gov/search/".to_string(),

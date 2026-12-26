@@ -125,10 +125,8 @@ aggiungibile alla Biblioteca. Un indirizzo completo si apre anche con Invio. La
 risincronizzazione di un'opera usa lo stesso `open_work` sul manifesto
 salvato. Il lavoro di ricerca arricchisce i risultati dai manifesti
 (`search_provider` = `search::run` + `enrich_results`), come faceva la ricerca
-singola, **tranne per Gallica**: l'SRU porta già autore e date, e una raffica di
-manifesti dopo ogni pagina faceva rispondere Gallica 429 e poi chiudere le
-connessioni, così la pagina successiva e il «riprova» fallivano per minuti
-(`search_unreachable`, broken pipe sul log del 25 settembre 2026). Anche
+singola, **tranne per Gallica**: l'SRU porta già autore e date, e la quota della BnF
+ammette cinque manifesti al minuto. Anche
 e-codices non si arricchisce: la pagina dei risultati ha già titolo, segnatura,
 copertina e sommario, e venti manifesti da 100–400 KB portavano una ricerca a
 49 s. Per le altre l'arricchimento tiene sempre quattro letture in corso
@@ -1759,8 +1757,7 @@ di lei si accodava tutto quello che riguardava quella biblioteca — aggiunta di
 opere compresa. Due cause, entrambe corrette:
 
 - `Gate::wait_in` aspettava il turno con `stop = || false`, cioè per sempre. Il
-  raffreddamento di una biblioteca dura minuti (Gallica ne chiede dieci dopo un
-  rifiuto). Adesso l'attesa ha una scadenza — `WATCHED_DEADLINE` 20 s per quello
+  raffreddamento di una biblioteca dura minuti. Adesso l'attesa ha una scadenza — `WATCHED_DEADLINE` 20 s per quello
   che l'utente sta guardando, `BACKGROUND_DEADLINE` 8 s per i controlli di
   sfondo — e chi non ottiene il turno **rinuncia**: `inspect_manifest` risponde
   «non verificato» invece di bussare senza turno.
@@ -1910,6 +1907,35 @@ sono un valore iniettabile, così le prove li puntano a un server finto. Il
 riferimento di comportamento è Scriptoria
 (`resolvers/{vatican,gallica,ecodices}.py` e i rispettivi `search/`), adattato:
 niente librerie di regex né di parsing HTML.
+
+### Gallica attraverso `openapi.bnf.fr`
+
+La BnF tiene due ingressi: `gallica.bnf.fr` è il sito per il browser e risponde
+403 ai programmi; `openapi.bnf.fr` è il servizio per i programmi, senza chiave.
+Glossa interroga solo il secondo; il primo resta nei collegamenti aperti nel
+browser. Indirizzi, quote e misure stanno in `iiif/gallica.rs`.
+
+- **Riconoscimento:** ARK, identificativi e indirizzi di entrambi gli host
+  portano allo stesso manifesto Presentation 3 sul servizio. Anche il confronto
+  fra opere riconosce lo stesso ARK sui due host.
+- **Chi chiede:** `client_for` presenta Glossa con il proprio nome. Le altre
+  biblioteche mantengono il client della ricerca.
+- **Quote:** ogni servizio ha la sua finestra di cortesia (`courtesy_key`):
+  ricerca 10 richieste al minuto, manifesti 5, immagini IIIF 85 e 12 MB,
+  immagini pronte 50. La somma resta entro le 150 comuni. Il ritmo scelto nelle
+  Impostazioni può solo rallentare. Un 429 ferma la finestra per il
+  `Retry-After` dichiarato.
+- **Rifiuto:** un 403 è `ErrorKind::Refused`, codice `library_refused`. Non si
+  ritenta e per dieci minuti nessuno interroga quel servizio; ricerca, apertura,
+  visore, scaricamento e OCR mostrano la stessa spiegazione.
+- **Pagine intere:** il servizio dà al massimo 1500 pixel di larghezza a misura
+  esplicita, oppure metà della scansione con `max`. `whole_page_token` sceglie la
+  forma con più pixel entro il tetto; `pageSourceUrl` applica la stessa regola
+  nella finestra. L'inventario riporta i pixel della pagina più grande ricevuta.
+- **Zoom:** i tasselli chiedono sempre misure esplicite e arrivano alla
+  risoluzione della scansione. Le pagine non si ricompongono dai tasselli.
+- **Risultati:** nella riga chiusa di Gallica il manifesto non si legge; si legge
+  all'apertura della riga, per non consumare la quota.
 
 ### Se un risultato si apre davvero
 

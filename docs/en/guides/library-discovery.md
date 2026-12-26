@@ -136,6 +136,8 @@ a new image at the configured resolution; the tooltip shows the actual
 dimensions. Reading a partially downloaded version can fill gaps with pages
 retrieved during browsing.
 
+Gallica serves whole pages reduced: at most 1500 pixels wide, or half the scan when that is larger. In Digital copies, “Largest page” shows the pixels received. Zooming in the viewer, online, shows full detail.
+
 Downloading a complete digitisation creates a background job. Changing download resolution asks for confirmation. Other downloaded resolutions are removed after the new download succeeds. Resolution policies are
 described under [Storage and jobs](./storage-and-jobs).
 

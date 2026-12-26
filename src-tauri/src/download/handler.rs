@@ -591,6 +591,11 @@ impl SourceDownloadJob {
         let Some(page) = manifest.pages.first() else {
             return SizingRule::ExactWidth;
         };
+        // Per Gallica la misura non dipende dal descrittore: chiederlo
+        // consumerebbe la quota senza cambiare niente.
+        if crate::iiif::gallica::is_gateway(&page.image_service) {
+            return SizingRule::ExactWidth;
+        }
         let url = sizing::info_url(&page.image_service);
         let info = match fetch(
             client,

@@ -11,6 +11,7 @@ import { MAX_SIZE, pageSourceUrl } from '../../services/iiifViewerService';
 import { forgetPage, pageLocalCopies, type PageCopy } from '../../services/vaultService';
 import { resolutionLabel } from '../../utils/resolutionLabel';
 import { humanSize } from '../../utils';
+import { isRefusal, LIBRARY_REFUSED_KEY } from '../../services/viewerErrorHint';
 import { errorMessage, logger } from '../../utils/logger';
 import type { PageStatus } from '../viewer/PageViewer';
 import type { LibrarySourceVersion } from '../../types';
@@ -24,6 +25,8 @@ export interface ShownPage {
   imageUrl: string | null;
   imageService: string;
   presentation2: boolean;
+  /** Larghezza della scansione dichiarata dalla biblioteca. */
+  pageWidth: number | null;
 }
 
 /**
@@ -122,7 +125,9 @@ export function OpenPageSection({
       onChanged();
     } catch (error) {
       logger.error('library.page.actionFailed', { reason: errorMessage(error) });
-      toast.error(t('areas.library.pageActionFailed'));
+      toast.error(t('areas.library.pageActionFailed'), {
+        description: isRefusal(errorMessage(error)) ? t(LIBRARY_REFUSED_KEY) : undefined,
+      });
     } finally {
       setRunning(null);
     }
@@ -165,7 +170,7 @@ export function OpenPageSection({
       versionId: version.id,
       index: pageIndex,
       size: targetSize,
-      remoteUrl: pageSourceUrl(shownPage.imageService, requested, shownPage.presentation2),
+      remoteUrl: pageSourceUrl(shownPage.imageService, requested, shownPage.presentation2, shownPage.pageWidth),
       providerKey,
     });
     // Riammessa solo a scaricamento riuscito: se la biblioteca non risponde, la

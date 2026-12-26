@@ -40,6 +40,9 @@ pub struct SizeFolder {
     /// Vero per una copia ricavata in locale dall'ottimizzazione (`derived/`),
     /// falso per una scaricata davvero dalla biblioteca (`providers/`).
     pub derived: bool,
+    /// I pixel della pagina più grande fra quelle ricevute: il nome della
+    /// cartella dice cosa si è chiesto, non cosa la biblioteca ha servito.
+    pub largest_page: Option<(u32, u32)>,
 }
 
 /// Il documento unico presente sul computer: un file, non una cartella di
@@ -254,16 +257,22 @@ pub(crate) fn read_size_folder(size_tag: String, dir: &Path, derived: bool) -> S
             }
         }
     }
-    let missing = sidecar::read(dir)
+    let records = sidecar::read(dir);
+    let missing = records
         .values()
         .filter(|record| record.is_missing())
         .count() as u32;
+    let largest_page = records
+        .values()
+        .filter_map(|record| record.got)
+        .max_by_key(|(width, height)| u64::from(*width) * u64::from(*height));
     SizeFolder {
         size_tag,
         pages,
         bytes,
         missing,
         derived,
+        largest_page,
     }
 }
 
@@ -315,6 +324,32 @@ mod tests {
             .join(size);
         std::fs::create_dir_all(&dir).expect("cartella");
         std::fs::write(dir.join(format!("{index:04}.jpg")), b"pixel").expect("pagina");
+    }
+
+    #[test]
+    fn a_folder_says_the_pixels_received_and_not_only_the_size_asked() {
+        let root = temp_vault("received");
+        put_page(&root, "gallica", "v1", "2000", 1);
+        let dir = root.join("providers/gallica/v1/pages/2000");
+        for (index, got) in [(1, (1348, 2324)), (2, (1500, 1982))] {
+            sidecar::append(
+                &dir,
+                &sidecar::PageRecord {
+                    index,
+                    label: None,
+                    got: Some(got),
+                    bytes: None,
+                    checksum: None,
+                    at: 0,
+                    note: None,
+                },
+            )
+            .expect("riga");
+        }
+
+        let inventory = of_version(&root, "v1").expect("inventario");
+
+        assert_eq!(inventory.sizes[0].largest_page, Some((1348, 2324)));
     }
 
     #[test]

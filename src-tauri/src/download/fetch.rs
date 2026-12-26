@@ -71,7 +71,22 @@ pub async fn fetch(
     job_attempt: u32,
     signals: &Signals<'_>,
 ) -> Result<Option<Fetched>, JobError> {
-    let host = host_of(url)?;
+    let host = courtesy_key(url)?;
+    if courtesy.refused(&host) {
+        return Err(refused());
+    }
+    let refused_or_stopped = || (signals.stop)() || courtesy.refused(&host);
+    let interrupted = || {
+        if courtesy.refused(&host) {
+            Err(refused())
+        } else {
+            Ok(None)
+        }
+    };
+    let signals = &Signals {
+        stop: &refused_or_stopped,
+        courtesy_wait: signals.courtesy_wait,
+    };
     let mut last_error = None;
     // Una sola prova per ciò che si guarda: tre tentativi da un minuto l'uno
     // sono sei minuti di posto occupato, e nel frattempo non si vede niente.
@@ -84,7 +99,7 @@ pub async fn fetch(
         let queued_at = std::time::Instant::now();
         let Some(_turn) = courtesy.wait_turn(&host, profile, lane, signals).await else {
             log::debug!("request dropped host={host} lane={lane:?} url={url}");
-            return Ok(None);
+            return interrupted();
         };
         let waited_ms = queued_at.elapsed().as_millis();
         let started_at = std::time::Instant::now();
@@ -99,9 +114,18 @@ pub async fn fetch(
                     started_at.elapsed().as_millis(),
                     fetched.bytes.len()
                 );
+                courtesy
+                    .received(&host, profile, fetched.bytes.len() as u64)
+                    .await;
                 return Ok(Some(fetched));
             }
             Err(error) => {
+                if error.kind == ErrorKind::Refused {
+                    courtesy
+                        .refuse(&host, profile, profile.cooldown_403_secs)
+                        .await;
+                    return Err(error);
+                }
                 // Un rifiuto per eccesso di richieste raffredda **l'host**, non
                 // solo questo lavoro: un secondo scaricamento sullo stesso
                 // server deve rallentare anche lui.
@@ -124,7 +148,7 @@ pub async fn fetch(
                 if attempt < attempts {
                     tokio::time::sleep(TRANSPORT_PAUSE * attempt).await;
                     if (signals.stop)() {
-                        return Ok(None);
+                        return interrupted();
                     }
                 }
             }
@@ -214,8 +238,8 @@ async fn attempt_once(
 }
 
 /// L'attesa la decide il **profilo della biblioteca**, non una costante
-/// del motore: dopo un 403 Gallica vuole dieci minuti, le altre due. Il tempo
-/// dichiarato dal servizio, quando c'è, vince su tutto.
+/// del motore. Il tempo dichiarato dal servizio, quando c'è, vince su tutto.
+/// Il 403 di Gallica fa eccezione: è un rifiuto, e non ha un'attesa.
 pub(crate) fn classify(
     status: StatusCode,
     retry_after: Option<u64>,
@@ -226,6 +250,10 @@ pub(crate) fn classify(
     // L'indirizzo completo va nel registro, non nel messaggio: nel pannello
     // occupava tre righe di parametri IIIF e copriva il motivo vero.
     log::warn!("request refused url={url} status={code}");
+
+    if code == 403 && crate::iiif::gallica::is_gallica(url) {
+        return refused();
+    }
 
     let error = match code {
         // Alcune biblioteche usano 403 per chiedere di rallentare.
@@ -269,6 +297,11 @@ pub(crate) fn classify(
     }
 }
 
+/// Il rifiuto di Gallica, con il codice che l'interfaccia sa spiegare.
+pub(crate) fn refused() -> JobError {
+    JobError::new(ErrorKind::Refused, crate::iiif::gallica::REFUSED)
+}
+
 pub(crate) fn retry_after_secs(response: &reqwest::Response) -> Option<u64> {
     response
         .headers()
@@ -280,7 +313,15 @@ pub(crate) fn retry_after_secs(response: &reqwest::Response) -> Option<u64> {
         .ok()
 }
 
-/// L'host serve a tenere i contatori dove contano: sul server che si affanna.
+/// Dove si tengono i contatori di cortesia: l'host che si affanna, oppure il
+/// singolo servizio quando la biblioteca dichiara una quota per ognuno.
+pub fn courtesy_key(url: &str) -> Result<String, JobError> {
+    match crate::iiif::gallica::quota_window(url) {
+        Some(window) => Ok(window.to_string()),
+        None => host_of(url),
+    }
+}
+
 pub fn host_of(url: &str) -> Result<String, JobError> {
     url::Url::parse(url)
         .ok()
@@ -395,6 +436,78 @@ mod tests {
 
         assert_eq!(error.kind, ErrorKind::Transport);
         assert_eq!(error.retry_after, Some(Duration::from_secs(40)));
+    }
+
+    /// Il server finto risponde al posto di `openapi.bnf.fr`.
+    fn gateway(server: &MockServer, route: &str) -> (Client, String) {
+        let client = Client::builder()
+            .resolve("openapi.bnf.fr", *server.address())
+            .build()
+            .unwrap();
+        let port = server.address().port();
+        (client, format!("http://openapi.bnf.fr:{port}{route}"))
+    }
+
+    #[tokio::test]
+    async fn a_403_from_gallica_is_a_refusal_and_nobody_knocks_again() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(403).insert_header("Retry-After", "1"))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let (client, url) = gateway(&server, "/image/iiif/p/f1/full/max/0/default.jpg");
+        let courtesy = Courtesy::new();
+        let stop = never_stop();
+        let waiting = std::sync::atomic::AtomicBool::new(false);
+
+        for lane in [Lane::Bulk, Lane::Page] {
+            let profile = crate::iiif::network::GALLICA;
+            let error = fetch(
+                &client,
+                &courtesy,
+                &profile,
+                &url,
+                lane,
+                1,
+                &signals(&stop, &waiting),
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Refused);
+            assert_eq!(error.message, "library_refused");
+            assert!(!error.kind.is_retryable());
+            assert_eq!(error.retry_after, None);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_429_from_gallica_pauses_only_the_service_that_asked() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(429).insert_header("Retry-After", "37"))
+            .mount(&server)
+            .await;
+        let (client, url) = gateway(&server, "/image/iiif/p/f1/info.json");
+        let courtesy = Courtesy::new();
+
+        let error = fetch(
+            &client,
+            &courtesy,
+            &crate::iiif::network::GALLICA,
+            &url,
+            Lane::Bulk,
+            1,
+            &signals(&never_stop(), &std::sync::atomic::AtomicBool::new(false)),
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(error.kind, ErrorKind::RateLimited);
+        assert_eq!(error.retry_after, Some(Duration::from_secs(37)));
+        assert!(courtesy.cooling_down("openapi.bnf.fr/image/iiif"));
+        assert!(!courtesy.cooling_down("openapi.bnf.fr/presentation"));
+        assert!(!courtesy.refused("openapi.bnf.fr/image/iiif"));
     }
 
     #[tokio::test]

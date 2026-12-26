@@ -928,6 +928,7 @@
         "exact": "Exact size"
       },
       "sizePolicyHint": {
+        "gallica": "Gallica prepares images on request and limits whole pages, so there is nothing to choose here: Glossa always asks for the form that gives the most pixels within the chosen size.",
         "auto": "Glossa decides: it uses a format the library already keeps ready when there is one, otherwise it asks for the configured size. Recommended.",
         "readyOnly": "Asks only for ready-made formats: no waiting, but the page may arrive larger or smaller than the configured size.",
         "exact": "Always asks for the configured size, even when the library must build it on the spot: exact size, slower first opening."
@@ -1827,6 +1828,7 @@
       "provenanceMissing": "Provenance missing: this work was added without a source library. Remove it and add it again to get the name and the link.",
       "pageSizeField": "Resolution",
       "pagePixels": "{{width}} × {{height}}",
+      "largestPageField": "Largest page",
       "compressTitle": "Recompress the pages?",
       "compressMessage": "Every page is rewritten at a lower quality, same pixel dimensions. Not reversible: to get the current quality back the book must be downloaded again.",
       "freeSpace": "Delete every page of this work from disk",
@@ -1951,6 +1953,7 @@
       "importExtractNow": "Extract the pages now",
       "importExtractNowHint": "After the import, draws every PDF page as an image, in the background in Jobs. Automatic reading needs the images.",
       "downloadResolutionHint": "Resolution to request from the library when downloading. The available size depends on the scan.",
+      "downloadResolutionHintGallica": "Resolution to request when downloading. Gallica serves whole pages reduced: at most 1500 pixels wide, or half the scan when that is larger. Glossa picks the larger one within the chosen size and shows the pixels received. Full detail is visible by zooming in the viewer, online.",
       "inventoryFailed": "Could not read the files on this computer.",
       "inventoryLoading": "Reading files on this computer…",
       "restoreMissing": "Recover from PDF",
@@ -2237,6 +2240,7 @@
       "addToWorkspace": "Add to a workspace",
       "noWorkspaces": "No workspace available. Create one before linking a source.",
       "errorRefused": "This library refused the request because it was automated. Retrying will not help: you can still open a work by pasting its address.",
+      "errorLibraryRefused": "Gallica / BnF refused Glossa's automatic request. Trying again right away will not help: Glossa stops contacting it for a few minutes. Meanwhile you can download the PDF from the Gallica website with your browser and import it from the Library.",
       "errorRateLimited": "This library is asking to slow down: too many requests. Try again in a few minutes.",
       "errorUnavailable": "The library's service is not responding. Try again later.",
       "errorUnreachable": "The library could not be reached. Check your internet connection.",
@@ -2254,6 +2258,7 @@
       "documentLabel": "PDF",
       "manifestPages": "Pages in the manifest",
       "samplePixels": "First page size",
+      "scanPixels": "Scan size, first page",
       "documentUnavailable": "PDF not available",
       "documentUnverified": "PDF not verified",
       "documentChecking": "PDF: checking"
@@ -3219,6 +3224,7 @@
             "title": "Sources, history and saving",
             "paragraphs": [
               "The Sources tab, on the right, has one row per library: state, how many results arrived, the library website, “retry” after an error, and the filter to look at that source only. The “sources did not answer” warning above the results leads to this tab.",
+              "Glossa queries Gallica through the service that the French national library reserves for programs. The service has per-minute limits (10 searches, 5 works opened, 12 MB of images): when they are reached, Glossa waits. If Gallica refuses a request, Glossa says so and does not contact it for a few minutes; meanwhile you can download the PDF from the website and import it.",
               "The search history lives in the Searches tab, next to it: from there you reopen an earlier search with its criteria and results.",
               "Add to Library saves the record. Add to workspace also links it to the chosen workspace. The same manifest is not duplicated. Extend to aggregators starts a linked search using only newly selected aggregators.",
               "You can switch screens while the search goes on. Closing Glossa stops it; history remains available when you reopen it."
@@ -3271,6 +3277,7 @@
             "title": "Downloading and saving",
             "paragraphs": [
               "In Digitisations, choose a resolution and start downloading the work. A different resolution creates another local version. You can choose which version to open.",
+              "Gallica serves whole pages reduced: at most 1500 pixels wide, or half the scan when that is larger. In Digital copies, “Largest page” shows the pixels received. Zooming in the viewer, online, shows full detail.",
               "Save page keeps only the displayed image at the dimensions shown in the tooltip. It does not request a new image at the configured resolution."
             ]
           },

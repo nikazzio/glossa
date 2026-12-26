@@ -20,6 +20,7 @@ import { readManifestText } from '../../services/iiifProviderService';
 import { libraryItemUrl, libraryPageUrl } from '../../services/libraryLinks';
 import { summarizeManifest, type ManifestSummary } from '../../services/manifestSummary';
 import { providerSiteUrl } from '../library/ProviderSiteLink';
+import { isRefusal, LIBRARY_REFUSED_KEY } from '../../services/viewerErrorHint';
 import { errorMessage, logger } from '../../utils/logger';
 import type { IIIFProvider, LibrarySourceDetail, LibrarySourceVersion } from '../../types';
 import type { ShownPage } from './OpenPageSection';
@@ -66,7 +67,7 @@ export function VersionTechnicalData({ version, shownPage }: {
   const { t } = useTranslation();
   const [manifest, setManifest] = useState<ManifestSummary | null>(null);
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const manifestUrl = version.sourceUrl ?? '';
   const providerKey = version.providerKey;
@@ -88,10 +89,10 @@ export function VersionTechnicalData({ version, shownPage }: {
       } else {
         setManifest(summarizeManifest(await readManifestText(providerKey, version.sourceUrl)));
       }
-      setFailed(false);
+      setFailure(null);
     } catch (error) {
       logger.warn('library.manifestText.failed', { reason: errorMessage(error) });
-      setFailed(true);
+      setFailure(errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -126,9 +127,11 @@ export function VersionTechnicalData({ version, shownPage }: {
             </Tooltip>
           </button>
 
-          {failed && (
+          {failure !== null && (
             <p role="alert" className="mt-1 text-editorial-danger">
-              {t(local ? 'areas.library.localManifestFailed' : 'areas.library.manifestContentFailed')}
+              {t(local
+                ? 'areas.library.localManifestFailed'
+                : isRefusal(failure) ? LIBRARY_REFUSED_KEY : 'areas.library.manifestContentFailed')}
             </p>
           )}
 

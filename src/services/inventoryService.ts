@@ -19,6 +19,9 @@ export interface SizeFolder {
   missing: number;
   /** Vero per una copia ricavata in locale (compressione), falso per una scaricata davvero. */
   derived: boolean;
+  /** I pixel della pagina più grande fra quelle ricevute: il nome della
+   *  cartella dice cosa si è chiesto, questo cosa è arrivato. */
+  largestPage?: [width: number, height: number] | null;
 }
 
 /** Il documento unico presente sul computer: un file, non una cartella di

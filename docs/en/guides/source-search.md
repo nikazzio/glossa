@@ -99,6 +99,11 @@ Libraries do not all search the same way, and results reflect it:
 - **Gallica** with free words looks at the record **and the page text**: many
   newspaper or periodical results come up because of a word on some page.
   Title, author and printer in the criteria search the record only.
+  Glossa uses the service that BnF reserves for programs, with per-minute limits:
+  10 searches, 5 works opened, 12 MB of images. When a limit is reached, it
+  waits. If Gallica refuses a request, Glossa says so and does not contact it for
+  a few minutes; you can download the PDF from the website and import it. The
+  page count and scan size appear when you open the row.
 - **e-codices** joins words with "or": Glossa keeps only results containing all
   of them. A page left empty with more pages after it continues by itself, up to
   five empty pages in a row; then the "load more" command remains.
@@ -147,7 +152,7 @@ its address.
 | Internet Archive | Yes | `archive.org/details/…` URL |
 | Wellcome Collection | Yes | IIIF manifest URL |
 | Vatican Library | Yes | `Urb.lat.1779` |
-| Gallica | Yes | ARK identifier or Gallica URL |
+| Gallica / BnF | Yes | ARK identifier or Gallica URL |
 | e-codices | Yes | `bbb-0264` |
 | Bodleian Libraries | Yes | Object URL |
 | Biblioteca Estense | Yes | Identifier or viewer URL |

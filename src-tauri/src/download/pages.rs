@@ -275,6 +275,9 @@ impl PageFetcher<'_> {
                     // riconosce guardando la sua riga.
                     Ok(Some(fetched)) => (fetched.bytes, None),
                     Ok(None) => return Ok(Asked::Stopped),
+                    // La biblioteca respinge i programmi: non dice niente di
+                    // questa pagina, e il libro si ferma.
+                    Err(error) if error.kind == ErrorKind::Refused => return Err(error),
                     // Rifiutata anche a dimensione piena: la biblioteca ha detto
                     // di non averla, e lascia la sua riga.
                     Err(error) if !error.kind.is_retryable() => return Ok(Asked::NotServed),

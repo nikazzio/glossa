@@ -1,4 +1,4 @@
-import { pdfErrorHint } from '../../services/importedCopies';
+import { copyErrorHint } from '../../services/importedCopies';
 import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Download, Eraser, ExternalLink, FileUp, HardDrive, Images, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -164,7 +164,7 @@ export function DocumentBlock({
       onChanged();
     } catch (error: unknown) {
       logger.warn('library.document.extractFailed', { reason: errorMessage(error) });
-      toast.error(t(pdfErrorHint(errorMessage(error)) ?? 'areas.library.extractFailed'));
+      toast.error(t(copyErrorHint(errorMessage(error)) ?? 'areas.library.extractFailed'));
     } finally {
       setBusy(false);
     }
@@ -182,7 +182,7 @@ export function DocumentBlock({
     } catch (error: unknown) {
       const reason = errorMessage(error);
       logger.warn('library.document.importFailed', { reason });
-      toast.error(t(pdfErrorHint(reason) ?? (reason.includes('pdf_invalid') || reason.includes('pdf_pages_unreadable')
+      toast.error(t(copyErrorHint(reason) ?? (reason.includes('pdf_invalid') || reason.includes('pdf_pages_unreadable')
         ? 'areas.library.importPdfInvalid'
         : 'areas.library.importPdfFailed')));
     } finally {

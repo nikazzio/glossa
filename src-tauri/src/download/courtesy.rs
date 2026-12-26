@@ -21,6 +21,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 
+use crate::iiif::gallica;
 use crate::iiif::network::NetworkProfile;
 
 /// Quanto si dorme al massimo prima di ricontrollare se è stato chiesto di
@@ -95,6 +96,8 @@ struct Timeline {
     /// quell'host deve rallentare, altrimenti un secondo scaricamento in corso
     /// continua a bussare mentre il primo aspetta.
     cooldown_until: Option<Instant>,
+    /// Peso delle risposte recenti, dove la biblioteca limita anche i byte.
+    received: VecDeque<(Instant, u64)>,
 }
 
 /// Quello che un lavoro dice e chiede mentre una richiesta è in corso.
@@ -125,6 +128,16 @@ pub struct Courtesy {
     /// aspettare**: il visore lo guarda dentro l'attesa del turno, dove si può
     /// solo chiedere «smetto?» e non mettersi in coda per un lucchetto.
     paused_until: std::sync::Mutex<HashMap<String, Instant>>,
+    /// Come sopra, per gli host che hanno **rifiutato** la richiesta: qui non
+    /// si aspetta il turno, si rinuncia subito e lo si dice.
+    refused_until: std::sync::Mutex<HashMap<String, Instant>>,
+}
+
+fn still_running(until: &std::sync::Mutex<HashMap<String, Instant>>, host: &str) -> bool {
+    until
+        .lock()
+        .map(|hosts| hosts.get(host).is_some_and(|until| *until > Instant::now()))
+        .unwrap_or(false)
 }
 
 /// Il turno di parola verso un host: finché è vivo, occupa uno dei posti
@@ -164,6 +177,7 @@ impl Courtesy {
         lane: Lane,
         signals: &Signals<'_>,
     ) -> Option<Turn> {
+        let profile = &gallica::within_quota(*profile, host);
         let gate = self.gate_for(host, profile).await;
 
         let bulk_seat = match lane {
@@ -192,14 +206,34 @@ impl Courtesy {
     /// Serve a chi guarda e non può aspettare: il visore preferisce sapere
     /// subito che la biblioteca è in pausa piuttosto che restare minuti in coda.
     pub fn cooling_down(&self, host: &str) -> bool {
-        self.paused_until
-            .lock()
-            .map(|paused| {
-                paused
-                    .get(host)
-                    .is_some_and(|until| *until > Instant::now())
-            })
-            .unwrap_or(false)
+        still_running(&self.paused_until, host)
+    }
+
+    /// Vero se l'host ha rifiutato una richiesta da poco: fino alla scadenza
+    /// nessuno gli chiede altro.
+    pub fn refused(&self, host: &str) -> bool {
+        still_running(&self.refused_until, host)
+    }
+
+    /// Un rifiuto: raffreddamento come gli altri, ma chi arriva non aspetta.
+    pub async fn refuse(&self, host: &str, profile: &NetworkProfile, seconds: u64) {
+        self.cool_down(host, profile, seconds).await;
+        if let Ok(mut refused) = self.refused_until.lock() {
+            refused.insert(
+                host.to_string(),
+                Instant::now() + Duration::from_secs(seconds),
+            );
+        }
+    }
+
+    /// Segna il peso di una risposta, dove la biblioteca limita i byte.
+    pub async fn received(&self, host: &str, profile: &NetworkProfile, bytes: u64) {
+        if gallica::byte_quota(host).is_none() {
+            return;
+        }
+        let gate = self.gate_for(host, profile).await;
+        let mut timeline = gate.timeline.lock().await;
+        timeline.received.push_back((Instant::now(), bytes));
     }
 
     /// Mette un host in raffreddamento: da qui in avanti, per quei secondi,
@@ -263,7 +297,7 @@ impl Courtesy {
                 behind_the_page: Arc::new(Semaphore::new(behind_the_page(profile))),
                 bulk_seats: Arc::new(Semaphore::new(profile.bulk_workers())),
                 timeline: Mutex::new(Timeline::default()),
-                profile: *profile,
+                profile: gallica::within_quota(*profile, host),
             })
         }))
     }
@@ -330,7 +364,7 @@ impl Courtesy {
 
             let delay = {
                 let mut timeline = gate.timeline.lock().await;
-                next_delay(&mut timeline, profile)
+                next_delay(&mut timeline, profile, gallica::byte_quota(host))
             };
 
             match delay {
@@ -362,9 +396,13 @@ fn behind_the_page(profile: &NetworkProfile) -> usize {
 /// Quanto manca prima di poter parlare, o `None` se si può parlare adesso — e
 /// in quel caso la richiesta viene segnata sulla linea del tempo dell'host.
 ///
-/// Due freni, in ordine: raffreddamento e limite a raffica. Il primo che dice di
-/// aspettare vince. Fra due richieste riuscite non c'è nessuna pausa.
-fn next_delay(timeline: &mut Timeline, profile: &NetworkProfile) -> Option<Duration> {
+/// I freni, in ordine: raffreddamento, limite a raffica e, dove c'è, limite di
+/// peso. Il primo che dice di aspettare vince. Fra due richieste riuscite non c'è nessuna pausa.
+fn next_delay(
+    timeline: &mut Timeline,
+    profile: &NetworkProfile,
+    byte_quota: Option<u64>,
+) -> Option<Duration> {
     let now = Instant::now();
 
     if let Some(delay) = cooldown_delay_at(timeline, now) {
@@ -381,6 +419,19 @@ fn next_delay(timeline: &mut Timeline, profile: &NetworkProfile) -> Option<Durat
     }
     if timeline.recent.len() >= profile.burst_requests as usize {
         let oldest = timeline.recent.front().copied().unwrap_or(now);
+        return Some(window.saturating_sub(now.duration_since(oldest)));
+    }
+
+    while timeline
+        .received
+        .front()
+        .is_some_and(|(stamp, _)| now.duration_since(*stamp) >= window)
+    {
+        timeline.received.pop_front();
+    }
+    let received: u64 = timeline.received.iter().map(|(_, bytes)| bytes).sum();
+    if byte_quota.is_some_and(|quota| received >= quota) {
+        let oldest = timeline.received.front().map_or(now, |(stamp, _)| *stamp);
         return Some(window.saturating_sub(now.duration_since(oldest)));
     }
 
@@ -643,6 +694,68 @@ mod tests {
         assert!(!courtesy.cooling_down("www.e-codices.unifr.ch"));
     }
 
+    #[tokio::test]
+    async fn a_refusal_silences_the_host_and_is_told_apart_from_a_slow_down() {
+        let courtesy = Courtesy::new();
+        let rhythm = profile(100, 60);
+        courtesy
+            .refuse("openapi.bnf.fr/image/iiif", &rhythm, 600)
+            .await;
+        courtesy.cool_down("archive.org", &rhythm, 600).await;
+
+        assert!(courtesy.refused("openapi.bnf.fr/image/iiif"));
+        assert!(courtesy.cooling_down("openapi.bnf.fr/image/iiif"));
+        assert!(!courtesy.refused("openapi.bnf.fr/recherche"));
+        assert!(!courtesy.refused("archive.org"));
+    }
+
+    #[tokio::test]
+    async fn each_gallica_service_counts_its_own_quota() {
+        let courtesy = Courtesy::new();
+        let rhythm = profile(100, 60);
+        for _ in 0..5 {
+            drop(
+                turn(
+                    &courtesy,
+                    "openapi.bnf.fr/presentation",
+                    &rhythm,
+                    Lane::Page,
+                )
+                .await,
+            );
+        }
+
+        let started = Instant::now();
+        let give_up = move || started.elapsed() > Duration::from_millis(100);
+        let waiting = AtomicBool::new(false);
+        let sixth = courtesy
+            .wait_turn(
+                "openapi.bnf.fr/presentation",
+                &rhythm,
+                Lane::Page,
+                &signals(&give_up, &waiting),
+            )
+            .await;
+        assert!(sixth.is_none(), "la quota dei manifesti è piena");
+
+        let (_search, waited) =
+            turn(&courtesy, "openapi.bnf.fr/recherche", &rhythm, Lane::Page).await;
+        assert!(waited < Duration::from_millis(200));
+    }
+
+    #[test]
+    fn a_full_weight_quota_waits_for_the_oldest_answer_to_leave_the_window() {
+        let rhythm = profile(100, 60);
+        let mut timeline = Timeline {
+            received: VecDeque::from([(Instant::now(), 12)]),
+            ..Timeline::default()
+        };
+
+        assert!(next_delay(&mut timeline, &rhythm, Some(12)).is_some());
+        assert!(next_delay(&mut timeline, &rhythm, Some(13)).is_none());
+        assert!(next_delay(&mut timeline, &rhythm, None).is_none());
+    }
+
     #[test]
     fn an_expired_cooldown_lets_the_host_talk_again() {
         let rhythm = profile(100, 60);
@@ -651,7 +764,7 @@ mod tests {
             ..Timeline::default()
         };
 
-        assert!(next_delay(&mut timeline, &rhythm).is_none());
+        assert!(next_delay(&mut timeline, &rhythm, None).is_none());
         assert!(timeline.cooldown_until.is_none(), "va dimenticato");
     }
 

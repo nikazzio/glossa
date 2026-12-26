@@ -581,7 +581,7 @@ const HEIDELBERG_PREFIXES: &[&str] = &["cpg", "cpl", "cpgr", "cpb"];
 fn gallica(value: &str) -> Option<Resolution> {
     if let Some((naan, doc_id)) = gallica_ark(value) {
         return Some(Resolution::strong(
-            format!("https://gallica.bnf.fr/iiif/ark:/{naan}/{doc_id}/manifest.json"),
+            super::gallica::manifest_url(&naan, &doc_id),
             doc_id,
         ));
     }
@@ -589,7 +589,7 @@ fn gallica(value: &str) -> Option<Resolution> {
         return None;
     }
     Some(Resolution::weak(
-        format!("https://gallica.bnf.fr/iiif/ark:/12148/{value}/manifest.json"),
+        super::gallica::manifest_url("12148", value),
         value.to_string(),
     ))
 }

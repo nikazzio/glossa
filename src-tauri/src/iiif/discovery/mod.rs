@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use std::sync::atomic::AtomicBool;
 
+use super::gallica;
 use super::network::NetworkProfile;
 use super::resolvers::{self, Strength};
 use super::search::{self, SearchEndpoints};
@@ -133,7 +134,7 @@ pub struct SearchPage {
     pub has_more: bool,
 }
 
-pub(crate) fn client() -> Result<Client, String> {
+fn client() -> Result<Client, String> {
     Client::builder()
         .timeout(Duration::from_secs(15))
         // Alcune biblioteche (la Vaticana fra queste) rifiutano le richieste
@@ -147,6 +148,18 @@ pub(crate) fn client() -> Result<Client, String> {
         .cookie_store(true)
         .build()
         .map_err(|error| error.to_string())
+}
+
+/// Il client per interrogare una biblioteca. Gallica ammette i programmi sul suo
+/// servizio dedicato, e Glossa ci si presenta con il proprio nome.
+pub(crate) fn client_for(provider_key: &str) -> Result<Client, String> {
+    let is_gallica = find_provider(provider_key)
+        .is_some_and(|provider| provider.resolver == ResolverKind::Gallica);
+    if is_gallica {
+        return crate::download::fetch::build_client(&super::network::GALLICA)
+            .map_err(|error| error.message);
+    }
+    client()
 }
 
 /// La fila verso un host, per le richieste che nascono dalla finestra.
@@ -163,8 +176,8 @@ pub struct Gate<'a> {
 /// rinunciare.
 ///
 /// **Aspettare senza scadenza era il difetto peggiore di questo modulo**: il
-/// raffreddamento di una biblioteca dura minuti (Gallica ne chiede dieci dopo un
-/// rifiuto), e una richiesta nata dalla finestra restava appesa per tutto quel
+/// raffreddamento di una biblioteca dura minuti, e una richiesta nata dalla
+/// finestra restava appesa per tutto quel
 /// tempo. Chi guardava non vedeva niente finire, e le richieste seguenti verso
 /// quella biblioteca si accodavano dietro a una che non finiva mai.
 ///
@@ -175,6 +188,18 @@ const WATCHED_DEADLINE: Duration = Duration::from_secs(20);
 const BACKGROUND_DEADLINE: Duration = Duration::from_secs(8);
 
 impl Gate<'_> {
+    /// Perché il turno non è arrivato, come codice per l'interfaccia.
+    fn missing_turn(&self, url: &str) -> String {
+        let refused = crate::download::fetch::courtesy_key(url)
+            .is_ok_and(|window| self.courtesy.refused(&window));
+        if refused {
+            gallica::REFUSED
+        } else {
+            search::SEARCH_RATE_LIMITED
+        }
+        .to_string()
+    }
+
     /// Il turno va **tenuto** per tutta la durata della richiesta: è ciò che
     /// limita quante ne partono insieme verso lo stesso host.
     async fn wait(&self, url: &str) -> Option<Turn> {
@@ -189,9 +214,9 @@ impl Gate<'_> {
     /// dichiara come non verificato, invece di bussare lo stesso — bussare
     /// senza turno è esattamente il modo di farsi bandire dalla biblioteca.
     async fn wait_in(&self, url: &str, lane: Lane, deadline: Duration) -> Option<Turn> {
-        let host = crate::download::fetch::host_of(url).ok()?;
+        let host = crate::download::fetch::courtesy_key(url).ok()?;
         let until = std::time::Instant::now() + deadline;
-        let give_up = move || std::time::Instant::now() >= until;
+        let give_up = || std::time::Instant::now() >= until || self.courtesy.refused(&host);
         let waiting = AtomicBool::new(false);
         let signals = Signals {
             stop: &give_up,
@@ -215,6 +240,48 @@ pub(super) async fn wait_if_gated(gate: Option<&Gate<'_>>, url: &str) -> Option<
         Some(gate) => gate.wait(url).await,
         None => None,
     }
+}
+
+/// Come `wait_if_gated`, ma senza turno Gallica non si interroga: la quota è
+/// piena o ha appena rifiutato, e una richiesta in più peggiorerebbe entrambe.
+pub(super) async fn turn_for(gate: Option<&Gate<'_>>, url: &str) -> Result<Option<Turn>, String> {
+    let turn = wait_if_gated(gate, url).await;
+    match gate {
+        Some(gate) if turn.is_none() && gallica::is_gateway(url) => Err(gate.missing_turn(url)),
+        _ => Ok(turn),
+    }
+}
+
+/// Il 403 e il 429 di Gallica: fermano la finestra del servizio e tornano come
+/// codice da mostrare. `None` per ogni altra risposta e per le altre biblioteche.
+pub(super) async fn gallica_refusal(
+    gate: Option<&Gate<'_>>,
+    url: &str,
+    response: &reqwest::Response,
+) -> Option<String> {
+    let status = response.status().as_u16();
+    let reason = match status {
+        403 => gallica::REFUSED,
+        429 => search::SEARCH_RATE_LIMITED,
+        _ => return None,
+    };
+    if !gallica::is_gallica(url) {
+        return None;
+    }
+    log::warn!("discovery gallica refused status={status}");
+    if let (Some(gate), Ok(window)) = (gate, crate::download::fetch::courtesy_key(url)) {
+        let profile = gate.profile;
+        if status == 403 {
+            gate.courtesy
+                .refuse(&window, profile, profile.cooldown_403_secs)
+                .await;
+        } else {
+            let declared = crate::download::fetch::retry_after_secs(response);
+            let seconds = profile.wait_after(Some(status), 1, declared);
+            gate.courtesy.cool_down(&window, profile, seconds).await;
+        }
+    }
+    Some(reason.to_string())
 }
 
 /// Il turno per un lavoro che nessuno sta aspettando: passa dalla corsia delle
@@ -246,9 +313,8 @@ pub(crate) async fn search_provider(
     gate: Option<&Gate<'_>>,
 ) -> Result<SearchPage, String> {
     let found = search::run(client, handler, endpoints, criteria, page, gate).await?;
-    // L'SRU di Gallica dà già autore e date, e una raffica di manifesti dopo
-    // ogni pagina le fa rispondere 429 e poi chiudere le connessioni: anche
-    // la pagina successiva e il «riprova» fallivano per qualche minuto. I
+    // L'SRU di Gallica dà già autore e date, e la quota dei manifesti è di
+    // cinque al minuto: leggerne venti per pagina la esaurirebbe. I
     // risultati senza manifesto (le schede di catalogo `cb…`) non si aprono
     // comunque. e-codices porta titolo, segnatura, copertina e sommario nella
     // pagina dei risultati, e non dà mai l'autore: leggere venti manifesti da
@@ -404,7 +470,7 @@ pub async fn inspect_manifest(
         courtesy: &courtesy,
         profile: &profile,
     };
-    let client = client()?;
+    let client = client_for(&provider_key)?;
     // Senza turno non si bussa: la biblioteca è occupata o in raffreddamento, e
     // un controllo di sfondo non ha niente di così urgente da scavalcarla. Si
     // dichiara «non verificato», che è la verità.
@@ -417,7 +483,7 @@ pub async fn inspect_manifest(
         );
         return Ok(ManifestFacts::default());
     };
-    Ok(manifest_facts(&client, &manifest_url).await)
+    Ok(manifest_facts(&client, &manifest_url, Some(&gate)).await)
 }
 
 /// Un GET con un tetto: controllare una riga non deve scaricare un catalogo.
@@ -425,7 +491,11 @@ pub async fn inspect_manifest(
 /// Oltre il tetto si sa solo che il libro c'è: il manifesto non si è potuto
 /// leggere, quindi pagine e rappresentazioni restano ignote invece di essere
 /// dichiarate assenti.
-async fn manifest_facts(client: &Client, manifest_url: &str) -> ManifestFacts {
+async fn manifest_facts(
+    client: &Client,
+    manifest_url: &str,
+    gate: Option<&Gate<'_>>,
+) -> ManifestFacts {
     const MAX_BYTES: usize = 2 * 1024 * 1024;
     let Ok(mut response) = client
         .get(manifest_url)
@@ -442,6 +512,7 @@ async fn manifest_facts(client: &Client, manifest_url: &str) -> ManifestFacts {
         };
     }
     if !response.status().is_success() {
+        gallica_refusal(gate, manifest_url, &response).await;
         return ManifestFacts::default();
     }
     let too_big = ManifestFacts {
@@ -513,9 +584,13 @@ pub async fn read_iiif_manifest_text(
         courtesy: &courtesy,
         profile: &profile,
     };
-    let client = client()?;
+    let client = client_for(&provider_key)?;
     let Some(_turn) = wait_aside(Some(&gate), &manifest_url).await else {
-        return Err(crate::iiif::search::MANIFEST_UNREACHABLE.to_string());
+        return Err(if gallica::is_gateway(&manifest_url) {
+            gate.missing_turn(&manifest_url)
+        } else {
+            crate::iiif::search::MANIFEST_UNREACHABLE.to_string()
+        });
     };
     let response = client
         .get(&manifest_url)
@@ -525,12 +600,14 @@ pub async fn read_iiif_manifest_text(
         .map_err(|error| {
             log::warn!("manifest text request failed error={error}");
             crate::iiif::search::MANIFEST_UNREACHABLE.to_string()
-        })?
-        .error_for_status()
-        .map_err(|error| {
-            log::warn!("manifest text response failed error={error}");
-            crate::iiif::search::MANIFEST_UNREADABLE.to_string()
         })?;
+    if let Some(reason) = gallica_refusal(Some(&gate), &manifest_url, &response).await {
+        return Err(reason);
+    }
+    let response = response.error_for_status().map_err(|error| {
+        log::warn!("manifest text response failed error={error}");
+        crate::iiif::search::MANIFEST_UNREADABLE.to_string()
+    })?;
     let body = response.text().await.map_err(|error| {
         log::warn!("manifest text body failed error={error}");
         crate::iiif::search::MANIFEST_UNREADABLE.to_string()
@@ -557,6 +634,12 @@ pub(crate) fn preview_from_manifest_bytes(bytes: &[u8]) -> Result<ManifestPrevie
         .and_then(serde_json::Value::as_str)
         .unwrap_or_default()
         .to_string();
+    // Un manifesto salvato dal sito di Gallica dichiara l'indirizzo del sito,
+    // che ai programmi non risponde: si registra quello del servizio.
+    let manifest_url = match resolvers::resolve(ResolverKind::Gallica, &manifest_url) {
+        Some(resolution) if gallica::is_gallica(&manifest_url) => resolution.manifest_url,
+        _ => manifest_url,
+    };
     Ok(manifest::manifest_preview(manifest_url, value))
 }
 
@@ -584,7 +667,7 @@ pub async fn open_work(
         courtesy: &courtesy,
         profile: &profile,
     };
-    let opened = open_recognized(&client()?, provider, &input, Some(&gate)).await;
+    let opened = open_recognized(&client_for(provider.key)?, provider, &input, Some(&gate)).await;
     // È il caso che l'utente vede come «non funziona»: senza una riga qui, di
     // un guasto della biblioteca non resta traccia da nessuna parte.
     if let Err(error) = &opened {
@@ -611,6 +694,114 @@ mod tests {
             ..Default::default()
         };
         search_provider(&Client::new(), handler, endpoints, &criteria, page, None).await
+    }
+
+    #[tokio::test]
+    async fn only_gallica_is_asked_with_the_name_of_the_application() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+        for provider in ["gallica", "bnf", "vatican"] {
+            let client = client_for(provider).expect("client");
+            client.get(server.uri()).send().await.expect("risposta");
+        }
+
+        let requests = server.received_requests().await.expect("richieste");
+        let agents: Vec<String> = requests
+            .iter()
+            .map(|request| request.headers["user-agent"].to_str().unwrap().to_string())
+            .collect();
+        assert!(agents[0].starts_with("Glossa/"));
+        assert!(agents[1].starts_with("Glossa/"));
+        assert!(agents[2].starts_with("Mozilla/"));
+    }
+
+    /// Una risposta di Gallica a una ricerca e a un'apertura, con i turni veri.
+    async fn gallica_answers(status: u16) -> (String, String, Courtesy, usize) {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(status).insert_header("Retry-After", "90"))
+            .mount(&server)
+            .await;
+        let client = Client::builder()
+            .resolve("openapi.bnf.fr", *server.address())
+            .build()
+            .unwrap();
+        let base = format!("http://openapi.bnf.fr:{}", server.address().port());
+        let endpoints = SearchEndpoints {
+            gallica_sru: format!("{base}/recherche/sru"),
+            ..SearchEndpoints::default()
+        };
+        let criteria = crate::federation::Criteria {
+            query: "heures".into(),
+            ..Default::default()
+        };
+        let courtesy = Courtesy::new();
+        let gate = Gate {
+            courtesy: &courtesy,
+            profile: &crate::iiif::network::GALLICA,
+        };
+        let searched = search_provider(
+            &client,
+            SearchHandlerKind::Gallica,
+            &endpoints,
+            &criteria,
+            1,
+            Some(&gate),
+        )
+        .await
+        .unwrap_err();
+        let manifest = format!("{base}/presentation/manifest.json");
+        let opened = resolve_manifest(&client, manifest.clone(), Some(&gate))
+            .await
+            .unwrap_err();
+        if status == 403 {
+            // La seconda apertura si ferma da sola, senza bussare di nuovo.
+            let again = resolve_manifest(&client, manifest, Some(&gate)).await;
+            assert_eq!(again.unwrap_err(), opened);
+        }
+        let asked = server.received_requests().await.map_or(0, |all| all.len());
+        (searched, opened, courtesy, asked)
+    }
+
+    #[tokio::test]
+    async fn a_gallica_refusal_is_told_as_such_and_not_repeated() {
+        let (searched, opened, courtesy, asked) = gallica_answers(403).await;
+
+        assert_eq!(searched, gallica::REFUSED);
+        assert_eq!(opened, gallica::REFUSED);
+        assert_eq!(asked, 2);
+        assert!(courtesy.refused("openapi.bnf.fr/recherche"));
+        assert!(courtesy.refused("openapi.bnf.fr/presentation"));
+    }
+
+    #[tokio::test]
+    async fn a_gallica_quota_answer_pauses_the_service_for_the_declared_time() {
+        let (searched, opened, courtesy, _) = gallica_answers(429).await;
+
+        assert_eq!(searched, search::SEARCH_RATE_LIMITED);
+        assert_eq!(opened, search::SEARCH_RATE_LIMITED);
+        assert!(courtesy.cooling_down("openapi.bnf.fr/presentation"));
+        assert!(!courtesy.refused("openapi.bnf.fr/presentation"));
+        let activity = courtesy.activity().await;
+        assert!(activity
+            .iter()
+            .all(|host| (80..=90).contains(&host.cooldown_secs)));
+    }
+
+    #[test]
+    fn a_manifest_saved_from_the_gallica_site_is_registered_at_the_gateway() {
+        let saved = br#"{ "@id": "https://gallica.bnf.fr/iiif/ark:/12148/bpt6k1/manifest.json",
+                          "label": "Opera" }"#;
+
+        let preview = preview_from_manifest_bytes(saved).expect("letto");
+
+        assert_eq!(
+            preview.manifest_url,
+            gallica::manifest_url("12148", "bpt6k1")
+        );
     }
 
     #[test]
@@ -1064,7 +1255,7 @@ mod tests {
 
         assert_eq!(
             outcome.results[0].manifest_url,
-            "https://gallica.bnf.fr/iiif/ark:/12148/btv1b84260335/manifest.json"
+            "https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/btv1b84260335/manifest.json"
         );
     }
 

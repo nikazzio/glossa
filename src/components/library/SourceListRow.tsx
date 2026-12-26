@@ -9,6 +9,7 @@ import { CachedThumbnail } from '../common/CachedThumbnail';
 import { WorkIdentity } from '../common/WorkIdentity';
 import { useManifestFacts } from '../../hooks/useManifestFacts';
 import { useSeenOnce } from '../../hooks/useSeenOnce';
+import { LIBRARY_REFUSED, LIBRARY_REFUSED_KEY } from '../../services/viewerErrorHint';
 import { foundOutsideRecord } from '../../utils/searchMatch';
 
 /**
@@ -21,6 +22,7 @@ import { foundOutsideRecord } from '../../utils/searchMatch';
  */
 export const SEARCH_ERRORS: Record<string, string> = {
   search_refused: 'dashboard.discovery.errorRefused',
+  [LIBRARY_REFUSED]: LIBRARY_REFUSED_KEY,
   search_rate_limited: 'dashboard.discovery.errorRateLimited',
   search_unavailable: 'dashboard.discovery.errorUnavailable',
   search_unreachable: 'dashboard.discovery.errorUnreachable',
@@ -171,7 +173,10 @@ export function SourceListRow({ card, providerKey, providerLabel, expanded, onTo
   // Una lettura sola del manifesto risponde a tutto quello che la riga deve
   // dire e il catalogo non dice: se si apre, quante pagine ha davvero, quanto
   // misura la prima, e se accanto alle immagini c'è un documento da scaricare.
-  const { facts, checking } = useManifestFacts(providerKey, card.manifestUrl, declaredOpenable, seen);
+  // Gallica concede cinque manifesti al minuto: lì si legge solo quello della
+  // riga che si apre, e gli altri restano per aprire le opere.
+  const inspected = seen && (providerKey !== 'gallica' || expanded);
+  const { facts, checking } = useManifestFacts(providerKey, card.manifestUrl, declaredOpenable, inspected);
   const openable = facts.openable;
   const outsideRecord = useMemo(() => !isManifest(card) && foundOutsideRecord(card, matchTerms), [card, matchTerms]);
   // Dove la biblioteca dice di aver trovato le parole, se non è un dato già
@@ -219,7 +224,7 @@ export function SourceListRow({ card, providerKey, providerLabel, expanded, onTo
               String(facts.pages),
             ],
             facts.samplePixels && [
-              t('dashboard.discovery.samplePixels'),
+              t(providerKey === 'gallica' ? 'dashboard.discovery.scanPixels' : 'dashboard.discovery.samplePixels'),
               `${facts.samplePixels[0]} × ${facts.samplePixels[1]} px`,
             ],
             // Detta sempre, anche quando il PDF non c'è: l'assenza è una
@@ -236,7 +241,7 @@ export function SourceListRow({ card, providerKey, providerLabel, expanded, onTo
             ],
           ].filter((entry): entry is [string, string] => Boolean(entry)))
         : [],
-    [expanded, facts, checking, t],
+    [expanded, facts, checking, providerKey, t],
   );
 
   return (

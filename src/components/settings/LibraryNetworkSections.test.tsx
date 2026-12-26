@@ -186,10 +186,17 @@ describe('profili di rete', () => {
     render(<Harness />);
 
     await user.selectOptions(
-      await screen.findByLabelText('Gallica · settings.network.imageRequestMode'),
-      'readyOnly',
+      await screen.findByLabelText('Internet Archive · settings.network.imageRequestMode'),
+      'exact',
     );
 
-    expect(chooseSizePolicy).toHaveBeenCalledWith('gallica', 'readyOnly');
+    expect(chooseSizePolicy).toHaveBeenCalledWith('archive_org', 'exact');
+  });
+
+  it('per Gallica la richiesta delle immagini è decisa da Glossa e la scelta lo spiega', async () => {
+    render(<Harness />);
+
+    expect(await screen.findByLabelText('Gallica · settings.network.imageRequestMode')).toBeDisabled();
+    expect(screen.getByLabelText('settings.network.sizePolicyHint.gallica')).toBeInTheDocument();
   });
 });

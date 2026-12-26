@@ -73,7 +73,7 @@ const imagesVersion = {
   id: 'v-img',
   label: 'Gallica',
   versionKind: 'iiif_manifest',
-  sourceUrl: 'https://gallica.bnf.fr/iiif/ark:/12148/bpt6k1234/manifest.json',
+  sourceUrl: 'https://openapi.bnf.fr/presentation/iiif/gallica/1.0.0/presentation/v3/ark:/12148/bpt6k1234/manifest.json',
   providerKey: 'gallica',
   isPrimary: true,
   expectedPages: 120,
