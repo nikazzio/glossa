@@ -3167,7 +3167,8 @@
             "title": "Sharing and moving",
             "paragraphs": [
               "Works and glossaries can be linked to several workspaces without creating copies. Local terminology overrides apply only in the workspace where you make them.",
-              "Moving a translation leaves its text unchanged and moves its extracted phrases with it. It then uses the new workspace’s resources. Earlier operation costs remain attributed to the original workspace."
+              "Moving a translation leaves its text unchanged and moves its extracted phrases with it. It then uses the new workspace’s resources. Earlier operation costs remain attributed to the original workspace.",
+              "In a workspace overview, hovering over a translation or transcription shows its commands: rename (the name becomes a field: Enter saves, Esc cancels), move to another workspace, and delete after confirmation."
             ]
           },
           {

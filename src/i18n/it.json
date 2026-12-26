@@ -3167,7 +3167,8 @@
             "title": "Condividere e spostare",
             "paragraphs": [
               "Opere e glossari possono essere collegati a più workspace senza creare copie. Le correzioni terminologiche locali valgono solo nel workspace in cui le applichi.",
-              "Spostando una traduzione, il testo resta invariato e le frasi estratte la seguono. Da quel momento usa le risorse del nuovo workspace. I costi delle operazioni precedenti restano attribuiti al workspace di origine."
+              "Spostando una traduzione, il testo resta invariato e le frasi estratte la seguono. Da quel momento usa le risorse del nuovo workspace. I costi delle operazioni precedenti restano attribuiti al workspace di origine.",
+              "Nella panoramica di un workspace, passando su una traduzione o una trascrizione compaiono i comandi: rinomina (il nome diventa un campo: Invio salva, Esc annulla), sposta in un altro workspace, elimina dopo conferma."
             ]
           },
           {

@@ -180,6 +180,9 @@ and all their recorded calls. Glossary conflicts compare the same language pair.
 
 ## Moving and archiving
 
+In a workspace overview, each translation and transcription has commands to
+rename it, move it to another workspace and delete it after confirmation.
+
 Moving a translation changes the workspace that supplies its resources without
 altering the text. Phrases extracted from that translation move with it.
 Recorded costs and operations remain attributed to the workspace where they

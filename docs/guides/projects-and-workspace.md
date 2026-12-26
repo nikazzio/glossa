@@ -183,6 +183,9 @@ Con pochi dati un riquadro scrive «Dati insufficienti» invece di un numero.
 
 ## Spostamento e archiviazione
 
+Nella panoramica di un workspace, ogni traduzione e trascrizione ha i comandi
+per rinominarla, spostarla in un altro workspace ed eliminarla dopo conferma.
+
 Spostare una traduzione cambia il workspace da cui ricava le risorse, senza
 modificarne il testo. Le frasi estratte dalla traduzione la seguono. I costi
 e le operazioni già registrati restano attribuiti al workspace in cui sono

@@ -15,6 +15,8 @@ soprattutto dati tecnici. Origine: #485, #210.
   Biblioteca, Trascrizioni e Traduzioni.
 - **Studio di traduzione**: comando dello scorrimento sincronizzato sempre in vista.
 - **Comandi**: uno spento resta raggiungibile da tastiera e dice perché.
+- **Panoramica del workspace**: rinomina, spostamento ed eliminazione di traduzioni
+  e trascrizioni.
 - **Parole**: chunk, glossario, raccolta, memoria di frasi (scelte dal maintainer).
 - **Schermate riportate ai pezzi comuni**: memoria di frasi del workspace,
   esportazione, estrazione di un termine, ripresa di un lancio interrotto, primo
@@ -23,7 +25,6 @@ soprattutto dati tecnici. Origine: #485, #210.
 ## Fuori perimetro
 
 - Editor unico, pannello del prompt e note condivise nella Traduzione (#503).
-- Rinomina ed eliminazione dalla panoramica del workspace.
 
 ## Capabilities
 
