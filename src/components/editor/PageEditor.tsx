@@ -3,6 +3,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClickPopover, CopyButton, IconButton, Tooltip } from '../ui';
+import { RenderedMarkdown } from '../common/RenderedMarkdown';
 import { applyMarkdownCommand, type MarkdownCommand } from '../common/markdownEditorUtils';
 import { buildHighlightLayerHtml, renderMarkdownWithHighlights, type PassageHighlight } from './passageHighlights';
 
@@ -272,7 +273,7 @@ export function PageEditor({
           onClick={handleReadClick}
         >
           {value.trim() ? (
-            <div dangerouslySetInnerHTML={{ __html: readHtml }} />
+            <RenderedMarkdown html={readHtml} />
           ) : (
             <p className="text-editorial-muted">{t('pageEditor.readEmpty')}</p>
           )}
