@@ -4,7 +4,10 @@
 //! atomico, scheda accanto al documento. Nessuna richiesta di rete.
 
 use serde::Serialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::State;
+use tauri_plugin_dialog::DialogExt;
 
 use crate::download::pdf::{count_pages, write_record, DocumentRecord};
 use crate::download::vault_io::{discard, now_secs, stage_and_promote};
@@ -38,10 +41,88 @@ pub struct ImportedDocument {
     pub bytes: u64,
 }
 
+/// I file scelti dall'utente. L'interfaccia ne riceve solo numero e nome: il
+/// percorso resta qui, e nessun comando ne accetta uno.
+#[derive(Default)]
+pub struct PickedFiles(Mutex<Vec<PathBuf>>);
+
+#[derive(Debug, Serialize)]
+pub struct PickedFile {
+    pub id: usize,
+    pub name: String,
+}
+
+impl PickedFiles {
+    fn add(&self, path: PathBuf) -> Result<PickedFile, String> {
+        let name = path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let mut files = self.0.lock().map_err(|error| error.to_string())?;
+        files.push(path);
+        Ok(PickedFile {
+            id: files.len() - 1,
+            name,
+        })
+    }
+
+    fn path(&self, id: usize) -> Result<PathBuf, String> {
+        let files = self.0.lock().map_err(|error| error.to_string())?;
+        files
+            .get(id)
+            .cloned()
+            .ok_or_else(|| "file_not_picked".to_string())
+    }
+}
+
+async fn pick_file(
+    app: &tauri::AppHandle,
+    picked: &PickedFiles,
+    title: String,
+    filter: &str,
+    extension: &str,
+) -> Result<Option<PickedFile>, String> {
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_title(title)
+        .add_filter(filter, &[extension])
+        .pick_file(move |file| {
+            let _ = sender.send(file);
+        });
+    let Some(file) = receiver.await.map_err(|error| error.to_string())? else {
+        return Ok(None);
+    };
+    let path = file.into_path().map_err(|error| error.to_string())?;
+    picked.add(path).map(Some)
+}
+
+#[tauri::command]
+pub async fn pick_pdf_file(
+    app: tauri::AppHandle,
+    picked: State<'_, PickedFiles>,
+    title: String,
+) -> Result<Option<PickedFile>, String> {
+    pick_file(&app, &picked, title, "PDF", "pdf").await
+}
+
+#[tauri::command]
+pub async fn pick_manifest_file(
+    app: tauri::AppHandle,
+    picked: State<'_, PickedFiles>,
+    title: String,
+) -> Result<Option<PickedFile>, String> {
+    pick_file(&app, &picked, title, "IIIF manifest", "json").await
+}
+
 /// Legge un manifesto salvato sul computer: dati dell'opera e biblioteca.
 #[tauri::command]
-pub fn read_manifest_file(path: String) -> Result<ManifestFile, String> {
-    let bytes = std::fs::read(&path).map_err(|_| MANIFEST_UNREADABLE.to_string())?;
+pub fn read_manifest_file(
+    picked: State<'_, PickedFiles>,
+    file_id: usize,
+) -> Result<ManifestFile, String> {
+    let path = picked.path(file_id)?;
+    let bytes = std::fs::read(path).map_err(|_| MANIFEST_UNREADABLE.to_string())?;
     manifest_file_of(&bytes)
 }
 
@@ -73,8 +154,12 @@ fn provider_of(manifest_url: &str) -> String {
 /// Pagine e dimensione di un PDF scelto, prima di importarlo: la finestra le
 /// mostra sotto il nome del file, o dice che il file non è un PDF leggibile.
 #[tauri::command]
-pub async fn inspect_pdf_file(path: String) -> Result<ImportedDocument, String> {
-    tauri::async_runtime::spawn_blocking(move || inspect(Path::new(&path)))
+pub async fn inspect_pdf_file(
+    picked: State<'_, PickedFiles>,
+    file_id: usize,
+) -> Result<ImportedDocument, String> {
+    let path = picked.path(file_id)?;
+    tauri::async_runtime::spawn_blocking(move || inspect(&path))
         .await
         .map_err(|error| error.to_string())?
 }
@@ -98,20 +183,17 @@ fn inspect(path: &Path) -> Result<ImportedDocument, String> {
 #[tauri::command]
 pub async fn import_pdf_document(
     app: tauri::AppHandle,
+    picked: State<'_, PickedFiles>,
     version_id: String,
     provider_key: String,
-    path: String,
-    manifest_path: Option<String>,
+    file_id: usize,
+    manifest_id: Option<usize>,
 ) -> Result<ImportedDocument, String> {
+    let pdf = picked.path(file_id)?;
+    let manifest = manifest_id.map(|id| picked.path(id)).transpose()?;
     let root = crate::vault::commands::root_of(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
-        import_into(
-            &root,
-            &version_id,
-            &provider_key,
-            Path::new(&path),
-            manifest_path.as_deref().map(Path::new),
-        )
+        import_into(&root, &version_id, &provider_key, &pdf, manifest.as_deref())
     })
     .await
     .map_err(|error| error.to_string())?
@@ -121,23 +203,19 @@ pub async fn import_pdf_document(
 #[tauri::command]
 pub async fn import_source_manifest(
     app: tauri::AppHandle,
+    picked: State<'_, PickedFiles>,
     version_id: String,
     provider_key: String,
-    path: String,
+    file_id: usize,
 ) -> Result<ManifestFile, String> {
+    let path = picked.path(file_id)?;
     let root = crate::vault::commands::root_of(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = super::DOCUMENT_WRITE
             .lock()
             .map_err(|error| error.to_string())?;
         let staging = staging_for(&root, &version_id)?;
-        let result = store_manifest(
-            &root,
-            &staging,
-            &version_id,
-            &provider_key,
-            Path::new(&path),
-        );
+        let result = store_manifest(&root, &staging, &version_id, &provider_key, &path);
         discard(&staging);
         result
     })
@@ -284,6 +362,18 @@ mod tests {
           "images": [{ "resource": { "service": { "@id": "https://img/1" } } }] }
       ] }]
     }"#;
+
+    #[test]
+    fn only_files_picked_by_the_user_can_be_read() {
+        let picked = PickedFiles::default();
+        let path = PathBuf::from("/scaricati/opera.pdf");
+
+        let file = picked.add(path.clone()).expect("scelto");
+
+        assert_eq!(file.name, "opera.pdf");
+        assert_eq!(picked.path(file.id), Ok(path));
+        assert_eq!(picked.path(file.id + 1), Err("file_not_picked".to_string()));
+    }
 
     #[test]
     fn a_valid_pdf_enters_the_vault_with_its_page_count_and_record() {

@@ -8,12 +8,14 @@ import { enqueueEntryDownload, providerKeyOf } from '../../services/sourceDownlo
 import { versionInventory } from '../../services/inventoryService';
 import { enqueueOptimization } from '../../services/optimizeService';
 import { forgetVersionCache } from '../../services/cacheService';
+import { listTranslationNamesOfSource } from '../../services/projectService';
 import {
   deleteSourceFiles,
   freeVersionPages,
   summarizeAvailability,
 } from '../../services/vaultService';
 import { humanSize } from '../../utils';
+import { errorMessage } from '../../utils/logger';
 import type { LibraryCatalogEntry } from '../../types';
 
 interface SourceActionHandlers {
@@ -219,6 +221,19 @@ export function useSourceActions(entry: LibraryCatalogEntry, handlers: SourceAct
   };
 
   const askRemoval = async () => {
+    try {
+      const translations = await listTranslationNamesOfSource(entry.source.id);
+      if (translations.length > 0) {
+        toast.info(t('areas.library.removeBlockedTitle'), {
+          description: t('areas.library.removeBlockedByTranslations', { names: translations.join(', ') }),
+        });
+        return;
+      }
+    } catch (error: unknown) {
+      toast.error(t('areas.library.removeFailed'), { description: errorMessage(error) });
+      return;
+    }
+
     const confirmed = await confirm({
       title: t('areas.library.removeTitle', { title: entry.source.title }),
       message:

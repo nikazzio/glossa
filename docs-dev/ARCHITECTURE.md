@@ -1051,9 +1051,9 @@ raggruppamento vivono in `utils/translationCatalogFilters.ts`; vista e
 raggruppamento sono preferenze persistite (`translationsView`,
 `translationsGrouping` in `uiStore`), il filtro workspace segue l'indirizzo.
 Comandi di riga: rinomina (`renameProject`) ed elimina (`removeProject`, che
-cancella davvero: i progetti non hanno archivio). Nessun legame con opera o
-trascrizione: `translation_origins` resta non scritta fino alla strada «da una
-trascrizione».
+cancella davvero: i progetti non hanno archivio). `translation_origins`
+registra il libro scelto alla creazione (`source_level`); il caso
+`transcription` non è ancora scritto.
 
 Creazione «da zero» (`CreateProjectDialog`): nome, workspace e file
 facoltativo. Il file si legge alla scelta con `importTextFile` (errori mappati
@@ -1693,8 +1693,8 @@ pagine con una copia derivata — altrimenti un pareggio alfabetico
 mostrerebbe come "scaricata" una copia che non lo è mai stata. Solo se
 l'originale è stato liberato e resta solo la copia, quella diventa principale.
 `vault::commands::free_version_size` libera **una sola** cartella di misura
-(scaricata o derivata); `delete_version_files` (rimozione dell'opera) e lo
-spazzino delle cartelle orfane coprono ora anche `derived/`.
+(scaricata o derivata); `delete_source_files` (rimozione dell'opera) e lo
+spazzino delle cartelle orfane coprono anche `derived/`.
 
 ### Il documento unico (#462, 16 settembre 2026)
 
@@ -1798,9 +1798,10 @@ parole, mai il silenzio.
 **Scelta della copia.** In Copie digitali i pulsanti del visore precedono i comandi della pagina aperta. All’apertura hanno precedenza le immagini leggibili; una scelta manuale prevale. Una versione IIIF con indirizzo remoto è selezionabile senza verifica preventiva della rete. Il manifesto acquisito per i metadati di un PDF importato non registra una versione IIIF remota. Le copie locali richiedono il documento oppure manifesto locale e almeno una pagina. Durante il primo controllo locale il selettore segnala la lettura del deposito. Se una rilettura fallisce conserva l’ultimo esito disponibile e lo dichiara nel suggerimento. Il PDF compare una volta per opera, con i comandi sul file. La sezione successiva raccoglie immagini estratte, comando e avanzamento dell’estrazione. Ogni digitalizzazione remota gestisce il download alla risoluzione richiesta; la sequenza estratta dal PDF gestisce il recupero dal file locale.
 
 Rimozione dell'opera: `delete_source_files` cancella le cartelle di **tutte** le
-copie del lavoro (le legge da `source_versions`), perché `delete_version_files`
-sulla sola copia di catalogo lasciava il documento sul disco fino al passaggio
-dello spazzino delle cartelle orfane.
+copie del lavoro (le legge da `source_versions`): cancellare la sola copia di
+catalogo lascerebbe il documento sul disco fino al passaggio dello spazzino
+delle cartelle orfane. `delete_version_files` cancella invece una sola copia:
+serve all'importazione di un PDF che non riesce a registrarsi in catalogo.
 
 Lettura: `document_bytes` serve i byte grezzi (`tauri::ipc::Response`) con un
 tetto di 256 MB, `open_document_externally` apre il file con il lettore del
@@ -1843,6 +1844,9 @@ Un'opera può nascere da un PDF sul computer invece che da un manifesto remoto
 `pdfImportService.importPdfAsNewWork`: prima i file, poi le righe, così un PDF
 non valido non lascia righe orfane.
 
+- `pick_pdf_file` e `pick_manifest_file` aprono la finestra di sistema dal
+  backend, che conserva il percorso in `PickedFiles`. L'interfaccia riceve solo
+  numero e nome del file e passa il numero ai comandi di lettura e importazione.
 - `import_pdf_document` (`pdfpages::import`) copia il file in transito, lo valida
   con `integrity::FileKind::Pdf`, conta le pagine con `count_pages` (rifiuta
   protetti, malformati e oltre 512 MB), lo promuove in `document.pdf` e scrive
@@ -2226,9 +2230,14 @@ volta sola per digitalizzazione.
 
 ### Rimozione di un'opera e cache dei byte
 
-Togliere un'opera dalla biblioteca esegue `delete_version_files` (manifesto,
-miniature, pagine e copie ricavate spariscono dal deposito) e poi `DELETE FROM
-sources`, con cascata sulle righe collegate, e infine `forget_version_cache`.
+Se una traduzione è nata da una copia dell'opera (`translation_origins`), la
+rimozione si ferma prima di toccare i file e l'interfaccia nomina le traduzioni
+da eliminare. Lo stesso vincolo sta nello schema.
+
+Togliere un'opera dalla biblioteca esegue `delete_source_files` (manifesto,
+miniature, pagine, documento e copie ricavate di tutte le copie spariscono dal
+deposito), poi `forget_version_cache` e infine `DELETE FROM sources`, con
+cascata sulle righe collegate.
 
 Quest'ultimo è **l'unico caso in cui una voce di cache se ne va prima del
 tempo**: tutto il resto sono pixel di libri storici, che non cambiano. Senza di

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../../stores/uiStore';
 import { renderMarkdownToHtmlFragment } from '../../services/markdown';
+import { RenderedMarkdown } from './RenderedMarkdown';
 import {
   applyMarkdownCommand,
   getActiveMarkdownCommands,
@@ -412,7 +413,7 @@ export function MarkdownEditor({
       style={effectiveStyle}
     >
       {value.trim() ? (
-        <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+        <RenderedMarkdown html={previewHtml} />
       ) : (
         <p className="text-editorial-muted">{t('editor.previewEmpty')}</p>
       )}

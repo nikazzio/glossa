@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LibraryCatalogArea } from './LibraryCatalogArea';
 import { deleteSourceFiles } from '../../services/vaultService';
+import { listTranslationNamesOfSource } from '../../services/projectService';
 import { toast } from 'sonner';
 import { useSourceLibraryStore } from '../../stores/sourceLibraryStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
@@ -68,6 +69,11 @@ vi.mock('../../services/vaultService', async (importOriginal) => {
     freeVersionPages: vi.fn().mockResolvedValue({ deletedFiles: 0, freedBytes: 0 }),
   };
 });
+
+vi.mock('../../services/projectService', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../services/projectService')>(),
+  listTranslationNamesOfSource: vi.fn().mockResolvedValue([]),
+}));
 
 vi.mock('../../services/jobsService', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/jobsService')>();
@@ -371,6 +377,25 @@ describe('LibraryCatalogArea', () => {
     await waitFor(() =>
       expect(vi.mocked(deleteSourceFiles)).toHaveBeenCalledWith('gallica', 's1'),
     );
+  });
+
+  it('non toglie un opera collegata a una traduzione e ne lascia intatti i file', async () => {
+    const user = userEvent.setup();
+    const service = await import('../../services/libraryService');
+    vi.mocked(deleteSourceFiles).mockClear();
+    vi.mocked(service.removeSourceFromLibrary).mockClear();
+    vi.mocked(listTranslationNamesOfSource).mockResolvedValueOnce(['Commedia']);
+    useSourceLibraryStore.setState({ catalog: [entry({ localPages: 34 })] });
+    render(<LibraryCatalogArea />);
+
+    await user.click(await screen.findByRole('button', { name: 'areas.library.remove' }));
+
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith(
+      'areas.library.removeBlockedTitle',
+      { description: 'areas.library.removeBlockedByTranslations' },
+    ));
+    expect(deleteSourceFiles).not.toHaveBeenCalled();
+    expect(service.removeSourceFromLibrary).not.toHaveBeenCalled();
   });
 
   it('non rimuove i file mentre un lavoro li sta modificando', async () => {

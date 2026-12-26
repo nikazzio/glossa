@@ -56,20 +56,6 @@ pub fn get_vault_status(app: tauri::AppHandle) -> Result<VaultStatus, String> {
     status(&app, configured.as_deref())
 }
 
-/// Crea la radice e il marcatore, se mancano. Idempotente.
-///
-/// Rifiuta una cartella che contiene altro: l'unico modo di adottare un
-/// deposito è passare dalla finestra aperta dal backend, che classifica prima
-/// di scrivere.
-#[tauri::command]
-pub fn initialize_vault(app: tauri::AppHandle) -> Result<(), String> {
-    let root = root_of(&app)?;
-    if classify_folder(&root)? == FolderKind::Foreign {
-        return Err("vault_folder_not_empty".to_string());
-    }
-    super::ensure_root(&root)
-}
-
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FreedSpace {
@@ -317,8 +303,8 @@ fn versions_of_source(app: &tauri::AppHandle, source_id: &str) -> Result<Vec<Str
         .map_err(|error| error.to_string())
 }
 
-/// Cancella manifesto, miniature, pagine **e copie ricavate in locale** di una
-/// digitalizzazione: l'opera sparisce del tutto, non solo dalle biblioteche.
+/// Cancella i file di una sola copia: serve quando l'importazione di un PDF
+/// non riesce a registrarla in catalogo.
 #[tauri::command]
 pub async fn delete_version_files(
     app: tauri::AppHandle,

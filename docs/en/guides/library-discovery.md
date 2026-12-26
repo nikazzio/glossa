@@ -213,7 +213,7 @@ skipped.
 | Archive | Hides the work from the active catalogue and retains files; freeing space is a separate choice |
 | Free space | Deletes downloaded images while retaining the record, manifest and thumbnails |
 | Delete a local version | Removes only the selected version’s files |
-| Delete the work | Removes the record, links, the files of **all** copies — images and document — and the associated cache |
+| Delete the work | Removes the record, links, the files of **all** copies — images and document — and the associated cache. A translation created from that work must be deleted first: Glossa shows its name |
 
 Deletion does not use a recycle bin. Destructive file operations require jobs
 that could modify those files to finish or be cancelled; pausing them is not

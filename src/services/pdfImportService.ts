@@ -1,5 +1,4 @@
 import { invoke } from '@tauri-apps/api/core';
-import { open } from '@tauri-apps/plugin-dialog';
 import { execute, runInTransaction, select } from './dbService';
 import { deleteVersionFiles } from './vaultService';
 import { generateId } from '../utils';
@@ -12,6 +11,12 @@ export { IMPORT_SCHEME, LOCAL_IMPORT_PROVIDER, PAGE_NOT_EXTRACTED, isImportUrl }
 
 /** Importazione di un PDF dal computer (con il manifesto facoltativo) ed
  *  estrazione delle sue pagine come immagini. */
+
+/** Un file scelto dal computer: il percorso resta nel backend. */
+export interface PickedFile {
+  id: number;
+  name: string;
+}
 
 export interface PdfFacts {
   pages: number;
@@ -46,36 +51,40 @@ function isManifestFile(value: unknown): value is ManifestFile {
     && typeof file.preview?.title === 'string';
 }
 
-async function pickFile(title: string, name: string, extensions: string[]): Promise<string | null> {
-  const picked = await open({ title, filters: [{ name, extensions }], multiple: false });
-  return typeof picked === 'string' ? picked : null;
+function isPickedFile(value: unknown): value is PickedFile {
+  const file = value as PickedFile | null;
+  return typeof file?.id === 'number' && typeof file.name === 'string';
 }
 
-export function pickPdfFile(title: string): Promise<string | null> {
-  return pickFile(title, 'PDF', ['pdf']);
+async function pickFile(command: string, title: string): Promise<PickedFile | null> {
+  const picked = await invoke<unknown>(command, { title });
+  return isPickedFile(picked) ? picked : null;
 }
 
-export function pickManifestFile(title: string): Promise<string | null> {
-  return pickFile(title, 'IIIF manifest', ['json']);
+export function pickPdfFile(title: string): Promise<PickedFile | null> {
+  return pickFile('pick_pdf_file', title);
+}
+
+export function pickManifestFile(title: string): Promise<PickedFile | null> {
+  return pickFile('pick_manifest_file', title);
 }
 
 /** Pagine e dimensione del PDF scelto; rifiuta un file che non è un PDF leggibile. */
-export async function inspectPdfFile(path: string): Promise<PdfFacts> {
-  const facts = await invoke<unknown>('inspect_pdf_file', { path });
+export async function inspectPdfFile(file: PickedFile): Promise<PdfFacts> {
+  const facts = await invoke<unknown>('inspect_pdf_file', { fileId: file.id });
   if (!isPdfFacts(facts)) throw new Error('pdf_invalid');
   return facts;
 }
 
-export async function readManifestFile(path: string): Promise<ManifestFile> {
-  const file = await invoke<unknown>('read_manifest_file', { path });
-  if (!isManifestFile(file)) throw new Error('manifest_unreadable');
-  return file;
+export async function readManifestFile(file: PickedFile): Promise<ManifestFile> {
+  const manifest = await invoke<unknown>('read_manifest_file', { fileId: file.id });
+  if (!isManifestFile(manifest)) throw new Error('manifest_unreadable');
+  return manifest;
 }
 
-/** Il nome del file senza cartella né estensione: il titolo di base di un
- *  PDF importato senza manifesto. */
-export function fileStem(path: string): string {
-  const name = path.split(/[\\/]/).pop() ?? path;
+/** Il nome del file senza estensione: il titolo di base di un PDF importato
+ *  senza manifesto. */
+export function fileStem(name: string): string {
   return name.replace(/\.pdf$/i, '') || name;
 }
 
@@ -114,8 +123,8 @@ export async function enqueuePdfExtraction(pdfVersionId: string, restorePage?: n
 }
 
 export interface ImportAsNewWorkInput {
-  pdfPath: string;
-  manifestPath: string | null;
+  pdfFile: PickedFile;
+  manifestFile: PickedFile | null;
   manifest: ManifestFile | null;
   fields: ImportFields;
   workspaceId: string | null;
@@ -135,12 +144,12 @@ export async function importPdfAsNewWork(input: ImportAsNewWorkInput): Promise<{
   await invoke('import_pdf_document', {
     versionId,
     providerKey,
-    path: input.pdfPath,
-    manifestPath: input.manifestPath,
+    fileId: input.pdfFile.id,
+    manifestId: input.manifestFile?.id ?? null,
   });
 
   const preview = input.manifest?.preview;
-  const baseTitle = preview?.title || fileStem(input.pdfPath);
+  const baseTitle = preview?.title || fileStem(input.pdfFile.name);
   const pageUrl = input.fields.pageUrl.trim() || null;
   const metadata = JSON.stringify(manifestMetadata(input.manifest, providerKey, pageUrl === preview?.pageUrl ? null : pageUrl));
   try {
@@ -204,7 +213,7 @@ function providerKeyOf(metadata: string | null): string | null {
 /** Importa il PDF scelto come copia PDF di un'opera già in Biblioteca che non
  *  ne ha una sul computer. La riga PDF dichiarata dalla biblioteca, se c'è, si
  *  riempie; altrimenti se ne crea una. */
-export async function importPdfIntoWork(sourceId: string, pdfPath: string, targetId?: string): Promise<string> {
+export async function importPdfIntoWork(sourceId: string, pdfFile: PickedFile, targetId?: string): Promise<string> {
   const versions = await select<VersionRow & { version_kind: string }>(
     'SELECT id, metadata, is_primary, version_kind FROM source_versions WHERE source_id = $1',
     [sourceId],
@@ -221,7 +230,7 @@ export async function importPdfIntoWork(sourceId: string, pdfPath: string, targe
       [versionId, providerKey],
     );
   }
-  await invoke('import_pdf_document', { versionId, providerKey, path: pdfPath, manifestPath: null });
+  await invoke('import_pdf_document', { versionId, providerKey, fileId: pdfFile.id, manifestId: null });
   if (!declared) {
     try {
       await execute(
@@ -239,7 +248,7 @@ export async function importPdfIntoWork(sourceId: string, pdfPath: string, targe
 
 /** Carica in seguito il manifesto di un'opera importata: riempie i dati della
  *  biblioteca e lascia intatte le correzioni a mano. */
-export async function importSourceManifest(sourceId: string, manifestPath: string, targetId?: string): Promise<void> {
+export async function importSourceManifest(sourceId: string, manifestFile: PickedFile, targetId?: string): Promise<void> {
   const pdfs = await select<VersionRow>(
     "SELECT id, metadata, is_primary FROM source_versions WHERE source_id = $1 AND version_kind = 'pdf'",
     [sourceId],
@@ -250,7 +259,7 @@ export async function importSourceManifest(sourceId: string, manifestPath: strin
   const file = await invoke<unknown>('import_source_manifest', {
     versionId: pdf.id,
     providerKey,
-    path: manifestPath,
+    fileId: manifestFile.id,
   });
   if (!isManifestFile(file)) throw new Error('manifest_unreadable');
   const previousOverride = metadataText(pdf.metadata, 'pageUrlOverride')

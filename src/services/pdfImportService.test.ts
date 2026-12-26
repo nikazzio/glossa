@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
-vi.mock('@tauri-apps/plugin-dialog', () => ({ open: vi.fn() }));
 vi.mock('./dbService', () => ({
   execute: mocks.execute,
   select: mocks.select,
@@ -82,15 +81,15 @@ describe('importazione di un PDF come opera nuova', () => {
     invokeAnswers({ import_pdf_document: { pages: 3, bytes: 10 }, enqueue_pdf_extraction: { id: 'extract:x' } });
 
     const { sourceId } = await importPdfAsNewWork({
-      pdfPath: '/scaricati/Diarii XIX.pdf',
-      manifestPath: null,
+      pdfFile: { id: 1, name: 'Diarii XIX.pdf' },
+      manifestFile: null,
       manifest: null,
       fields: { ...fields, title: 'I diarii, tomo XIX' },
       workspaceId: null,
     });
 
     const importCall = mocks.invoke.mock.calls.find(([command]) => command === 'import_pdf_document');
-    expect(importCall?.[1]).toMatchObject({ providerKey: LOCAL_IMPORT_PROVIDER, path: '/scaricati/Diarii XIX.pdf' });
+    expect(importCall?.[1]).toMatchObject({ providerKey: LOCAL_IMPORT_PROVIDER, fileId: 1 });
     const [sourceInsert, versionInsert] = recorded;
     expect(sourceInsert[1]?.[1]).toBe('Diarii XIX');
     expect(versionInsert[1]?.[3]).toBe('pdf');
@@ -103,8 +102,8 @@ describe('importazione di un PDF come opera nuova', () => {
     invokeAnswers({ import_pdf_document: { pages: 3, bytes: 10 } });
 
     await importPdfAsNewWork({
-      pdfPath: '/scaricati/opera.pdf',
-      manifestPath: '/scaricati/manifest.json',
+      pdfFile: { id: 1, name: 'opera.pdf' },
+      manifestFile: { id: 2, name: 'manifest.json' },
       manifest,
       fields: { ...fields, title: manifest.preview.title, creator: manifest.preview.creator, pageUrl: 'https://example.org/corrected' },
       workspaceId: 'ws-1',
@@ -112,7 +111,7 @@ describe('importazione di un PDF come opera nuova', () => {
 
     expect(mocks.invoke).toHaveBeenCalledWith('import_pdf_document', expect.objectContaining({
       providerKey: 'gallica',
-      manifestPath: '/scaricati/manifest.json',
+      manifestId: 2,
     }));
     expect(recorded[0][1]?.[1]).toBe('Opera della biblioteca');
     const metadata = JSON.parse(String(recorded[1][1]?.[5])) as { creator: string; pageUrl: string };
@@ -126,7 +125,7 @@ describe('importazione di un PDF come opera nuova', () => {
     invokeAnswers({ import_pdf_document: { pages: 3, bytes: 10 } });
     mocks.runInTransaction.mockRejectedValueOnce(new Error('database full'));
     await expect(importPdfAsNewWork({
-      pdfPath: '/scaricati/opera.pdf', manifestPath: null, manifest: null, fields, workspaceId: null,
+      pdfFile: { id: 1, name: 'opera.pdf' }, manifestFile: null, manifest: null, fields, workspaceId: null,
     })).rejects.toThrow('database full');
     expect(mocks.deleteVersionFiles).toHaveBeenCalledWith(LOCAL_IMPORT_PROVIDER, expect.any(String));
   });
@@ -135,8 +134,8 @@ describe('importazione di un PDF come opera nuova', () => {
     invokeAnswers({ import_pdf_document: new Error('pdf_invalid') });
 
     await expect(importPdfAsNewWork({
-      pdfPath: '/scaricati/foto.jpg',
-      manifestPath: null,
+      pdfFile: { id: 1, name: 'foto.jpg' },
+      manifestFile: null,
       manifest: null,
       fields: { ...fields, title: 'Foto' },
       workspaceId: null,
@@ -154,7 +153,7 @@ describe('importazione in un\'opera esistente', () => {
     ]);
     invokeAnswers({ import_pdf_document: { pages: 3, bytes: 10 } });
 
-    const versionId = await importPdfIntoWork('source-1', '/scaricati/opera.pdf');
+    const versionId = await importPdfIntoWork('source-1', { id: 1, name: 'opera.pdf' });
 
     expect(versionId).toBe('sver-pdf');
     expect(mocks.invoke).toHaveBeenCalledWith('import_pdf_document', expect.objectContaining({
@@ -170,7 +169,7 @@ describe('importazione in un\'opera esistente', () => {
     ]);
     invokeAnswers({ import_pdf_document: { pages: 3, bytes: 10 } });
 
-    await importPdfIntoWork('source-1', '/scaricati/opera.pdf');
+    await importPdfIntoWork('source-1', { id: 1, name: 'opera.pdf' });
 
     expect(mocks.execute).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO source_versions'), expect.arrayContaining(['pdf']));
   });
@@ -181,7 +180,7 @@ describe('manifesto caricato dopo', () => {
     mocks.select.mockResolvedValue([{ id: 'sver-pdf', metadata: '{"providerKey":"local_import"}', is_primary: 1 }]);
     invokeAnswers({ import_source_manifest: manifest });
 
-    await importSourceManifest('source-1', '/scaricati/manifest.json');
+    await importSourceManifest('source-1', { id: 2, name: 'manifest.json' });
 
     expect(recorded.some(([query]) => query.includes('UPDATE sources'))).toBe(true);
     expect(recorded.some(([query]) => query.includes('source_field_overrides'))).toBe(false);

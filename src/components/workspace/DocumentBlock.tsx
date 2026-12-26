@@ -171,11 +171,11 @@ export function DocumentBlock({
   };
 
   const importLocal = async () => {
-    const path = await pickPdfFile(t('areas.library.importPdfPick'));
-    if (!path) return;
+    const file = await pickPdfFile(t('areas.library.importPdfPick'));
+    if (!file) return;
     setBusy(true);
     try {
-      await importPdfIntoWork(sourceId, path, documentVersion?.id);
+      await importPdfIntoWork(sourceId, file, documentVersion?.id);
       toast.success(t('areas.library.importPdfDone'));
       setReloadTick((tick) => tick + 1);
       onChanged();

@@ -69,9 +69,9 @@ copertine, tabella).
   stanno nel menu con i tre puntini. Un click sulla riga apre l’editor.
 
 Limiti attuali: i conteggi riguardano la prima pipeline del progetto, quella
-che l’editor apre; una traduzione non è ancora legata all’opera o alla
-trascrizione da cui parte, quindi mancano i comandi per aprirle, i filtri per
-biblioteca e secolo e l’archiviazione.
+che l’editor apre; una traduzione registra il libro scelto alla
+creazione, ma non la trascrizione da cui parte. Mancano i comandi per aprire o
+cambiare il libro collegato, i filtri per biblioteca e secolo e l’archiviazione.
 
 Una traduzione si salva da sola poco dopo l’ultima modifica, sempre per intero:
 testo di partenza e tutti i frammenti. Durante la traduzione automatica il
