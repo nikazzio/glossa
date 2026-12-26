@@ -61,8 +61,13 @@ works next to each group; works without the value go into a group at the end,
 and a work in several collections appears under each. View and grouping stay
 as you leave them.
 
-List and grid views show provenance, declared page count, local resolutions,
-disk usage and links. An unavailable count is not equivalent to zero.
+List and grid views show provenance, declared page count, work status and links.
+**Details** opens a panel on the right: the data that identify the work, the
+transcriptions and translations made from it, which open with a click, and the
+copies, one line each with pages and disk usage. In the grid the card widens by
+one place and keeps the height of the others; on the right edge it opens to the
+left, so it stays where it was. In a single-column window the panel sits below. Downloaded resolutions are on the work’s page, under
+**Digital copies**. An unavailable count is not equivalent to zero.
 Collections group works without moving or duplicating them.
 
 A work can belong to several workspaces and collections. Removing a link does

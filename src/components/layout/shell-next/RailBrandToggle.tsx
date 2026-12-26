@@ -19,7 +19,7 @@ export function RailBrandToggle({ onExpand, title, icon }: RailBrandToggleProps)
       onClick={onExpand}
       title={title}
       tooltipSide="right"
-      className="group relative h-9 w-9 overflow-hidden border-transparent bg-transparent hover:border-editorial-accent/40 hover:bg-editorial-textbox/45"
+      className="group relative h-9 w-9 overflow-hidden border-transparent bg-transparent hover:border-editorial-accent/40 hover:bg-surface-hover/50"
     >
       {icon ? (
         <span className="inline-flex h-8 w-8 items-center justify-center text-editorial-accent transition-all duration-150 group-hover:scale-75 group-hover:opacity-0 group-focus-visible:scale-75 group-focus-visible:opacity-0">

@@ -1,4 +1,4 @@
-import { BookMarked, RefreshCcw } from 'lucide-react';
+import { BookMarked, RefreshCw } from 'lucide-react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { generateId, qualityLabelKey, qualityTone } from '../../../utils';
 import { useChunksStore } from '../../../stores/chunksStore';
 import { usePipelineStore } from '../../../stores/pipelineStore';
 import type { TranslationChunk } from '../../../types';
+import { commandTitle } from '../../../utils/commandTitle';
 
 const QUALITY_TONE_COLOR: Record<ReturnType<typeof qualityTone>, string> = {
   strong: 'text-editorial-success',
@@ -92,10 +93,12 @@ export function AuditTab({ panelId, labelledBy, currentChunk, isProcessing, onRe
             size="md"
             onClick={() => onReauditChunk(currentChunk.id)}
             disabled={isProcessing || !currentChunk.translationDisplayText}
-            title={t('pipeline.reauditChunk')}
+            title={commandTitle(t, t('pipeline.reauditChunk'), isProcessing
+              ? t('pipeline.reasonRunning')
+              : currentChunk.translationDisplayText ? null : t('pipeline.reasonNoTranslation'))}
             tooltipSide="right"
           >
-            <RefreshCcw size={14} className={currentChunk.judgeResult.status === 'processing' ? 'animate-spin' : ''} />
+            <RefreshCw size={14} className={currentChunk.judgeResult.status === 'processing' ? 'animate-spin' : ''} />
           </IconButton>
           <div className={`font-display text-xl italic ${QUALITY_TONE_COLOR[tone]}`}>{qualityLabel}</div>
         </div>

@@ -5,7 +5,7 @@ title: Importazione ed esportazione
 # Importazione ed esportazione
 
 L’importazione crea il testo sorgente di un progetto. L’esportazione genera
-un documento a partire dai frammenti della pipeline. Nessuna delle due
+un documento a partire dai chunk della pipeline. Nessuna delle due
 operazioni sostituisce il [backup dell’applicazione](./backup-and-restore).
 
 ## Formati di importazione
@@ -43,20 +43,20 @@ Vedi [Annotazioni e note](../guides/annotations).
 | Markdown | Testo e marcatura, con annotazioni quando fornite all’esportazione |
 | HTML | Documento generato dal Markdown |
 | DOCX | Documento generato dal Markdown tramite il backend |
-| Markdown bilingue | Originale e traduzione per frammento, valutazione completata e segnalazioni dell’audit |
+| Markdown bilingue | Originale e traduzione per chunk, valutazione completata e segnalazioni dell’audit |
 
-Nei formati ordinari, se un frammento non ha testo tradotto viene utilizzato
+Nei formati ordinari, se un chunk non ha testo tradotto viene utilizzato
 il sorgente. **L’esportazione non certifica che la traduzione sia completa.**
 Il formato bilingue indica esplicitamente l’assenza di una traduzione e
 non inserisce le annotazioni con lo stesso percorso degli export Markdown.
 
 ## Separatori e formattazione
 
-I separatori tra frammenti sono disponibili solo per TXT e Markdown.
+I separatori tra chunk sono disponibili solo per TXT e Markdown.
 HTML, DOCX e bilingue applicano la propria composizione. Il risultato DOCX
 deriva dal testo Markdown corrente e non ricostruisce necessariamente
 l’impaginazione del documento importato.
 
-Prima della consegna, verifica frammenti incompleti, annotazioni, note e
+Prima della consegna, verifica chunk incompleti, annotazioni, note e
 struttura del file prodotto. Annullare la finestra di salvataggio non genera
 un’esportazione.

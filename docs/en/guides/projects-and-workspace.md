@@ -13,13 +13,13 @@ each with its own configuration and results.
 | Scope | Contents |
 | --- | --- |
 | Application | Credentials, provider connections, preferences, source catalogue and background jobs |
-| Workspace | Projects, links to works and dictionaries, phrase memory and local terminology overrides |
-| Project and pipeline | Source text, languages, stages, prompts, assigned glossary, segments, translations and review data |
+| Workspace | Projects, links to works and glossaries, phrase memory and local terminology overrides |
+| Project and pipeline | Source text, languages, stages, prompts, assigned glossary, chunks, translations and review data |
 
-Works and dictionaries can be linked to multiple workspaces without duplicating
+Works and glossaries can be linked to multiple workspaces without duplicating
 their data. Editing a shared entry and applying a workspace override are separate
 operations. An override leaves the original entry intact; creating a copy
-produces an independent dictionary.
+produces an independent glossary.
 
 ## Creation and saving
 
@@ -29,7 +29,7 @@ workspace and, optionally, the file to translate, in the same formats as the
 editor import. The file is read as soon as you choose it: if it cannot be read
 (a scanned PDF with no text, a file not in UTF-8) the reason appears under the
 field and nothing is created. **Create** opens the translation in the editor
-with the import preview, where you choose languages and segments; closing the
+with the import preview, where you choose languages and chunks; closing the
 preview leaves the translation empty, and you can import the file later from
 the editor. Under **Source book and version** the row shows the chosen book title
 (truncated; the full title and copy appear in the tooltip): the book icon opens
@@ -43,7 +43,7 @@ its own: **Languages of the work** (Source, then Target), **Model** (provider an
 model) and **Splitting into chunks** (automatic splitting, headings for
 Markdown, carrying trailing short blocks, size presets, recalculate). On the
 right, the word, paragraph and chunk counts, the choice between card view and
-segment view (small round icons) and the chunk preview at full height. At the
+chunk view (small round icons) and the chunk preview at full height. At the
 bottom, the result of the word-count check, Cancel and Import. A workspace’s name, description and icon identify it throughout
 the application.
 
@@ -55,10 +55,10 @@ shelves on the right, search and quick filters above the list, three views
 (list, covers, table).
 
 - **Row**: name in italics, below it the names of the source and target languages, then
-  workspace, translated segments out of the total, verified segments and the
-  completion bar, green when every segment is verified.
+  workspace, translated chunks out of the total, verified chunks and the
+  completion bar, green when every chunk is verified.
 - **Shelves**: All, Recent (edited in the last 30 days), Not started (no
-  segment translated), In progress, Verified (every segment verified).
+  chunk translated), In progress, Verified (every chunk verified).
 - **Quick filters**: workspace (kept when you leave the page and come back)
   and language pair; sort by name, last edit or progress; group by workspace
   or language pair.
@@ -71,7 +71,7 @@ the transcription it starts from. There are no commands to open or change the
 linked book, no library or century filters and no archiving.
 
 A translation saves itself shortly after the last edit, always as a whole:
-source text and every segment. During automatic translation saving waits for
+source text and every chunk. During automatic translation saving waits for
 the end, because the pipeline saves by itself. The status bar, bottom right,
 distinguishes unsaved changes, saving, saved and error; its tooltip gives the
 time of the last save and, after an error, the reason.
@@ -79,7 +79,7 @@ time of the last save and, after an error, the reason.
 To save right away there is the disk at the top of the translation page (on
 the source page when only the source is open), or `Ctrl + S`, which also works
 while typing on the pages. The disk also writes a version to the
-[history](./document-pipeline#segment-history) of every changed segment. It is
+[history](./document-pipeline#chunk-history) of every changed chunk. It is
 off when there is nothing to save and no new version to write, and during
 automatic translation; if a save fails it turns red and clicking it
 retries.
@@ -157,7 +157,7 @@ Choose the period (30 days, 6 months, all) and the workspace at the top.
   text and simulates the rest of the work many times. It shows the central (median)
   number of working days and a range. At least 3 working days are needed.
 - *Cost to finish*: the same estimate the Studio shows before running the
-  pipeline, on the remaining fragments.
+  pipeline, on the remaining chunks.
 - *Costs*: recorded call prices, falling back to the app's price list.
   They do not replace the provider's invoice.
 - *Percentages*: they come with a range, where the true value most likely
@@ -175,7 +175,7 @@ breakdown on keyboard focus.
 
 Costs use the recorded call price, falling back to the price list. Missing
 prices make total spend and projections unavailable; charts show known costs
-only. Cost per 1,000 words includes fragments completed in the selected period
+only. Cost per 1,000 words includes chunks completed in the selected period
 and all their recorded calls. Glossary conflicts compare the same language pair.
 
 ## Moving and archiving
@@ -187,7 +187,7 @@ occurred, and the move is recorded in the history.
 
 Archiving a workspace removes it from the active list while preserving its
 contents. The deletion dialog offers archiving, transferring the contents to
-another workspace, or deleting them. Linked works and dictionaries remain in
+another workspace, or deleting them. Linked works and glossaries remain in
 the global catalogue. Deleting projects removes their translation data.
 
 ## Backups

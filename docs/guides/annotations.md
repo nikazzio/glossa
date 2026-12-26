@@ -4,7 +4,7 @@ title: Annotazioni e note
 
 # Annotazioni e note
 
-Le annotazioni registrano osservazioni sul frammento e possono riferirsi a un
+Le annotazioni registrano osservazioni sul chunk e possono riferirsi a un
 passaggio preciso della traduzione. Sono salvate separatamente dal testo,
 così una nota può essere modificata o rimossa senza riscrivere la traduzione.
 
@@ -19,7 +19,7 @@ così una nota può essere modificata o rimossa senza riscrivere la traduzione.
 
 Il tipo Approvato non sostituisce la spunta **Segna come verificata**. Le
 annotazioni descrivono il lavoro di revisione; la verifica controlla la
-possibilità di rielaborare il frammento.
+possibilità di rielaborare il chunk.
 
 ## Creazione
 
@@ -28,7 +28,7 @@ menu contestuale. Il testo selezionato diventa il riferimento della nota.
 Puoi anche aggiungere una nota senza selezione con **+** nella sottolinguetta
 **Note** di **Revisione**, oppure convertire una segnalazione dell’audit in annotazione.
 
-Le note del frammento si trovano nella colonna Strumenti dello Studio. Non sono
+Le note del chunk si trovano nella colonna Strumenti dello Studio. Non sono
 le note bibliografiche dell’opera, che appartengono alla scheda della Biblioteca.
 
 ## Visualizzazione ed esportazione

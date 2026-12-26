@@ -51,7 +51,7 @@ describe('WorkspaceOverview', () => {
   it('offers project creation as an icon-only action', () => {
     render(<WorkspaceOverview />);
 
-    const createButton = screen.getByRole('button', { name: 'workspace.newBookCard' });
-    expect(createButton.textContent ?? '').not.toMatch(/workspace\.newBookCard/);
+    const createButton = screen.getByRole('button', { name: 'areas.translations.catalog.newTranslation' });
+    expect(createButton.textContent ?? '').not.toMatch(/newTranslation/);
   });
 });

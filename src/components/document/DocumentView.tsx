@@ -26,7 +26,7 @@ import { useAnnotationsStore } from '../../stores/annotationsStore';
 import { useDocumentViewState } from './hooks/useDocumentViewState';
 import { StageTraceDialog } from './StageTraceDialog';
 import { AnnotationContextMenu } from './AnnotationContextMenu';
-import { DocumentViewOptionsMenu } from './DocumentViewControls';
+import { DocumentViewOptionsMenu, ScrollSyncButton } from './DocumentViewControls';
 import { InlineStatusBadge } from './InlineStatusBadge';
 
 const NOOP_CHANGE = () => {};
@@ -224,6 +224,7 @@ export function DocumentView({
               >
                 <Search size={14} />
               </IconButton>
+              <ScrollSyncButton />
               <DocumentViewOptionsMenu />
             </span>
           </div>

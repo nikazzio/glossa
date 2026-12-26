@@ -1,7 +1,23 @@
 import { pdfErrorHint } from '../../services/importedCopies';
 import {
-  Ban, CheckCircle2, ChevronRight, Download, FileDown, Images, Layers, Pause, Play, RotateCcw, ScanText, Search,
-  ShieldCheck, Trash2, Wand2, X, XCircle, type LucideIcon,
+  Ban,
+  CheckCircle2,
+  ChevronRight,
+  Download,
+  FileDown,
+  Images,
+  Layers,
+  Pause,
+  Play,
+  RefreshCw,
+  ScanText,
+  Search,
+  ShieldCheck,
+  Trash2,
+  Wand2,
+  X,
+  XCircle,
+  type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -123,7 +139,7 @@ export function JobRow({ job, onRemove, removeLabel, singleColumn = false }: {
           )}
           {job.status === 'error' && job.jobType !== 'provider_search' && (
             <IconButton title={t('jobs.retry')} onClick={() => void retry(job.id)}>
-              <RotateCcw size={14} />
+              <RefreshCw size={14} />
             </IconButton>
           )}
           {!isTerminal(job) && (

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, Copy, DatabaseBackup, Download, KeyRound, LockKeyhole, Upload } from 'lucide-react';
+import { AlertTriangle, Check, Copy, DatabaseBackup, Download, KeyRound, LockKeyhole, FileUp } from 'lucide-react';
 import { Dialog, DialogCancelButton, DialogConfirmButton, FIELD_CLASSNAME, IconButton, SettingRow, PanelSection } from '../ui';
 import { writeBackup, restoreBackup } from '../../services/backupService';
 import { enqueueVaultVerification } from '../../services/jobsService';
@@ -175,7 +175,7 @@ export function BackupSection() {
         <SettingRow label={t('settings.backupImport')}>
           <div className="flex items-center gap-1">
             <IconButton size="sm" onClick={() => void handleRestore()} disabled={busy} title={t('settings.backupImportTooltip')}>
-              <Upload size={13} />
+              <FileUp size={13} />
             </IconButton>
             <IconButton size="sm" onClick={() => setDialog('restore')} disabled={busy} title={t('settings.backupEncryptedImportTooltip')}>
               <KeyRound size={13} />

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { EASE_EDITORIAL, MOTION_DURATION, MOTION_SHIFT } from '../layout/motion';
 import { AREA_PAPER_CLASSNAME, AreaHeading, CatalogViewSwitch, EmptyState, IconButton, ListReveal, Spinner, type RowCommand } from '../ui';
-import { CATALOG_GRID_CLASSNAME, CATALOG_GROUP_HEADER_CLASSNAME, CATALOG_LIST_CLASSNAME } from '../ui/catalogStyles';
+import { CATALOG_GRID_CLASSNAME, CATALOG_GRID_FRAME_CLASSNAME, CATALOG_GROUP_HEADER_CLASSNAME, CATALOG_LIST_CLASSNAME } from '../ui/catalogStyles';
 import { confirm } from '../../stores/confirmStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
@@ -111,7 +111,7 @@ export function TranscriptionsCatalogArea({ documentId }: TranscriptionsCatalogA
   }
 
   const now = Date.now();
-  const filtered = orderTranscriptionCatalog(filterTranscriptionCatalog(catalog, filters, now), filters.sort);
+  const filtered = orderTranscriptionCatalog(filterTranscriptionCatalog(catalog, filters, now), filters.sort, filters.reversed);
   const counts = Object.fromEntries(TRANSCRIPTION_FACETS.map((facet) =>
     [facet, transcriptionFacetCounts(catalog, filters, now, facet)])) as Record<TranscriptionFacet, Map<string, number>>;
   const providerLabel = (key: string) => providers.find((provider) => provider.key === key)?.label ?? key;
@@ -259,11 +259,14 @@ export function TranscriptionsCatalogArea({ documentId }: TranscriptionsCatalogA
                     <TranscriptionCatalogTable
                       entries={group.entries}
                       sort={filters.sort}
-                      onSort={(sort) => changeFilters({ ...filters, sort })}
+                      reversed={filters.reversed}
+                      grouped={grouping !== 'none'}
+                      onSort={(sort) => changeFilters({ ...filters, sort, reversed: sort === filters.sort && !filters.reversed })}
                       rowPropsFor={rowPropsFor}
                       providerLabel={(entry) => (entry.work?.providerKey ? providerLabel(entry.work.providerKey) : undefined)}
                     />
                   ) : (
+                    <div className={CATALOG_GRID_FRAME_CLASSNAME}>
                     <div className={view === 'grid' ? CATALOG_GRID_CLASSNAME : CATALOG_LIST_CLASSNAME}>
                       {group.entries.map((entry, index) => (
                         <ListReveal key={entry.document.id} index={index} stagger={firstReveal}
@@ -271,6 +274,7 @@ export function TranscriptionsCatalogArea({ documentId }: TranscriptionsCatalogA
                           <TranscriptionCatalogRow view={view} {...rowPropsFor(entry)} />
                         </ListReveal>
                       ))}
+                    </div>
                     </div>
                   )}
                 </section>

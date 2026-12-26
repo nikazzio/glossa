@@ -32,6 +32,7 @@ import { WorkLanguagesFields } from '../languages/WorkLanguagesFields';
 import { ChoiceDots, CommandRule, Dialog, DialogCancelButton, DialogConfirmButton, IconButton, SectionLabel, Select, Tooltip, type ChoiceDotsOption } from '../ui';
 import { ChunkCard, BoundaryDivider, SegmentEditor } from './ChunkEditor';
 import { type ParagraphChunks, toParagraphChunks, countWords, toFlatModel, fromFlatModel } from '../../utils/paragraphChunks';
+import { commandTitle } from '../../utils/commandTitle';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -445,7 +446,7 @@ export function ImportPreviewDialog({
                   size="md"
                   tone={headingAware && useChunking ? 'accent' : 'default'}
                   onClick={() => useChunking && onHeadingAwareChange(!headingAware)}
-                  title={t('pipeline.headingAware')}
+                  title={commandTitle(t, t('pipeline.headingAware'), useChunking ? null : t('files.reasonNoChunking'))}
                   disabled={!useChunking}
                   ariaPressed={headingAware && useChunking}
                 >
@@ -456,7 +457,7 @@ export function ImportPreviewDialog({
                 size="md"
                 tone={carryTrailingShortBlocks && useChunking ? 'accent' : 'default'}
                 onClick={() => useChunking && onCarryTrailingShortBlocksChange(!carryTrailingShortBlocks)}
-                title={t('pipeline.trailingShortBlocks')}
+                title={commandTitle(t, t('pipeline.trailingShortBlocks'), useChunking ? null : t('files.reasonNoChunking'))}
                 disabled={!useChunking}
                 ariaPressed={carryTrailingShortBlocks && useChunking}
               >
@@ -482,7 +483,7 @@ export function ImportPreviewDialog({
                 tone={hasManualEdits ? 'warning' : 'default'}
                 disabled={!hasManualEdits}
                 onClick={recalculate}
-                title={t('files.recalculateHint')}
+                title={commandTitle(t, t('files.recalculateHint'), hasManualEdits ? null : t('files.reasonNoManualEdits'))}
               >
                 <RotateCcw size={13} />
               </IconButton>

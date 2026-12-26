@@ -4,14 +4,14 @@ title: Context and prompt caching
 
 # Context and prompt caching
 
-Document context supplies references for translating a segment. Prompt caching
+Document context supplies references for translating a chunk. Prompt caching
 can reduce the processing cost of repeated request content. These are separate
 mechanisms: including context does not mean the provider has cached it.
 
 ## Document context
 
-Each segment can reference a group of source segments. Glossa builds a context
-block from those references and explicitly identifies the segment to translate.
+Each chunk can reference a group of source chunks. Glossa builds a context
+block from those references and explicitly identifies the chunk to translate.
 The block may cover a short document in full or a group of neighbouring
 passages in a longer document.
 
@@ -73,7 +73,7 @@ does not necessarily save money.
 
 Statistics display usage data returned by providers. An identical prefix does
 not guarantee a cache hit: size, model, expiry and service policies may affect
-reuse. Use the segment preview to inspect messages and the console to review
+reuse. Use the chunk preview to inspect messages and the console to review
 requests that have been executed.
 
 The estimated cost bills tokens read from the cache at their reduced price where

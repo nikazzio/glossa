@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Gauge, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Gauge, Plus, RotateCcw, Trash2, Save } from 'lucide-react';
 import { IconButton, SectionLabel, Select, SettingRow, SECTION_SETTING_LIST_CLASSNAME } from '../ui';
 import { NetworkProfileFields } from './NetworkProfileFields';
 import type { NetworkSettings } from '../../services/downloadSettingsService';
 import { NEW_PROFILE_VALUES, type NetworkProfileDraft } from '../../hooks/useLibraryNetworkSettings';
+import { commandTitle } from '../../utils/commandTitle';
 
 /** Il posto del profilo che si sta creando, prima che abbia un identificativo. */
 const NEW_PROFILE = 'nuovo';
@@ -97,15 +98,15 @@ export function LibraryProfilesSection({
               size="sm"
               onClick={() => void save()}
               disabled={saving || !draft}
-              title={t('settings.network.save')}
+              title={commandTitle(t, t('settings.network.save'), draft ? null : t('settings.network.reasonNoChanges'))}
             >
-              <Check size={13} />
+              <Save size={13} />
             </IconButton>
             <IconButton
               size="sm"
               onClick={() => show(activeId)}
               disabled={!draft}
-              title={t('settings.network.discard')}
+              title={commandTitle(t, t('settings.network.discard'), draft ? null : t('settings.network.reasonNoChanges'))}
             >
               <RotateCcw size={13} />
             </IconButton>

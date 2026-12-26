@@ -2,7 +2,7 @@ import { reportUiError } from '../../utils/reportUiError';
 import { confirm } from '../../stores/confirmStore';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AlignLeft, Brain, Cpu, Loader2, RefreshCcw, ScanText, Settings2, Type } from 'lucide-react';
+import { AlignLeft, Brain, Cpu, Loader2, RefreshCw, ScanText, Settings2, Type } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { regenerateAllEmbeddings } from '../../services/phraseMemoryService';
@@ -161,7 +161,7 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
                 >
                   <WorkspaceIconPicker value={iconKey} onChange={setIconKey} />
                   <div className="space-y-1.5">
-                    <FieldLabel htmlFor="workspace-settings-name" icon={<Type size={11} className="shrink-0 text-editorial-accent" />}>
+                    <FieldLabel htmlFor="workspace-settings-name" icon={<Type size={11} className="shrink-0 text-editorial-muted" />}>
                       {t('workspace.nameLabel')}
                     </FieldLabel>
                     <input
@@ -175,7 +175,7 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <FieldLabel htmlFor="workspace-settings-description" icon={<AlignLeft size={11} className="shrink-0 text-editorial-accent" />}>
+                    <FieldLabel htmlFor="workspace-settings-description" icon={<AlignLeft size={11} className="shrink-0 text-editorial-muted" />}>
                       {t('workspace.descriptionLabel')}
                     </FieldLabel>
                     <textarea
@@ -197,7 +197,7 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
                   className="space-y-4"
                 >
                   <div className="space-y-3 border-y border-rule py-4">
-                    <FieldLabel icon={<Cpu size={11} className="shrink-0 text-editorial-accent" />}>
+                    <FieldLabel icon={<Cpu size={11} className="shrink-0 text-editorial-muted" />}>
                       {t('workspace.embeddingModel')}
                     </FieldLabel>
                     <div className="flex items-center gap-2">
@@ -221,11 +221,11 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
                       >
                         {isRegenerating
                           ? <Loader2 size={13} className="animate-spin" />
-                          : <RefreshCcw size={13} />}
+                          : <RefreshCw size={13} />}
                       </IconButton>
                     </div>
                     {embeddingModel !== activeWorkspace?.embeddingModel && (
-                      <p className="border-y border-editorial-accent/30 bg-editorial-accent/8 py-2 text-sm leading-relaxed text-editorial-accent [text-wrap:pretty]">
+                      <p className="border-y border-editorial-warning/40 bg-editorial-warning/8 py-2 text-sm leading-relaxed text-editorial-warning [text-wrap:pretty]">
                         {t('workspace.embeddingChangeWarning')}
                       </p>
                     )}

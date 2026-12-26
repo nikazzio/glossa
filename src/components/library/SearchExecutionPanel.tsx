@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDashed, Filter, Loader, PauseCircle, RotateCcw, Square, XCircle } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Filter, Loader, PauseCircle, RefreshCw, Square, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { currentExecutions, relaunchSearch, type SearchExecution, type SearchRun } from '../../services/federatedSearchService';
 import type { IIIFProvider } from '../../types';
@@ -63,7 +63,7 @@ export function SearchExecutionPanel({ run, providers, busy, providerFilter, onP
               <ProviderSiteLink provider={find(execution.providerKey)} query={run.criteria.query} size="xs" />
               {job.status === 'error' && (
                 <IconButton size="xs" title={t('federation.retry')} disabled={busy}
-                  onClick={() => act(() => relaunchSearch(run.id, job.id, 'retry'))}><RotateCcw size={12} /></IconButton>
+                  onClick={() => act(() => relaunchSearch(run.id, job.id, 'retry'))}><RefreshCw size={12} /></IconButton>
               )}
               <IconButton size="xs" ariaPressed={only} tone={only ? 'accent' : 'default'}
                 title={only ? t('federation.allSources') : t('federation.onlyThisSource')}

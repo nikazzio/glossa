@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Pencil, PenLine, Undo2, X } from 'lucide-react';
+import { Pencil, PenLine, Undo2, X, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, Select, Tooltip, type SelectOption } from '../ui';
 import { FIELD_CLASSNAME } from '../ui/fieldStyles';
@@ -100,12 +100,11 @@ export function SourceFieldRow({
           )}
           <IconButton
             size="sm"
-            tone="accent"
             disabled={saving}
             onClick={() => void save(draft)}
             title={t('areas.library.fieldSave')}
           >
-            <Check size={13} />
+            <Save size={13} />
           </IconButton>
           <IconButton
             size="sm"

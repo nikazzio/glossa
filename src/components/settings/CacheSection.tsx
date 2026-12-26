@@ -17,6 +17,7 @@ import {
   setSearchTtlHours,
 } from '../../services/cacheService';
 import { humanSize } from '../../utils';
+import { commandTitle } from '../../utils/commandTitle';
 
 /**
  * Quello che si guarda senza scaricarlo: copertine, miniature e risposte delle
@@ -121,7 +122,7 @@ export function CacheSection() {
               {used === null ? '—' : humanSize(used)}
             </span>
             <IconButton
-              title={t('settings.cache.clear')}
+              title={commandTitle(t, t('settings.cache.clear'), used === 0 ? t('settings.cache.reasonEmpty') : null)}
               onClick={() => void empty()}
               disabled={!used}
               size="sm"

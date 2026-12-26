@@ -13,7 +13,7 @@ import { loadWorkProgress } from './workProgressService';
 
 const translation = (id: string, overrides: Partial<TranslationCatalogEntry> = {}): TranslationCatalogEntry => ({
   id, name: id, workspaceId: 'w1', workspaceName: 'One', sourceLanguage: 'ita', targetLanguage: 'eng',
-  updatedAt: '2026-10-01 10:00:00', chunkCount: 10, translatedChunks: 3, verifiedChunks: 1, ...overrides,
+  updatedAt: '2026-10-01 10:00:00', chunkCount: 10, translatedChunks: 3, verifiedChunks: 1, sourceId: null, ...overrides,
 });
 const transcription = (id: string, done: number, total: number | null, status = 'active'): TranscriptionCatalogEntry => ({
   document: { id, title: id, workspace_id: 'w1', status },

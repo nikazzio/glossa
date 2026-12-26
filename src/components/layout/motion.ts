@@ -18,6 +18,10 @@ export const PANEL_FLEX_TRANSITION_CLASS =
  */
 export const MOTION_DURATION = 0.18;
 
+/** Elementi che cambiano posto in una griglia: più lento, perché l'occhio deve
+ *  seguire dove vanno. */
+export const MOTION_DURATION_MOVE = 0.35;
+
 /** Di quanti pixel entra un contenuto: uno spostamento, non un volo. */
 export const MOTION_SHIFT = 6;
 

@@ -41,7 +41,7 @@ test. Gli endpoint remoti richiedono HTTPS; HTTP è ammesso solo per
 Nella fase seleziona Custom, scegli il profilo e inserisci l’identificativo
 del modello. La compatibilità OpenAI riguarda il protocollo: non garantisce
 che ogni endpoint supporti tutte le opzioni o gli stessi formati di risposta.
-Usa il test di connessione e una prova su un frammento per verificare la
+Usa il test di connessione e una prova su un chunk per verificare la
 configurazione.
 
 ## Ollama

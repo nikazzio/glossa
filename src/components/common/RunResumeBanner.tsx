@@ -7,6 +7,7 @@ import { buildPipelineFingerprint } from '../../utils/pipelineFingerprint';
 import { usePipelineStore } from '../../stores/pipelineStore';
 import { setPipelineRunState } from '../../services/pipelineService';
 import { logger } from '../../utils/logger';
+import { IconButton } from '../ui';
 
 export function RunResumeBanner() {
   const { t } = useTranslation();
@@ -56,7 +57,7 @@ export function RunResumeBanner() {
       role="alert"
       className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-lg px-4"
     >
-      <div className="bg-editorial-paper border border-editorial-border rounded-lg shadow-lg p-4">
+      <div className="rounded-lg border border-editorial-border bg-surface-elevated p-4 shadow-modal">
         <div className="flex items-start gap-3">
           <AlertTriangle size={18} className="text-editorial-warning shrink-0 mt-0.5" aria-hidden="true" />
           <div className="flex-1 min-w-0">
@@ -71,30 +72,12 @@ export function RunResumeBanner() {
                 {t('resume.configChanged')}
               </p>
             )}
-            <div className="flex gap-2 mt-3">
-              <button
-                onClick={handleResume}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-editorial-ink text-editorial-paper rounded hover:opacity-90 transition-opacity"
-              >
-                <Play size={12} />
-                {t('resume.resumeButton')}
-              </button>
-              <button
-                onClick={handleRestart}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-editorial-border text-editorial-ink rounded hover:bg-editorial-muted/10 transition-colors"
-              >
-                <RotateCcw size={12} />
-                {t('resume.restartButton')}
-              </button>
-            </div>
           </div>
-          <button
-            onClick={handleDismiss}
-            aria-label={t('resume.dismiss')}
-            className="shrink-0 text-editorial-muted hover:text-editorial-ink transition-colors"
-          >
-            <X size={16} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <IconButton size="sm" onClick={handleResume} title={t('resume.resumeButton')}><Play size={13} /></IconButton>
+            <IconButton size="sm" onClick={handleRestart} title={t('resume.restartButton')}><RotateCcw size={13} /></IconButton>
+            <IconButton size="sm" onClick={handleDismiss} title={t('resume.dismiss')}><X size={13} /></IconButton>
+          </div>
         </div>
       </div>
     </div>

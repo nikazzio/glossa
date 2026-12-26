@@ -30,9 +30,9 @@ const iconButton = cva(
       // sono solo "non applicabile qui" (es. non c'è un paragrafo da spostare)
       // e vogliono un cursore/opacità meno "bloccati".
       disabledStyle: {
-        blocked:  'disabled:cursor-not-allowed disabled:opacity-40',
-        soft:     'disabled:cursor-not-allowed disabled:opacity-30',
-        inactive: 'disabled:cursor-default disabled:opacity-20',
+        blocked:  'aria-disabled:cursor-not-allowed aria-disabled:opacity-40',
+        soft:     'aria-disabled:cursor-not-allowed aria-disabled:opacity-30',
+        inactive: 'aria-disabled:cursor-default aria-disabled:opacity-20',
       },
     },
     defaultVariants: { size: 'md', tone: 'default', disabledStyle: 'blocked' },
@@ -138,8 +138,17 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
         <button
           ref={ref}
           type="button"
-          onClick={onClick}
-          disabled={disabled}
+          onClick={(event) => {
+            // Spento resta raggiungibile, così il motivo si legge anche da
+            // tastiera; il clic non deve arrivare alla riga che lo contiene.
+            if (disabled) {
+              event.preventDefault();
+              event.stopPropagation();
+              return;
+            }
+            onClick?.();
+          }}
+          aria-disabled={disabled || undefined}
           aria-label={ariaLabel ?? title}
           aria-pressed={ariaPressed}
           className={iconButton({ size, tone, disabledStyle, className })}

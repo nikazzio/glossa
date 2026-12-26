@@ -283,7 +283,7 @@ export function WorkspaceOverview() {
               size="sm"
               tone="muted"
               onClick={() => setShowCreateProject(true)}
-              title={t('workspace.newBookCard')}
+              title={t('areas.translations.catalog.newTranslation')}
               disabled={!activeWorkspace}
             >
               <Plus size={12} />
@@ -297,7 +297,7 @@ export function WorkspaceOverview() {
                 // comando non è una cosa che si può cliccare in modo prevedibile.
                 <div
                   key={project.id}
-                  className="flex w-full items-center justify-between gap-4 rounded-[16px] border border-editorial-border bg-surface-elevated px-4 py-3 transition-colors hover:border-editorial-accent/45 hover:bg-surface-hover/50"
+                  className="flex w-full items-center justify-between gap-4 rounded-md border border-editorial-border bg-surface-elevated px-3 py-2.5 transition-colors hover:bg-surface-hover/50"
                 >
                   <button
                     type="button"
@@ -372,7 +372,7 @@ export function WorkspaceOverview() {
               size="sm"
               tone="muted"
               onClick={() => setShowCreateTranscription(true)}
-              title={t('transcription.newDocumentCard')}
+              title={t('areas.transcriptions.catalog.newTranscription')}
               disabled={!activeWorkspace}
             >
               <Plus size={12} />
@@ -383,7 +383,7 @@ export function WorkspaceOverview() {
               {sortedTranscriptions.map((document) => (
                 <div
                   key={document.id}
-                  className="flex w-full items-center justify-between gap-4 rounded-[16px] border border-editorial-border bg-surface-elevated px-4 py-3 transition-colors hover:border-editorial-accent/45 hover:bg-surface-hover/50"
+                  className="flex w-full items-center justify-between gap-4 rounded-md border border-editorial-border bg-surface-elevated px-3 py-2.5 transition-colors hover:bg-surface-hover/50"
                 >
                   <button
                     type="button"
@@ -458,7 +458,7 @@ export function WorkspaceOverview() {
                 {group.items.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-center justify-between gap-4 rounded-[16px] border border-editorial-border bg-surface-elevated px-4 py-2.5"
+                    className="flex items-center justify-between gap-4 rounded-md border border-editorial-border bg-surface-elevated px-3 py-2.5"
                   >
                     <span className="min-w-0 truncate text-sm text-editorial-ink">{item.label}</span>
                     <IconButton

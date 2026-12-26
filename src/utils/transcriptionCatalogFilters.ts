@@ -24,6 +24,8 @@ export interface TranscriptionFilters extends Record<TranscriptionFacet, string>
   shelf: TranscriptionShelf;
   query: string;
   sort: TranscriptionSort;
+  /** L'ordine scelto, al contrario. */
+  reversed: boolean;
 }
 
 export const EMPTY_TRANSCRIPTION_FILTERS: TranscriptionFilters = {
@@ -33,6 +35,7 @@ export const EMPTY_TRANSCRIPTION_FILTERS: TranscriptionFilters = {
   providerKey: '',
   century: '',
   sort: 'title',
+  reversed: false,
 };
 
 /** Quante pagine ha l'opera trascritta, se si sa. */
@@ -129,15 +132,18 @@ export function transcriptionShelfCounts(catalog: TranscriptionCatalogEntry[], n
 export function orderTranscriptionCatalog(
   catalog: TranscriptionCatalogEntry[],
   sort: TranscriptionSort,
+  reversed = false,
 ): TranscriptionCatalogEntry[] {
-  const byText = (a: string, b: string) => a.localeCompare(b);
+  const sign = reversed ? -1 : 1;
+  const byText = (a: string, b: string) => sign * a.localeCompare(b);
   const byTitle = (a: TranscriptionCatalogEntry, b: TranscriptionCatalogEntry) => byText(a.document.title, b.document.title);
+  // Chi non ha il dato resta in fondo anche nell'ordine inverso.
   const compare: Record<TranscriptionSort, (a: TranscriptionCatalogEntry, b: TranscriptionCatalogEntry) => number> = {
     title: byTitle,
     creator: (a, b) => missingLast(a.work?.fields.creator || null, b.work?.fields.creator || null, byText),
-    year: (a, b) => missingLast(firstYear(a.work?.fields.date ?? null), firstYear(b.work?.fields.date ?? null), (x, y) => x - y),
-    edited: (a, b) => timestampOf(b.lastEditedAt) - timestampOf(a.lastEditedAt),
-    progress: (a, b) => progressOf(b) - progressOf(a) || byTitle(a, b),
+    year: (a, b) => missingLast(firstYear(a.work?.fields.date ?? null), firstYear(b.work?.fields.date ?? null), (x, y) => sign * (x - y)),
+    edited: (a, b) => sign * (timestampOf(b.lastEditedAt) - timestampOf(a.lastEditedAt)),
+    progress: (a, b) => sign * (progressOf(b) - progressOf(a)) || byTitle(a, b),
   };
   return [...catalog].sort(compare[sort]);
 }

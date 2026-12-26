@@ -128,7 +128,7 @@
     "jobsHint": "Counts jobs by state, not how complete a work is. Jobs and searches stay global, outside the workspace filter.",
     "thisMonth": "This month",
     "costUnavailable": "Spend unavailable: missing prices",
-    "monthSummary": "{{pages}} pages · {{fragments}} fragments · {{phrases}} phrases · {{cost}}",
+    "monthSummary": "{{pages}} pages · {{fragments}} chunks · {{phrases}} phrases · {{cost}}",
     "openStats": "Open statistics",
     "progressTitle": "Where you are",
     "progressHint": "Work started and not finished yet.",
@@ -294,8 +294,8 @@
     "useRecommendation": "Use suggestion",
     "zeroMeansAuto": "0 keeps paragraph-based auto segmentation.",
     "chunkPreview": "Chunk Preview",
-    "unitsReady": "units ready",
-    "statsSegmentsUnit": "segments",
+    "unitsReady": "chunks ready",
+    "statsSegmentsUnit": "chunks",
     "chunkPreviewHint": "Review source chunks before running the pipeline. Use the import preview to adjust boundaries before processing starts.",
     "chunkStatus": {
       "ready": "Ready",
@@ -388,7 +388,7 @@
     "tabStages": "Translation",
     "tabTranslation": "Stages",
     "tabMemory": "Memory",
-    "glossarySave": "Save the terms to the dictionary",
+    "glossarySave": "Save the terms to the glossary",
     "reasonNoChanges": "no changes to save",
     "memoryUnavailableDeepl": "DeepL mode uses neither memory nor examples",
     "modelContextWindowChangedHint": "Context window changed since import — chunk size may no longer be optimal. Consider re-importing the document.",
@@ -551,7 +551,7 @@
         "memory": "Memory"
       },
       "reason": {
-        "noGlossary": "no dictionary assigned",
+        "noGlossary": "no glossary assigned",
         "notMarkdown": "only for documents imported as Markdown",
         "noExamples": "no examples entered",
         "onlyRefineLoop": "only when the refine loop revises after an audit",
@@ -573,11 +573,11 @@
       },
       "glossary-rules": {
         "title": "Glossary rules",
-        "hint": "The rules are a system text; the term table comes from the dictionary assigned in the Glossary tab."
+        "hint": "The rules are a system text; the term table comes from the glossary assigned in the Glossary tab."
       },
       "glossary-table": {
         "title": "Glossary",
-        "hint": "A system heading followed by the assigned dictionary table, in the Glossary tab."
+        "hint": "A system heading followed by the assigned glossary table, in the Glossary tab."
       },
       "markdown-rules": {
         "title": "Markdown rules",
@@ -637,7 +637,9 @@
     "promptPreviewMode": "What to show",
     "promptPreviewStructure": "Structure",
     "promptPreviewChunk": "Open chunk",
-    "promptPreviewNoChunk": "No chunk open: open or import a document in the Studio."
+    "promptPreviewNoChunk": "No chunk open: open or import a document in the Studio.",
+    "reasonRunning": "processing in progress",
+    "reasonNoTranslation": "the chunk is not translated yet"
   },
   "audit": {
     "title": "Audit Logs",
@@ -782,7 +784,8 @@
         "deleteOrphansConfirm": "Delete",
         "orphansDeleted_one": "1 file deleted · {{size}} freed",
         "orphansDeleted_other": "{{count}} files deleted · {{size}} freed",
-        "orphansDeleteFailed": "Deletion failed"
+        "orphansDeleteFailed": "Deletion failed",
+        "reasonUnreachable": "the storage folder cannot be reached"
       }
     },
     "cache": {
@@ -799,7 +802,8 @@
       "hours_one": "{{count}} hour",
       "hours_other": "{{count}} hours",
       "loadFailed": "The cache settings could not be read.",
-      "saveFailed": "The setting could not be saved."
+      "saveFailed": "The setting could not be saved.",
+      "reasonEmpty": "the cache is already empty"
     },
     "backup": "Backup & Restore",
     "backupHint": "The file holds the data, not the images: those are downloaded again, and on restore Glossa offers to take back the works you had.",
@@ -832,7 +836,7 @@
     "phraseMemoryMaxResults": "Max results",
     "phraseMemoryManualRefreshHint": "Manual refresh remains available in the chunk Memory panel.",
     "fewShotTab": "Translation examples",
-    "fewShotEmptyHint": "Add examples from a verified segment in the document editor (Review → Audit).",
+    "fewShotEmptyHint": "Add examples from a verified chunk in the document editor (Review → Audit).",
     "fewShotSourceLabel": "Source text",
     "fewShotTargetLabel": "Translation",
     "fewShotLabelPlaceholder": "Note (optional)",
@@ -859,7 +863,9 @@
       "testOk": "Connection successful",
       "testFailed": "Connection failed",
       "invalidProfile": "Enter a valid name and complete address.",
-      "testModelRequired": "Enter a model name to test"
+      "testModelRequired": "Enter a model name to test",
+      "reasonAddressMissing": "the address is missing",
+      "reasonFieldsMissing": "name and address are required"
     },
     "download": {
       "loadFailed": "Could not read the download settings",
@@ -948,7 +954,8 @@
         "waitAfterRefusal": "Pause after a refusal",
         "maxAttempts": "Attempts",
         "slowLibraryWaitSecs": "Wait for a slow library"
-      }
+      },
+      "reasonNoChanges": "no changes to save or discard"
     },
     "library": {
       "europeanaTitle": "Europeana",
@@ -1016,7 +1023,8 @@
       "varietiesHint": "Varieties (dialect level) linked to an ISO language, with the date they were retrieved.",
       "retired": "Retired codes kept",
       "retiredHint": "Languages gone from the official sources: still readable by name in the works and phrases that use them, but no longer offered."
-    }
+    },
+    "reasonKeyMissing": "enter the key first"
   },
   "ollama": {
     "title": "Ollama (Local Models)",
@@ -1078,7 +1086,7 @@
     "issueTypeGlossary": "Glossary",
     "lockedRequired": "Lock all chunks before running the coherence audit",
     "translationsRequired": "Complete a translation for every chunk before running the coherence audit",
-    "unlockedWarning": "{{count}} segment(s) are not verified yet: you can still run the audit, but the result may be less reliable."
+    "unlockedWarning": "{{count}} chunk(s) are not verified yet: you can still run the audit, but the result may be less reliable."
   },
   "language": {
     "label": "Language",
@@ -1188,14 +1196,13 @@
     "confirmDeleteMessage": "\"{{name}}\" will be removed. This cannot be undone.",
     "deleted": "Document deleted",
     "deleteFailed": "Failed to delete the document",
-    "newDocumentCard": "New document",
     "createFromSource": "Create a transcription of this work",
     "backToCatalogue": "Back to Transcriptions",
     "verifiedBadge": "Verified",
     "draftBadge": "Draft",
     "verify": "Mark as verified",
     "unverify": "Return to draft",
-    "verified": "Segment verified",
+    "verified": "Chunk verified",
     "verifyFailed": "The action failed",
     "restore": "Restore this version",
     "alreadyCurrent": "This text is already on the page",
@@ -1464,7 +1471,7 @@
           "edited": "Last edited"
         },
         "noText": "No text imported",
-        "chunksTranslated": "{{done}}/{{total}} segments translated",
+        "chunksTranslated": "{{done}}/{{total}} chunks translated",
         "verifiedCount": "{{count}} verified",
         "rename": "Rename",
         "renameLabel": "Translation name",
@@ -1507,7 +1514,6 @@
       "pageCount_one": "{{count}} page",
       "pageCount_other": "{{count}} pages",
       "pageCountShort": "{{count}} pp.",
-      "sizesShort": "{{sizes}} px",
       "availabilityRemoteShort": "online",
       "availabilityComplete": "Local images",
       "availabilityPartial": "{{done}}/{{total}} Local images",
@@ -1716,6 +1722,18 @@
       "sourceHoldingField": "Holding institution",
       "sourcePageUrlField": "Web page",
       "sourceCatalogUrlField": "Catalog record",
+      "details": {
+        "book": "Work",
+        "work": "Linked work",
+        "copies": "Copies",
+        "noFacts": "No data beyond what is already shown.",
+        "noWork": "No transcriptions or translations.",
+        "workFailed": "Could not read transcriptions and translations",
+        "onComputer": "on this computer",
+        "notOnComputer": "not on this computer",
+        "pagesOnComputer_one": "{{count}} page on this computer",
+        "pagesOnComputer_other": "{{count}} pages on this computer"
+      },
       "catalogDetails": "Details",
       "moreActions": "More actions",
       "inspectorLabel": "Work information",
@@ -2092,7 +2110,7 @@
     "disposal": {
       "eyebrow": "Deleting a workspace",
       "title": "{{name}}",
-      "message": "{{projects}} translations and {{transcriptions}} transcriptions live here; {{glossaries}} dictionaries and {{phrases}} phrases are linked. Choose once for everything.",
+      "message": "{{projects}} translations and {{transcriptions}} transcriptions live here; {{glossaries}} glossaries and {{phrases}} phrases are linked. Choose once for everything.",
       "emptyMessage": "This workspace is empty: there is nothing to move.",
       "sourcesStay_one": "The linked work stays in the Library: it is unlinked and nothing more.",
       "sourcesStay_other": "The {{count}} linked works stay in the Library: they are unlinked and nothing more.",
@@ -2105,7 +2123,7 @@
       "moveLabel": "Move everything to",
       "moveConfirm": "Move and delete",
       "moved": "Contents moved, workspace deleted",
-      "deleteWarning": "Deleting takes away the translations and transcriptions that live here. Books, dictionaries and phrases stay: they are linked, not owned, and may live elsewhere too. There is no way back.",
+      "deleteWarning": "Deleting takes away the translations and transcriptions that live here. Books, glossaries and phrases stay: they are linked, not owned, and may live elsewhere too. There is no way back.",
       "deleteEmptyWarning": "The workspace will be deleted. There is no way back.",
       "deleteConfirm": "Delete everything",
       "deleteEmptyConfirm": "Delete the workspace",
@@ -2143,9 +2161,6 @@
     "newBookCard": "New book",
     "memoryExtractorModel": "Memory Extractor Model",
     "memoryExtractorPrompt": "Memory Extractor Prompt",
-    "memoryExtractorTemplates": "Memory Prompt Templates",
-    "resetMemoryExtractorPrompt": "Reset memory extractor prompt",
-    "noMemoryExtractorTemplates": "No memory extractor templates yet.",
     "nameLabel": "Name",
     "descriptionLabel": "Description",
     "iconLabel": "Workspace mark",
@@ -2337,7 +2352,7 @@
     "chunkWordCount": "{{words}}w",
     "chunkWordCountAnomaly": "{{words}}w — out of range",
     "viewCards": "Card view",
-    "viewSegments": "Segment editor",
+    "viewSegments": "Chunk editor",
     "boundaryAddHere": "Add chunk boundary here",
     "minMaxFromSettings": "Range set in Settings → Segmentation Defaults",
     "importExperimentalDocxMarkdown": "DOCX import converted to Markdown. Check emphasis, footnotes, and block boundaries before translating.",
@@ -2350,12 +2365,12 @@
     "exportError": "Export failed",
     "exportDialogTitle": "Export translation",
     "exportFormat": "Format",
-    "exportSeparator": "Separator between units",
+    "exportSeparator": "Separator between chunks",
     "exportSeparator_blank": "Blank line",
     "exportSeparator_hr": "Horizontal rule",
     "exportSeparator_asterisk": "Asterisks",
-    "exportMissingChunks": "{{count}} unit(s) without translation: they will be exported with the original text.",
-    "exportMissingBilingual": "{{count}} unit(s) without translation: they will appear as \"No translation\" in the bilingual file.",
+    "exportMissingChunks": "{{count}} chunk(s) without translation: they will be exported with the original text.",
+    "exportMissingBilingual": "{{count}} chunk(s) without translation: they will appear as \"No translation\" in the bilingual file.",
     "exportConfirm": "Export file",
     "importWarning": {
       "markdown": "Markdown detected",
@@ -2374,7 +2389,9 @@
     "backupCorrupt": "The encrypted backup is damaged.",
     "backupPasswordRequired": "This backup needs a password or recovery code.",
     "backupRedownloadPartial_one": "One work was not queued: you can find it in the Library and download it from there.",
-    "backupRedownloadPartial_other": "{{count}} works were not queued: you can find them in the Library and download them one by one."
+    "backupRedownloadPartial_other": "{{count}} works were not queued: you can find them in the Library and download them one by one.",
+    "reasonNoChunking": "turn on chunk splitting first",
+    "reasonNoManualEdits": "no manual edits to undo"
   },
   "editor": {
     "write": "Write",
@@ -2440,14 +2457,14 @@
     "projectHomeActions": "Next actions",
     "projectHomeImportHint": "Bring in the source file and tune segmentation before it enters the reader.",
     "projectHomeConfigurePipelineHint": "Adjust stages, models, and review behaviour for this project.",
-    "projectHomeLibraryHint": "Open dictionaries and prompt templates shared across projects.",
+    "projectHomeLibraryHint": "Open glossaries and prompt templates shared across projects.",
     "projectHomeStatus": "Project status",
     "projectHomePipelines": "Pipelines",
-    "projectHomeUnits": "Units loaded",
+    "projectHomeUnits": "Chunks loaded",
     "projectHomeMode": "Pipeline mode",
     "previousChunk": "Previous chunk",
-    "jumpBackChunks": "Back {{count}} segments",
-    "jumpForwardChunks": "Forward {{count}} segments",
+    "jumpBackChunks": "Back {{count}} chunks",
+    "jumpForwardChunks": "Forward {{count}} chunks",
     "nextChunk": "Next chunk",
     "leftPage": "Source page",
     "rightPage": "Translation page",
@@ -2472,7 +2489,7 @@
     "searchInPane": "Search this text",
     "reasonRunning": "translation running",
     "chunkTranslating": "Translation in progress…",
-    "reasonChunkProcessing": "segment being translated",
+    "reasonChunkProcessing": "chunk being translated",
     "reasonNoTranslation": "no translation to verify",
     "reasonHasDocument": "the translation already has a document",
     "reasonNoDocument": "no document to export",
@@ -2480,7 +2497,7 @@
     "reasonDiffOn": "turn comparison off to view a stage",
     "reasonDiffOff": "turn comparison on",
     "reasonNoStageRun": "no stage run yet",
-    "reasonNoSourceText": "segment has no text",
+    "reasonNoSourceText": "chunk has no text",
     "reasonNoDocumentToTranslate": "no document to translate",
     "searchInDocument": "Search the document",
     "searchEmptyTitle": "Document search",
@@ -2510,18 +2527,18 @@
     "reasonVerified": "translation verified: return it to draft",
     "versionSaveFailed": "Version not written to the history",
     "saveNow": "Save a version to the history now",
-    "reviewViewsLabel": "Segment review",
+    "reviewViewsLabel": "Chunk review",
     "insightsTabOperations": "Console",
     "chunkPanelTitle": "Chunk",
     "studioInspectorLabel": "Translation tools",
     "openChunkPanel": "Open chunk panel",
     "operationsEmpty": "No frontend operation logs yet.",
-    "operationsEmptyFiltered": "No rows for the selected fragment or filters.",
-    "operationsEmptyFilteredHint": "This project has {{count}} log rows in total — switch fragment or filter to see them.",
+    "operationsEmptyFiltered": "No rows for the selected chunk or filters.",
+    "operationsEmptyFilteredHint": "This project has {{count}} log rows in total — switch chunk or filter to see them.",
     "operationsClear": "Clear log",
     "operationsClearTooltip": "Delete all history (log and stats) for this project — cannot be undone",
     "operationsClearConfirmTitle": "Delete all history?",
-    "operationsClearConfirmMessage": "Permanently deletes every log row for this project, including token/cost/cache stats for every fragment. This cannot be undone.",
+    "operationsClearConfirmMessage": "Permanently deletes every log row for this project, including token/cost/cache stats for every chunk. This cannot be undone.",
     "operationsRowCount": "{{count}} rows",
     "operationsShellTitle": "Console",
     "operationsCurrentChunk": "Current chunk",
@@ -2566,8 +2583,9 @@
     "focusTranslation": "Translation only",
     "panelsTitle": "Panels",
     "chunkLabel": "Chunk",
-    "scrollSyncEnable": "Enable scroll sync",
-    "scrollSyncDisable": "Disable scroll sync",
+    "scrollSyncNeedsBoth": "Synchronised scrolling needs both columns open",
+    "scrollSyncEnable": "Turn on synchronised scrolling",
+    "scrollSyncDisable": "Turn off synchronised scrolling",
     "diffModeEnable": "Compare stages",
     "diffModeDisable": "Exit stage comparison",
     "finalDraft": "Final draft",
@@ -2577,7 +2595,7 @@
     "emptyCardPipeline": "Pipelines",
     "emptyCardTranslations": "Translations",
     "emptyCardQuality": "Quality",
-    "indexEmptyTitle": "No units to display.",
+    "indexEmptyTitle": "No chunks to display.",
     "indexEmptyBody": "Import a text and split it into chunks to get started.",
     "watchdogStuck": "Stuck",
     "watchdogCancel": "Cancel & retry",
@@ -2614,7 +2632,7 @@
               "The Transcriptions page gathers the transcriptions of every workspace and is organised like the Library: shelves on the right, search and quick filters above the list, three views (list, covers, table) at the end of the title row.",
               "Each row shows the transcription name in italics and, below it, the transcribed work: author, year, place and printer, title. When the name is the work's own title it is not repeated. At the end of the row: workspace, pages written out of the work's total, verified pages and the completion bar.",
               "The shelves are All, Recent (edited in the last 30 days), Not started, In progress, Verified (every page verified), No work (started from scratch) and Archived. Quick filters narrow by workspace, library and century of the work; you can sort by name, author, year, last edit or progress, and group by workspace or library.",
-              "Clicking a row opens the Studio. Hovering a row shows its commands: open the work in the Library, rename (the name turns into a field: Enter saves, Esc cancels), archive or restore, delete. In covers and table view the same commands are in the three-dots menu."
+              "Clicking a row opens the Studio. Hovering a row shows its commands: open the work in the Library, rename (the name turns into a field: Enter saves, Esc cancels), archive or restore, delete. In covers and table view the same commands are in the three-dots menu. Clicking a column heading sorts the table; a second click reverses the order."
             ]
           },
           {
@@ -2697,7 +2715,7 @@
       },
       "pipeline": {
         "title": "Translating a document",
-        "intro": "A pipeline is the sequence of stages that produces and assesses a translation. Each document segment is processed separately.",
+        "intro": "A pipeline is the sequence of stages that produces and assesses a translation. Each document chunk is processed separately.",
         "blocks": [
           {
             "title": "Choosing a mode",
@@ -2717,7 +2735,7 @@
               "Open the configuration with the gear in the Studio's top row, or with Ctrl + comma. The title is the pipeline name; the tabs are General, Stages, Quality control, Memory, Glossary and Prompt preview.",
               "In General choose the mode and edit the Translation context with the pencil: audience and register. Languages are not set here: they are the work’s Languages. Confirm with the checkmark or discard with X. It is never empty: it starts from a default text (English into Italian) that you can rewrite or replace with a saved template; the circular arrow restores it. Translation, refinement, audit and coherence receive it; languages are never added automatically to LLM prompts. The DeepL pair stays visible and is enabled only in DeepL mode. Unused stages are disabled; switching modes preserves their configuration.",
               "In Stages and Quality control choose service, model and instructions for each stage. Once translations exist the model is closed by the lock: opening it leaves already translated chunks on the previous model. Explanations appear when you hover titles and rows.",
-              "In Memory set phrase memory and translation examples (DeepL mode does not use them); in Glossary assign the dictionary and save its terms with the disk icon.",
+              "In Memory set phrase memory and translation examples (DeepL mode does not use them); in Glossary assign the glossary and save its terms with the disk icon.",
               "Prompt preview shows each phase’s request piece by piece, each marked as fixed, yours, data or automatic with where it is changed; absent pieces stay disabled with the reason. Audit and Coherence show complete messages, DeepL the API request body. Expand text with the eye and copy it in full with the clipboard. Placeholders represent chunk data and optional context. The backend builds requests as for execution, without contacting services. Unused stages are disabled; audit and coherence remain available with DeepL.",
               "Pipelines have no language pair of their own: in the DeepL stage choose the pair for standard translation. Automatic source detection is available, but a glossary requires an explicit source. DeepL Context is separate from the Translation context. Previews and logs show the API body; the configuration preview uses a chunk-text placeholder."
             ]
@@ -2725,9 +2743,9 @@
           {
             "title": "Testing and running",
             "paragraphs": [
-              "Use Test on a representative segment to inspect the result while keeping configuration editable. Then switch to production and choose whether to process one segment or several.",
+              "Use Test on a representative chunk to inspect the result while keeping configuration editable. Then switch to production and choose whether to process one chunk or several.",
               "The estimate beside the controls applies to the selected action. It is approximate: usage depends on the submitted text and response. Statistics show available usage data after processing.",
-              "You can cancel execution. Completed results remain available; before resuming, check which segments will be processed. Rerunning unverified segments can replace their results. During execution you cannot switch pipelines or create a new one. Memory, Review and Document remember the selected subtab when you visit another tab.",
+              "You can cancel execution. Completed results remain available; before resuming, check which chunks will be processed. Rerunning unverified chunks can replace their results. During execution you cannot switch pipelines or create a new one. Memory, Review and Document remember the selected subtab when you visit another tab.",
               "To see the real request for a chunk, open it in the Studio and choose “Open chunk” in Prompt preview: the same pieces fill with its text, neighbouring chunks, checked memory phrases and previous translation; Audit and Coherence use the current translation and say so when there is none. If models, prompts, the Translation context or DeepL options change after an interruption, resuming tells you.",
               "While a chunk is being translated, its translation text is covered by a gold veil reading “Translation in progress…” and cannot be edited: the result arrives when the stage finishes. The stage column in the margin stays usable; other chunks stay free.",
               "In the Studio's Memory tab, References shows similar phrases already in memory, with where they come from; the circled check decides which to use in the translation. Memory opens once the translation is verified: saved pairs are removed with the bin, new ones are checked and added with the disk, which never deletes anything.",
@@ -2753,7 +2771,7 @@
             "paragraphs": [
               "The main bar stays on the left: from there you move to another area, and the translation closes. While the pipeline is running its entries are off.",
               "The top row leads back to the catalogue and shows the translation name, the open pipeline and the mode icon: click the work name to rename it, the pipeline name opens the menu to select, rename, create or delete one, the gear opens its options. On the right are the work’s language pair in short with the icon that opens “Languages of the work”, then import, export, the workspace language resources and delete.",
-              "The Tools column on the right starts with translate, Multiple chunks with the number of segments and the costs. Below are Glossary, Memory (similar phrases and extraction), Preview, Review (Audit, Notes, Source notes and History) and Document (Index, Statistics and Coherence). Collapsed, it keeps only the translate button visible."
+              "The Tools column on the right starts with translate, Multiple chunks with the number of chunks and the costs. Below are Glossary, Memory (similar phrases and extraction), Preview, Review (Audit, Notes, Source notes and History) and Document (Index, Statistics and Coherence). Collapsed, it keeps only the translate button visible."
             ]
           },
           {
@@ -2761,59 +2779,60 @@
             "paragraphs": [
               "Use Import in the studio’s top row. Supported formats are TXT and Markdown up to 50 MiB, DOCX up to 100 MiB and PDF up to 50 MiB. DOCX extraction is experimental; PDFs must contain text rather than images alone.",
               "Check the preview before confirming. Automatic segmentation divides text using a target word count. Markdown provides additional heading options.",
-              "The import window opens large. On the left are Work languages, Model and Chunk splitting; on the right the counts, the card or segment view (two small round icons) and the chunk preview at full height. At the bottom are the word check, Cancel and Import.",
+              "The import window opens large. On the left are Work languages, Model and Chunk splitting; on the right the counts, the card or chunk view (two small round icons) and the chunk preview at full height. At the bottom are the word check, Cancel and Import.",
               "Work languages apply to all its pipelines. For each side, Source and Target, you can choose the Language (historical ones too, searchable by Italian name, English name or code), the Variety (only those of the chosen language, for example medieval Latin; disabled until you choose a language) and a free Note on period, area or hand. All are optional and the x clears a field. A new work starts with source not specified and target Italian; if the Library knows the book’s language, it is proposed as the source.",
               "You can change them later from the Studio top row: click the languages icon on the right, next to the pair, edit, and press Confirm (nothing is saved otherwise). This is blocked while the pipeline runs. If phrases saved from this work have other languages, Glossa asks whether to update them: text and measures do not change and the previous version stays in the history.",
-              "Choose a size appropriate for the text and review segment boundaries. Text files using an encoding other than UTF-8 must be converted before import."
+              "Choose a size appropriate for the text and review chunk boundaries. Text files using an encoding other than UTF-8 must be converted before import."
             ]
           },
           {
             "title": "Editing and formatting",
             "paragraphs": [
               "The editor menu provides writing, preview and split views, text size, copying and Markdown tools. Use the controls for bold, italic, headings, lists and footnotes.",
+              "In the top row, next to search, the chain command synchronises scrolling between source and translation. It is off when only one column is open.",
               "Inspect and compare stage outputs to see where the text changed: the controls sit in a column in the right margin of the translation page, next to the scrollbar. At the top the stages in pipeline order, then comparison and the pairs to compare; the one you are viewing is highlighted. Enable source editing with the pencil only when you need to correct the original; its translation will be flagged for updating, with the ochre “Source changed” label next to the title.",
-              "When the translation is ready, mark it as verified with the check next to the “Candidate translation” title: it turns green, the text locks and automatic translation of unverified segments skips it. Marking it as verified also clears “needs updating”: it means you checked it against the current original. Return it to draft with the same control. When a control is off, hover it to read why.",
-              "Review → History lists the segment’s versions, newest first: who produced it (Pipeline or Manual), when, and which is current and which verified. A version is written at every pipeline pass, at every save with the disk if the text changed, and on verification. Restore puts the text back on the page and writes it as a new version, without deleting the others; it is off on a verified translation. Versions cannot be deleted and cannot be named yet.",
+              "When the translation is ready, mark it as verified with the check next to the “Candidate translation” title: it turns green, the text locks and automatic translation of unverified chunks skips it. Marking it as verified also clears “needs updating”: it means you checked it against the current original. Return it to draft with the same control. When a control is off, hover it to read why.",
+              "Review → History lists the chunk’s versions, newest first: who produced it (Pipeline or Manual), when, and which is current and which verified. A version is written at every pipeline pass, at every save with the disk if the text changed, and on verification. Restore puts the text back on the page and writes it as a new version, without deleting the others; it is off on a verified translation. Versions cannot be deleted and cannot be named yet.",
               "Dialogs and menus share the same background; panels, fields and hovered rows use consistent colours across screens. Settings → Appearance sets theme, accent, interface font, document text (size, line height, reading layout) and highlights. Settings → Languages shows the language list in use and downloads it again from the official sources; retired languages stay readable."
             ]
           },
           {
             "title": "Reading status indicators",
             "paragraphs": [
-              "Above the document a window of seven circles keeps the open segment still in the middle. Single arrows move to the neighbouring segment, double ones jump by seven; the wheel over the circles scrolls them, a click opens one. On the right are the open segment's stage indicators and the magnifier to search the whole document. The central mark shows whether a segment is ready, processing, completed or in error.",
-              "Corner indicators identify audit findings, notes, a verified translation (green) and a source changed after translation (ochre). The triangle marks the current segment. The tooltip provides a full summary.",
-              "Glossary and Document (Index, Statistics, Coherence) cover the whole document; Memory and Review the open segment. They all live in the Tools column.",
+              "Above the document a window of seven circles keeps the open chunk still in the middle. Single arrows move to the neighbouring chunk, double ones jump by seven; the wheel over the circles scrolls them, a click opens one. On the right are the open chunk's stage indicators and the magnifier to search the whole document. The central mark shows whether a chunk is ready, processing, completed or in error.",
+              "Corner indicators identify audit findings, notes, a verified translation (green) and a source changed after translation (ochre). The triangle marks the current chunk. The tooltip provides a full summary.",
+              "Glossary and Document (Index, Statistics, Coherence) cover the whole document; Memory and Review the open chunk. They all live in the Tools column.",
               "You cannot leave the Studio while translation is running: wait until it finishes or stop processing. If saving fails, use “Retry”; technical details remain in the log. Disabled tabs stay reachable with Tab so you can read why they are unavailable, but cannot be opened."
             ]
           },
           {
             "title": "Exporting",
             "paragraphs": [
-              "Open Export and choose TXT, Markdown, HTML, DOCX or bilingual Markdown. Segment separators apply only to TXT and Markdown.",
-              "Check incomplete segments: standard formats may use the source text where a translation is missing. Bilingual format shows the source, translation and any audit results.",
+              "Open Export and choose TXT, Markdown, HTML, DOCX or bilingual Markdown. Chunk separators apply only to TXT and Markdown.",
+              "Check incomplete chunks: standard formats may use the source text where a translation is missing. Bilingual format shows the source, translation and any audit results.",
               "Export does not necessarily recreate the imported document’s layout. Review the generated file, including footnotes and annotations, before delivery."
             ]
           }
         ]
       },
       "glossary": {
-        "title": "Dictionaries and glossary",
-        "intro": "A dictionary contains terms and their required translations. Assign it to a project to use it as the pipeline glossary.",
+        "title": "Glossaries",
+        "intro": "A glossary contains terms and their required translations. Assign it to a project to use it as the pipeline glossary.",
         "blocks": [
           {
-            "title": "Preparing a dictionary",
+            "title": "Preparing a glossary",
             "paragraphs": [],
             "steps": [
-              "Open Language Resources in the workspace and select Dictionaries.",
-              "Create a dictionary or choose an existing resource. The pencil beside the title edits it on the same row.",
-              "Use +: the new entry appears at the top with focus on its term. The pencil edits a pair; the notebook opens notes. The check finishes editing the entry; the disk saves the dictionary. You can also import CSV or TSV.",
-              "Assign the dictionary to the project and check its entries in the Tools column’s Glossary tab."
+              "Open Language Resources in the workspace and select Glossaries.",
+              "Create a glossary or choose an existing resource. The pencil beside the title edits it on the same row.",
+              "Use +: the new entry appears at the top with focus on its term. The pencil edits a pair; the notebook opens notes. The check finishes editing the entry; the disk saves the glossary. You can also import CSV or TSV.",
+              "Assign the glossary to the project and check its entries in the Tools column’s Glossary tab."
             ]
           },
           {
             "title": "Sharing entries",
             "paragraphs": [
-              "Linking a dictionary to several workspaces keeps one shared resource. Create copy produces an independent dictionary instead.",
+              "Linking a glossary to several workspaces keeps one shared resource. Create copy produces an independent glossary instead.",
               "A local override or exclusion applies only in the current workspace. Use this when a term needs different wording in another research context."
             ]
           },
@@ -2822,7 +2841,7 @@
             "paragraphs": [
               "The pipeline receives instructions to follow the glossary. Still check the result: a model may ignore or misapply an entry.",
               "With highlighting on, the Glossary legend distinguishes source terms, matching translations and missing translations. Highlighting shows textual matches, not a check of meaning.",
-              "The glossary specifies required wording. Phrase memory instead suggests references to select for each segment."
+              "The glossary specifies required wording. Phrase memory instead suggests references to select for each chunk."
             ]
           },
           {
@@ -2837,8 +2856,8 @@
           {
             "title": "General resources and editing scope",
             "paragraphs": [
-              "In General language resources, the workspace filter shows all linked dictionaries, including shared ones. You always edit originals here; filtering only changes the list.",
-              "In an open dictionary the sharing icon identifies the shared original; the shield identifies local corrections. The hint explains where changes apply. Local corrections affect only the guest workspace; the adjacent plus explains that new entries are added to the shared original.",
+              "In General language resources, the workspace filter shows all linked glossaries, including shared ones. You always edit originals here; filtering only changes the list.",
+              "In an open glossary the sharing icon identifies the shared original; the shield identifies local corrections. The hint explains where changes apply. Local corrections affect only the guest workspace; the adjacent plus explains that new entries are added to the shared original.",
               "The disk and “Save and close” respect this scope. A save error keeps the window open; “Close without saving” discards edits. Rename and delete affect the shared original. Choose a destination workspace to create, import or copy from general resources."
             ]
           }
@@ -2860,7 +2879,7 @@
             "title": "Saving new phrases",
             "paragraphs": [],
             "steps": [
-              "Review the segment’s translation and mark it as verified.",
+              "Review the chunk’s translation and mark it as verified.",
               "Open Memory → Memory. Saved pairs are read-only and each has its own trash command.",
               "Extract new proposals or add a pair manually.",
               "Edit new pairs and select those to keep.",
@@ -2870,8 +2889,8 @@
           {
             "title": "Using a style example",
             "paragraphs": [
-              "A style example contains an entire segment and its translation. It guides the pipeline, while phrase memory retrieves individual relevant pairs.",
-              "After marking a segment as verified, open Audit and use the control to add it as an example. Review or remove it in pipeline settings. You can keep up to five examples."
+              "A style example contains an entire chunk and its translation. It guides the pipeline, while phrase memory retrieves individual relevant pairs.",
+              "After marking a chunk as verified, open Audit and use the control to add it as an example. Review or remove it in pipeline settings. You can keep up to five examples."
             ]
           },
           {
@@ -2880,7 +2899,7 @@
               "Open Linguistic resources → Memories. Filter by workspace, all or unassigned; search texts and tags, or select a tag. General resources start with all entries; workspace resources start with the current workspace.",
               "Pairs show source and translation side by side, with languages, an origin title and tags. Each entry uses one muted background, including its expanded details. The details control opens full provenance, date, editable tags and measurements. Select a model there and use plus to add it or the circular arrow to recalculate it; other models remain. OpenAI calculation requires a key and incurs costs, described in the confirmation. Each available embedding has its own row; the calculation command shows a spinner while running.",
               "The pencil edits both memory texts without changing the original translation. Editing only the translation preserves embeddings. Editing the source recalculates all available embeddings and archives the previous revision. If any calculation fails, no changes are saved.",
-              "Add manual tags separated by semicolons. After confirmation, the bin removes the memory text, revisions and embeddings. The dictionary command copies the pair into the selected dictionary. CSV export preserves text, tags, provenance and models for visible phrases only.",
+              "Add manual tags separated by semicolons. After confirmation, the bin removes the memory text, revisions and embeddings. The glossary command copies the pair into the selected glossary. CSV export preserves text, tags, provenance and models for visible phrases only.",
               "When creating a translation, you can select a Library book and version. Without this choice, the book is “Not specified”. It is not inferred from the imported filename and page numbers are not invented.",
               "If you edit the archived source, provenance continues to describe the initial extraction and the “Archived source” row identifies the edit. The book text does not change.",
               "Deleting a translation preserves archived texts, book and provenance. They appear as unassigned memory entries and indicate that the translation is no longer available."
@@ -2890,7 +2909,7 @@
       },
       "audit": {
         "title": "Reviewing a translation",
-        "intro": "The Audit tab contains the segment’s automated assessment. Use it to identify passages that need checking, always comparing the source and translation.",
+        "intro": "The Audit tab contains the chunk’s automated assessment. Use it to identify passages that need checking, always comparing the source and translation.",
         "blocks": [
           {
             "title": "Checking and correcting",
@@ -2906,7 +2925,7 @@
           {
             "title": "Checking document consistency",
             "paragraphs": [
-              "After completing the segments, run the consistency check from Document → Coherence in the Tools column. It compares translated passages for terminology and style variations.",
+              "After completing the chunks, run the consistency check from Document → Coherence in the Tools column. It compares translated passages for terminology and style variations.",
               "This check is separate from assessing accuracy against the source. A positive rating does not replace human review."
             ]
           }
@@ -2914,12 +2933,12 @@
       },
       "annotations": {
         "title": "Annotations and notes",
-        "intro": "Use annotations to keep decisions, questions and problems with the relevant segment.",
+        "intro": "Use annotations to keep decisions, questions and problems with the relevant chunk.",
         "blocks": [
           {
             "title": "Adding a note",
             "paragraphs": [
-              "Select a passage in the translation and choose Add annotation from the context menu. You can also add an unanchored note in the segment’s Notes tab.",
+              "Select a passage in the translation and choose Add annotation from the context menu. You can also add an unanchored note in the chunk’s Notes tab.",
               "Audit findings can be converted into annotations. Choose Comment, Doubt, Problem or Approved according to the note’s purpose.",
               "Approved is a note type; it does not verify the translation. Use the check next to the page title to protect a translation from reprocessing."
             ]
@@ -2942,7 +2961,7 @@
       },
       "context": {
         "title": "Context and costs",
-        "intro": "When translating a segment, Glossa can also supply neighbouring passages, terminology and examples. These references help maintain continuity across the document.",
+        "intro": "When translating a chunk, Glossa can also supply neighbouring passages, terminology and examples. These references help maintain continuity across the document.",
         "blocks": [
           {
             "title": "Checking what is sent",
@@ -2957,7 +2976,7 @@
               "Some services can reuse repeated request content through a cache. Savings depend on the service, model and actual reuse; they are not guaranteed.",
               "Anthropic caching is off by default. You can enable it in the pipeline and choose extended retention, considering how often you reuse the same instructions.",
               "Statistics show tokens, cache usage and calculated costs when those data are available. In the cost, tokens read from the cache count at their reduced price when the model's price list is known. A token is a unit of text used by the model, not necessarily a word. DeepL measures billed characters instead.",
-              "In the Tools column, under the commands, one line shows the next run estimate and what was spent on the open segment; a click opens the cost panel, with a per-stage table for each. Spent also counts model calls: a re-translated segment or a review loop adds calls, so they are not runs."
+              "In the Tools column, under the commands, one line shows the next run estimate and what was spent on the open chunk; a click opens the cost panel, with a per-stage table for each. Spent also counts model calls: a re-translated chunk or a review loop adds calls, so they are not runs."
             ]
           }
         ]
@@ -2970,7 +2989,7 @@
             "title": "Remote services",
             "paragraphs": [
               "Glossa integrates Gemini, OpenAI, Anthropic and DeepSeek for LLM stages. DeepL supplies the initial translation in DeepL Hybrid. Each service requires its own key and an account with API access.",
-              "Availability also depends on the model, quota and connection. Check a configuration on one segment before processing a long document.",
+              "Availability also depends on the model, quota and connection. Check a configuration on one chunk before processing a long document.",
               "Keys are kept in the system credential store when available, otherwise in an encrypted local store. Backups exclude them."
             ]
           },
@@ -3002,13 +3021,13 @@
               "Start the Ollama server if your installation does not start it automatically.",
               "Open Settings → Models → Ollama and check the URL and connection status.",
               "Refresh the model list, then select Ollama and the model for the required stages.",
-              "Try one segment and check speed, quality and memory usage."
+              "Try one chunk and check speed, quality and memory usage."
             ]
           },
           {
             "title": "Adjusting the model",
             "paragraphs": [
-              "Larger models require more memory and may take longer. If processing is too slow, shorten the segments or use a model your computer can run comfortably.",
+              "Larger models require more memory and may take longer. If processing is too slow, shorten the chunks or use a model your computer can run comfortably.",
               "Use Think options only when the model supports them. Advanced options must be a valid JSON object; invalid values are not saved.",
               "For structured assessment, Glossa sets Ollama’s temperature to zero. This does not guarantee identical or correct assessments."
             ]
@@ -3022,17 +3041,17 @@
           {
             "title": "Translation and project",
             "paragraphs": [
-              "Ctrl + Enter starts the selected translation action, including from a text field. Segment mode requires a selected segment.",
+              "Ctrl + Enter starts the selected translation action, including from a text field. Chunk mode requires a selected chunk.",
               "Ctrl + S saves the open translation and modified language resources, even while typing on the pages. During automatic translation, saving the translation is deferred.",
               "In the transcription Studio, Ctrl + S saves a version of the page to the history right away, even while typing on the page.",
               "In the Transcription Studio, Ctrl + Alt + N creates a note on the passage selected on the page.",
-              "Ctrl + E opens export when the document has segments. Ctrl + comma opens pipeline configuration."
+              "Ctrl + E opens export when the document has chunks. Ctrl + comma opens pipeline configuration."
             ]
           },
           {
             "title": "Navigation",
             "paragraphs": [
-              "Ctrl + 1 through Ctrl + 9 selects one of the first nine segments. Ctrl + H opens this guide section.",
+              "Ctrl + 1 through Ctrl + 9 selects one of the first nine chunks. Ctrl + H opens this guide section.",
               "Tab moves focus between controls. Enter or Space activates them. Use arrow keys, Home and End in tab bars. Esc closes the open dialog or menu.",
               "Hover over an icon control, or focus it with the keyboard, to read its description and any requirements."
             ]
@@ -3047,7 +3066,7 @@
             "title": "Translation will not start",
             "paragraphs": [
               "Check the selected provider’s credentials, model and connection. For Ollama, confirm that the server is running and the model is installed. For DeepL, also check quota and the remote glossary.",
-              "If the message concerns memory or processing time, try a shorter segment. For quality problems, compare stage outputs before changing both model and prompt."
+              "If the message concerns memory or processing time, try a shorter chunk. For quality problems, compare stage outputs before changing both model and prompt."
             ]
           },
           {
@@ -3090,16 +3109,16 @@
             "steps": [
               "Open Settings → Models and configure the service you want to use. For Ollama, check that the server is running and a model is installed.",
               "Create a workspace and a project within it. A workspace groups projects and resources used together.",
-              "Import a document and check its text and segment boundaries in the preview.",
-              "Set the languages and pipeline, then try translating one segment.",
-              "Review the result, process the remaining segments and export the document."
+              "Import a document and check its text and chunk boundaries in the preview.",
+              "Set the languages and pipeline, then try translating one chunk.",
+              "Review the result, process the remaining chunks and export the document."
             ]
           },
           {
             "title": "Finding your way around",
             "paragraphs": [
               "Home is the page Glossa opens on. At the top is the search field: type words, an identifier or an address and confirm, and the Search page opens with the results. Below you find your material, this month's work, work in progress with what is left, what to resume, items requiring attention and current jobs. Failed jobs remain visible beyond 24 hours. Job history can be filtered by state and type, including PDF downloads and OCR, and searched by text.",
-              "Analysis opens Statistics, which show how your work is going: forecasts, working days, spend, models, quality, OCR accuracy, glossaries. You also reach them from the command next to “This month” on Home. Choose the period and workspace at the top. Hover a card title to see what it measures. With too little data, a card says so instead of showing a number. Forecasts show the central estimate (median). Cost per 1,000 words covers fragments completed in the period and all their calls. Missing prices make total spend unavailable. Glossary conflicts compare the same language pair.",
+              "Analysis opens Statistics, which show how your work is going: forecasts, working days, spend, models, quality, OCR accuracy, glossaries. You also reach them from the command next to “This month” on Home. Choose the period and workspace at the top. Hover a card title to see what it measures. With too little data, a card says so instead of showing a number. Forecasts show the central estimate (median). Cost per 1,000 words covers chunks completed in the period and all their calls. Missing prices make total spend unavailable. Glossary conflicts compare the same language pair.",
               "The Library contains works you have added to the catalogue. Translations lists projects from every workspace. Open a workspace to access its projects and resources.",
               "The left bar holds Home and Search at the top, then the areas in working order (with Statistics under Analysis) and the workspaces; at the bottom the general menu: save all, language resources, settings, help and language. Collapsed, the icons remain and a click opens the page without expanding it.",
               "Library, Transcriptions and Translations each have their own ink: petrol, sepia and indigo. You see it in the area icon in the left sidebar, in the short rule under the large title. Catalogues and Analysis share the same background; text pages and previews keep a dedicated reading surface. State colours do not change: green always marks what is selected or active.",
@@ -3124,30 +3143,30 @@
             "title": "The Translations catalogue",
             "paragraphs": [
               "The Translations page gathers the translations of every workspace and is laid out like the Transcriptions page: shelves on the right, search and quick filters above the list, three views (list, covers, table) at the end of the title row.",
-              "Each row shows the translation name in italics and, below it, the source and target languages. At the end of the row: workspace, translated segments out of the total, verified segments and the completion bar, green when every segment is verified. A translation with no imported text says so instead of the counts.",
-              "The shelves are All, Recent (edited in the last 30 days), Not started (no segment translated), In progress and Verified (every segment verified). Quick filters narrow by workspace and language pair; the workspace filter stays when you leave the page and come back. You can sort by name, last edit or progress, and group by workspace or language pair.",
-              "Clicking a row opens the translation in the editor. Hovering a row shows its commands: rename (the name becomes a field: Enter saves, Esc cancels) and delete. In the cover and table views the same commands sit in the three-dot menu."
+              "Each row shows the translation name in italics and, below it, the source and target languages. At the end of the row: workspace, translated chunks out of the total, verified chunks and the completion bar, green when every chunk is verified. A translation with no imported text says so instead of the counts.",
+              "The shelves are All, Recent (edited in the last 30 days), Not started (no chunk translated), In progress and Verified (every chunk verified). Quick filters narrow by workspace and language pair; the workspace filter stays when you leave the page and come back. You can sort by name, last edit or progress, and group by workspace or language pair.",
+              "Clicking a row opens the translation in the editor. Hovering a row shows its commands: rename (the name becomes a field: Enter saves, Esc cancels) and delete. In the cover and table views the same commands sit in the three-dot menu. Clicking a column heading sorts the table; a second click reverses the order."
             ]
           },
           {
             "title": "Creating and identifying a project",
             "paragraphs": [
-              "Create a translation with the «+» next to the Translations title, or from the workspace page. The window asks for the name, the workspace (unless it already knows it) and, optionally, the file to translate, in the same formats as the editor import. The file is read as soon as you choose it: if it cannot be read, for example a scanned PDF with no text or a file not in UTF-8, the reason appears under the field and nothing is created. The chosen book shows its title in its row; the book icon opens a searchable list (title, with the copy below) and the x removes it. Pressing Create opens the translation in the editor with the import preview, where you choose Work languages and segments; if you close the preview the translation stays empty and you can import the file later from the editor. The workspace name, description and icon are edited in its settings.",
+              "Create a translation with the «+» next to the Translations title, or from the workspace page. The window asks for the name, the workspace (unless it already knows it) and, optionally, the file to translate, in the same formats as the editor import. The file is read as soon as you choose it: if it cannot be read, for example a scanned PDF with no text or a file not in UTF-8, the reason appears under the field and nothing is created. The chosen book shows its title in its row; the book icon opens a searchable list (title, with the copy below) and the x removes it. Pressing Create opens the translation in the editor with the import preview, where you choose Work languages and chunks; if you close the preview the translation stays empty and you can import the file later from the editor. The workspace name, description and icon are edited in its settings.",
               "A project can contain multiple pipelines with separate settings and results. Select the pipeline you want to work on before changing its configuration."
             ]
           },
           {
             "title": "Saving your work",
             "paragraphs": [
-              "A translation saves itself shortly after the last edit, as a whole: source text and every segment. The status bar, bottom right, shows its state: saved, unsaved changes, saving or error; hover it to read the time of the last save and, after an error, the reason.",
-              "To save right away use the disk at the top of the translation page (on the source page when only the source is open), or Ctrl + S even while typing on the pages; use Cmd on macOS. Besides saving, the disk writes a version to the history of every segment changed since its last version; automatic saving writes none. The disk stays off when there is nothing to save and no new version to write and while automatic translation runs, because the pipeline saves by itself at the end. If a save fails, the disk turns red and retries it.",
+              "A translation saves itself shortly after the last edit, as a whole: source text and every chunk. The status bar, bottom right, shows its state: saved, unsaved changes, saving or error; hover it to read the time of the last save and, after an error, the reason.",
+              "To save right away use the disk at the top of the translation page (on the source page when only the source is open), or Ctrl + S even while typing on the pages; use Cmd on macOS. Besides saving, the disk writes a version to the history of every chunk changed since its last version; automatic saving writes none. The disk stays off when there is nothing to save and no new version to write and while automatic translation runs, because the pipeline saves by itself at the end. If a save fails, the disk turns red and retries it.",
               "Going back to the catalogue, or elsewhere from the main bar or the path at the top, saves the translation before closing it. If that save fails you stay in the translation with the error in view, instead of losing the last edit."
             ]
           },
           {
             "title": "Sharing and moving",
             "paragraphs": [
-              "Works and dictionaries can be linked to several workspaces without creating copies. Local terminology overrides apply only in the workspace where you make them.",
+              "Works and glossaries can be linked to several workspaces without creating copies. Local terminology overrides apply only in the workspace where you make them.",
               "Moving a translation leaves its text unchanged and moves its extracted phrases with it. It then uses the new workspace’s resources. Earlier operation costs remain attributed to the original workspace."
             ]
           },
@@ -3155,7 +3174,7 @@
             "title": "Archiving or deleting",
             "paragraphs": [
               "Archive a workspace to retain it outside the active list. Before deletion, you can choose to archive it, transfer its contents or remove them.",
-              "Deleting a project removes its translation data. Works and dictionaries linked to a workspace remain in the general catalogue. Backups cover all workspaces and are not a way to transfer just one."
+              "Deleting a project removes its translation data. Works and glossaries linked to a workspace remain in the general catalogue. Backups cover all workspaces and are not a way to transfer just one."
             ]
           }
         ]
@@ -3228,7 +3247,8 @@
               "Hold Ctrl (⌘ on the Mac) and click several works to choose them; with Shift you choose every work between the last choice and the one you click. You can also press the check mark that appears on the left of the row. A click without keys opens the work.",
               "A command bar for the choice appears above the list: put the works in a collection (a new one too), link them to a workspace, download them, archive them or bring them back to the catalogue. Esc or the cross clears the choice; changing shelf or collection clears it by itself.",
               "To put works in a collection you can also drag them onto the collection in the shelves column: the dragged row moves, or the whole choice if the row is part of it.",
-              "The commands of a single row appear when you hover over it. At the bottom left you link the work to a workspace or add it to a collection; at the top right, in three groups, are the transcription, the image commands (download, verify, reduce, free space) and those to archive or delete. In the covers and the table the same commands sit in a menu. The small line also tells how far the work has gone: being transcribed, transcribed, translated."
+              "The commands of a single row appear when you hover over it. At the bottom left you link the work to a workspace or add it to a collection; at the top right, in three groups, are the transcription, the image commands (download, verify, reduce, free space) and those to archive or delete. In the covers and the table the same commands sit in a menu. The small line also tells how far the work has gone: being transcribed, transcribed, translated.",
+              "“Details” opens a panel on the right: the data that identify the work, the transcriptions and translations made from it (a click opens them) and the copies, one line each. In the cover view the card widens by one place and keeps the height of the others; on the right edge it opens to the left, so it stays where it was. In a single-column window the panel sits below. Downloaded resolutions are on the work’s page, under Digital copies."
             ]
           },
           {
@@ -3404,39 +3424,39 @@
     "globalDictionaryBadge": "Workspace unavailable",
     "title": "Language resources",
     "globalTitle": "General language resources",
-    "tabDictionaries": "Dictionaries",
+    "tabDictionaries": "Glossaries",
     "tabTemplates": "Prompt Templates",
     "tabMemories": "Memories",
     "newDictionary": "New",
-    "dictionaryNamePlaceholder": "Dictionary name...",
-    "noDictionaries": "No dictionaries. Use + to create one.",
-    "copyExistingDictionary": "Copy an existing dictionary",
+    "dictionaryNamePlaceholder": "Glossary name...",
+    "noDictionaries": "No glossaries. Use + to create one.",
+    "copyExistingDictionary": "Copy an existing glossary",
     "copyExistingDictionaryHint": "The copy belongs to this workspace. Future changes never alter the original.",
-    "noOtherWorkspaceDictionaries": "There are no dictionaries in other workspaces to copy.",
+    "noOtherWorkspaceDictionaries": "There are no glossaries in other workspaces to copy.",
     "dictionaryNameLabel": "Copy name",
     "copySuffix": "copy",
-    "copyDictionary": "Copy dictionary",
-    "dictionaryCopied": "Dictionary copied",
-    "assignedDictionary": "Assigned dictionary",
-    "noDictionaryAssigned": "No dictionary assigned",
+    "copyDictionary": "Copy glossary",
+    "dictionaryCopied": "Glossary copied",
+    "assignedDictionary": "Assigned glossary",
+    "noDictionaryAssigned": "No glossary assigned",
     "assignedBadge": "Assigned",
     "assign": "Use",
     "assignToProject": "Assign to the open project",
     "forkDictionary": "Create copy",
     "importCsv": "Import CSV",
     "doubleClickRename": "Double-click to rename",
-    "dictionarySaved": "Dictionary saved",
+    "dictionarySaved": "Glossary saved",
     "dictionarySaveError": "Save error",
     "dictionaryCreateError": "Create error",
-    "dictionaryDeleteTitle": "Delete dictionary",
-    "dictionaryDeleteMessage": "Delete dictionary \"{{name}}\"? This action is irreversible.",
+    "dictionaryDeleteTitle": "Delete glossary",
+    "dictionaryDeleteMessage": "Delete glossary \"{{name}}\"? This action is irreversible.",
     "dictionaryDeleteError": "Delete error",
     "dictionaryRenameError": "Rename error",
     "dictionaryForkError": "Fork error",
-    "dictionaryAssigned": "Dictionary assigned to the open project",
+    "dictionaryAssigned": "Glossary assigned to the open project",
     "dictionaryAssignError": "Assignment error",
     "unsavedChangesTitle": "Unsaved changes",
-    "unsavedChangesMessage": "You have unsaved changes to dictionaries. Do you want to save them before closing?",
+    "unsavedChangesMessage": "You have unsaved changes to glossaries. Do you want to save them before closing?",
     "saveAndClose": "Save and close",
     "closeWithoutSaving": "Close without saving",
     "noTemplates": "No templates. Use + to create one.",
@@ -3464,13 +3484,13 @@
     "modelNotRecorded": "Not recorded",
     "memoryModelMissingHint": "This phrase has no recorded embedding model, so its original model cannot be verified. It remains visible and follows the current search rules. Editing is disabled until it is recalculated in its own workspace.",
     "phrasesRequired": "enter both phrases",
-    "saveDictionaryFirst": "save dictionary changes first",
+    "saveDictionaryFirst": "save glossary changes first",
     "createdAt": "Saved",
-    "dictionaryLoadError": "Could not load dictionaries",
-    "dictionarySearch": "Search dictionaries",
+    "dictionaryLoadError": "Could not load glossaries",
+    "dictionarySearch": "Search glossaries",
     "chooseWorkspace": "choose a destination workspace",
     "destinationWorkspace": "Destination workspace",
-    "dictionaryNameRequired": "enter a dictionary name",
+    "dictionaryNameRequired": "enter a glossary name",
     "renameDictionary": "Rename the shared original",
     "editOriginalHint": "You edit the shared original.",
     "editWorkspaceHint": "Corrections apply in this workspace.",
@@ -3530,7 +3550,7 @@
     "glossaryLegendMismatch": "Missing in translation",
     "glossaryLegendSourceTerm": "Glossary term",
     "glossaryMatchBadge": "{{match}}/{{total}} terms",
-    "glossaryNoGlossary": "No dictionary assigned",
+    "glossaryNoGlossary": "No glossary assigned",
     "memoriesCount_one": "{{count}} memory",
     "memoriesCount_other": "{{count}} memories",
     "memoriesCount": "{{count}} memories",
@@ -3570,7 +3590,7 @@
     "sourceRecalculateMessage": "Editing the source will recalculate {{count}} embeddings through OpenAI, incurring API costs. The previous revision remains archived. If any calculation fails, no changes will be saved.",
     "measureRunning": "Calculating embedding…",
     "memoryDetails": "Provenance, tags and measurements",
-    "finishEntry": "Finish editing — save the dictionary with Save",
+    "finishEntry": "Finish editing — save the glossary with Save",
     "sharedScopeHint": "Changes apply to all linked workspaces.",
     "localScopeHint": "Corrections apply only to {{workspace}}.",
     "expandPrompt": "Read the full prompt",
@@ -3609,12 +3629,12 @@
     "estimateShort": "Estimate",
     "spentShort": "Spent",
     "estimateTitle": "Next run estimate",
-    "spentTitle": "Spent on this segment",
+    "spentTitle": "Spent on this chunk",
     "scopeDocument": "whole document",
-    "scopeChunk": "this segment",
-    "scopeFirstChunks": "first {{count}} segments",
-    "noUsage": "No usage recorded for this segment.",
-    "callsHint": "Completed model calls per stage across the whole document: every segment, every re-translation and every review loop counts as a call."
+    "scopeChunk": "this chunk",
+    "scopeFirstChunks": "first {{count}} chunks",
+    "noUsage": "No usage recorded for this chunk.",
+    "callsHint": "Completed model calls per stage across the whole document: every chunk, every re-translation and every review loop counts as a call."
   },
   "workLanguages": {
     "title": "Languages of the work",
@@ -3663,12 +3683,12 @@
     "scopeAudit": "Audit",
     "scopeCoherence": "Coherence",
     "scopeMemory": "Memory",
-    "scopeChunk": "Unit",
+    "scopeChunk": "Chunk",
     "levelInfo": "info",
     "levelSuccess": "ok",
     "levelWarn": "warn",
     "levelError": "error",
-    "unitLabel": "Unit",
+    "unitLabel": "Chunk",
     "showPrompt": "show prompt",
     "responseLabel": "show response",
     "errorLabel": "show error",
@@ -3748,7 +3768,7 @@
     "extractFailedConfig": "API key missing or invalid: check Settings.",
     "extractFailedNetwork": "No or unstable connection: check your network and try again.",
     "addFewShotButton": "Use as style example",
-    "addFewShotDisabledLockHint": "Mark this segment's translation as verified to use it as a style example.",
+    "addFewShotDisabledLockHint": "Mark this chunk's translation as verified to use it as a style example.",
     "addFewShotSuccess": "Example added to the pipeline",
     "addFewShotAlreadyAdded": "This chunk is already a pipeline example",
     "addFewShotCapReached": "You've reached the maximum number of examples: remove one from the pipeline Settings",
@@ -3762,11 +3782,11 @@
     "confirmSaveButton": "Save",
     "toggleSavedListShow": "Show already saved phrases",
     "toggleSavedListHide": "Hide already saved phrases",
-    "referencesGlossaryHint": "The entire project glossary is always included when translating this segment.",
+    "referencesGlossaryHint": "The entire project glossary is always included when translating this chunk.",
     "referencesMemorySectionTitle": "Similar phrases in memory",
     "addCheckedToMemory": "Add the checked pairs to memory",
     "reasonNoNewChecked": "no new pair checked",
-    "reasonNotVerified": "translation not verified",
+    "reasonNotVerified": "verify the chunk translation first",
     "inMemoryBadge": "In memory",
     "manualPair": "written by hand",
     "inMemoryCount_one": "pair in memory",
@@ -3804,8 +3824,8 @@
     "notes": "Notes",
     "selectGlossary": "Select glossary",
     "noGlossarySelected": "— No glossary —",
-    "createNewInline": "+ New dictionary",
-    "newGlossaryNamePlaceholder": "New dictionary name"
+    "createNewInline": "+ New glossary",
+    "newGlossaryNamePlaceholder": "New glossary name"
   },
   "annotations": {
     "typeComment": "Comment",
@@ -3840,7 +3860,6 @@
     "saved": "Saved",
     "lastSavedTooltip": "Last saved: {{time}}",
     "neverSavedTooltip": "No save yet this session",
-    "scrollLinked": "Scroll linked",
     "saving": "Saving…",
     "dirty": "Unsaved changes",
     "saveError": "Save error",
@@ -3887,7 +3906,7 @@
       "sourceWords": "Words in source text",
       "targetWords": "Words in current translation",
       "coverage": "Coverage ratio (translation / source)",
-      "chunksProgress": "Completed segments"
+      "chunksProgress": "Completed chunks"
     },
     "panelToggle": "Logs and jobs",
     "workspaceFilter": "· filter: {{name}}",
@@ -4152,8 +4171,8 @@
       "unit": {
         "transcription_one": "page",
         "transcription_other": "pages",
-        "translation_one": "fragment",
-        "translation_other": "fragments"
+        "translation_one": "chunk",
+        "translation_other": "chunks"
       },
       "kind": {
         "transcription": "Transcription",
@@ -4174,7 +4193,7 @@
       "title": "Work rhythm",
       "hint": "Your work each day over the last 26 weeks.",
       "none": "{{date}}: no work",
-      "day": "{{date}}: {{transcription}} pages by hand · {{ocr}} with OCR · {{translation}} fragments · {{source}} works",
+      "day": "{{date}}: {{transcription}} pages by hand · {{ocr}} with OCR · {{translation}} chunks · {{source}} works",
       "hover": "Hover a day for details",
       "less": "less",
       "more": "more",
@@ -4202,7 +4221,7 @@
     },
     "quality": {
       "title": "Quality by model",
-      "hint": "Ratings of the fragments translated with each model.",
+      "hint": "Ratings of the chunks translated with each model.",
       "judged_one": "{{count}} rated",
       "judged_other": "{{count}} rated",
       "rating": {
@@ -4213,10 +4232,10 @@
         "excellent": "Excellent"
       },
       "goodShare": "good or excellent: {{share}} ({{low}}–{{high}})",
-      "perGood_one": "{{cost}} per good fragment",
-      "perGood_other": "{{cost}} per good fragment",
-      "perGoodMissing_one": "cost per good fragment: not enough data",
-      "perGoodMissing_other": "cost per good fragment: not enough data"
+      "perGood_one": "{{cost}} per good chunk",
+      "perGood_other": "{{cost}} per good chunk",
+      "perGoodMissing_one": "cost per good chunk: not enough data",
+      "perGoodMissing_other": "cost per good chunk: not enough data"
     },
     "ocr": {
       "title": "OCR accuracy",
@@ -4249,10 +4268,10 @@
       "unpriced_one": "{{count}} call without a known price is not counted",
       "unpriced_other": "{{count}} calls without a known price are not counted",
       "projectedLater": "estimate from the 4th day of the month",
-      "perThousandRange_one": "{{low}}–{{high}} · {{count}} fragment",
-      "perThousandRange_other": "{{low}}–{{high}} · {{count}} fragments",
-      "perThousandSample_one": "over {{count}} fragment",
-      "perThousandSample_other": "over {{count}} fragments"
+      "perThousandRange_one": "{{low}}–{{high}} · {{count}} chunk",
+      "perThousandRange_other": "{{low}}–{{high}} · {{count}} chunks",
+      "perThousandSample_one": "over {{count}} chunk",
+      "perThousandSample_other": "over {{count}} chunks"
     },
     "tokens": {
       "title": "Tokens and cache",
@@ -4272,7 +4291,7 @@
       "projects_other": "used by {{count}} translations",
       "growth": "Entries of {{name}} over time",
       "unused": "No translation uses it.",
-      "noCases": "None of its terms in translated fragments.",
+      "noCases": "None of its terms in translated chunks.",
       "respected_one": "Followed: {{rate}} ({{low}}–{{high}}) · {{count}} case",
       "respected_other": "Followed: {{rate}} ({{low}}–{{high}}) · {{count}} cases",
       "mostMissed": "Most often missed: {{terms}}",

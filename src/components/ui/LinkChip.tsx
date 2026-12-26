@@ -22,7 +22,7 @@ interface LinkChipProps {
 export function LinkChip({ label, hint, onClick }: LinkChipProps) {
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-editorial-accent/40 bg-editorial-accent/8 py-0.5 pl-2 pr-1 text-xs text-editorial-accent">
-      <span className="truncate" title={label}>{label}</span>
+      <Tooltip label={label} className="min-w-0"><span className="truncate">{label}</span></Tooltip>
       <Tooltip label={hint} side="top">
         <button
           type="button"
