@@ -2,21 +2,19 @@ import { Cpu, MessageSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PromptPanel } from '../prompt/PromptPanel';
 import { DEFAULT_OCR_PROMPT } from '../../constants';
-import { canRefineWithProvider, useProviderKeyStatus } from '../../hooks/useProviderKeyStatus';
-import { getVisionCapableModelIds, LLM_PROVIDER_ORDER, providerSupportsVision } from '../../models/catalog';
-import { ModelCapabilityHint } from '../models/ModelCapabilityHint';
+import { getDefaultModelId } from '../../models/catalog';
+import { ModelChoice } from '../models/ModelChoice';
 import { useConfigStore } from '../../stores/configStore';
-import type { ModelProvider, PromptTemplate } from '../../types';
-import { FieldLabel, Select, ToggleRow } from '../ui';
-import { FIELD_MONO_CLASSNAME } from '../ui/fieldStyles';
+import type { ModelChoiceValue, ModelProvider, PromptTemplate } from '../../types';
+import { FieldLabel, ToggleRow } from '../ui';
 
 interface OcrSettingsSectionProps {
   /** '' = nessun default a questo livello — la select del provider resta vuota. */
   provider: ModelProvider | '';
   model: string;
+  options: ModelChoiceValue['options'];
   prompt: string;
-  onProviderChange: (provider: ModelProvider | '', model: string) => void;
-  onModelChange: (model: string) => void;
+  onChoiceChange: (choice: ModelChoiceValue) => void;
   onPromptChange: (prompt: string) => void;
   /** Note separate dal testo: il modello le scrive a piè di pagina e Glossa
    *  le sposta nella scheda Note. */
@@ -35,27 +33,15 @@ interface OcrSettingsSectionProps {
 export function OcrSettingsSection({
   provider,
   model,
+  options,
   prompt,
-  onProviderChange,
-  onModelChange,
+  onChoiceChange,
   onPromptChange,
   separateNotes,
   onSeparateNotesChange,
 }: OcrSettingsSectionProps) {
   const { t } = useTranslation();
   const ollamaModels = useConfigStore((s) => s.ollamaModels);
-  const { statuses: keyStatuses } = useProviderKeyStatus();
-
-  const modelOptions = provider ? getVisionCapableModelIds(provider, ollamaModels) : [];
-  const canRefine = provider ? canRefineWithProvider(provider, keyStatuses) : false;
-
-  const handleProviderChange = (nextProvider: ModelProvider | '') => {
-    if (!nextProvider) {
-      onProviderChange('', '');
-      return;
-    }
-    onProviderChange(nextProvider, getVisionCapableModelIds(nextProvider, ollamaModels)[0] ?? '');
-  };
 
   // Testo uguale al predefinito dell'applicazione = nessuna scelta salvata.
   const handlePromptChange = (next: string) => {
@@ -65,27 +51,14 @@ export function OcrSettingsSection({
   const handleTemplateUsed = (template: PromptTemplate) => {
     if (template.defaultProvider) {
       const nextProvider = template.defaultProvider as ModelProvider;
-      onProviderChange(
-        nextProvider,
-        template.defaultModel ?? getVisionCapableModelIds(nextProvider, ollamaModels)[0] ?? '',
-      );
+      onChoiceChange({
+        provider: nextProvider,
+        model: template.defaultModel ?? getDefaultModelId(nextProvider, ollamaModels, { visionOnly: true }),
+      });
       return;
     }
-    if (template.defaultModel) onModelChange(template.defaultModel);
+    if (template.defaultModel && provider) onChoiceChange({ provider, model: template.defaultModel, options });
   };
-
-  const providerOptions = [
-    ...(provider === '' ? [{ value: '', label: t('transcription.assist.noProvider'), disabled: true }] : []),
-    ...LLM_PROVIDER_ORDER.map((entry) => ({
-      value: entry,
-      label: entry,
-      // Senza chiave, o senza un modello che legga immagini, quel fornitore
-      // non può servire una lettura: si mostra spento.
-      disabled:
-        (entry !== 'ollama' && (keyStatuses as Partial<Record<string, boolean>>)[entry] === false) ||
-        !providerSupportsVision(entry, ollamaModels),
-    })),
-  ];
 
   return (
     <div className="space-y-4">
@@ -93,37 +66,8 @@ export function OcrSettingsSection({
         <FieldLabel icon={<Cpu size={11} className="shrink-0 text-editorial-muted" />}>
           {t('workspace.settings.ocrDefaultModel')}
         </FieldLabel>
-        <div className="flex gap-2">
-          <Select
-            value={provider}
-            onChange={(value) => handleProviderChange(value as ModelProvider | '')}
-            className="w-28 shrink-0 font-bold uppercase"
-            ariaLabel={t('models.provider')}
-            options={providerOptions}
-          />
-          {modelOptions.length > 0 ? (
-            <div className="flex flex-1 items-center gap-1.5">
-              <Select
-                value={model}
-                onChange={onModelChange}
-                className="flex-1 font-mono"
-                ariaLabel={t('workspace.settings.ocrDefaultModel')}
-                options={modelOptions.map((entry) => ({ value: entry, label: entry }))}
-              />
-              {provider && <ModelCapabilityHint provider={provider} model={model} iconOnly />}
-            </div>
-          ) : (
-            // Solo Ollama arriva qui: la lista dei modelli locali è dinamica e
-            // nessun elenco statico può dire quali leggono immagini.
-            <input
-              value={model}
-              onChange={(event) => onModelChange(event.target.value)}
-              placeholder={t('ollama.modelPlaceholder')}
-              className={`${FIELD_MONO_CLASSNAME} flex-1`}
-              aria-label={t('workspace.settings.ocrDefaultModel')}
-            />
-          )}
-        </div>
+        <ModelChoice provider={provider} model={model} options={options} task="ocr" visionOnly
+          label={t('workspace.settings.ocrDefaultModel')} onChange={onChoiceChange} />
       </div>
 
       <PromptPanel
@@ -137,11 +81,8 @@ export function OcrSettingsSection({
         }}
         templateContext="ocr"
         templateWorkflow="transcription"
-        refine={provider ? {
-          provider,
-          model,
-          blockedReason: canRefine ? null : t('transcription.assist.refineNeedsKey'),
-        } : undefined}
+        templateProvider={provider || undefined}
+        templateModel={model}
       />
 
       <div className="border-y border-rule py-2.5">

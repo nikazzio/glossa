@@ -2,14 +2,14 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { ModelProvider } from '../../types';
-import { getContextWindow, getSelectableModelIds } from '../../models/catalog';
+import { getContextWindow, getDefaultModelId } from '../../models/catalog';
 import { usePipelineStore } from '../../stores/pipelineStore';
 import { useChunksStore } from '../../stores/chunksStore';
 import { useConfigStore } from '../../stores/configStore';
 import { ollamaService } from '../../services/llmService';
 import { usePromptTemplateStore } from '../../stores/promptTemplateStore';
 import { PromptPreviewTab } from './PromptPreviewTab';
-import { canRefineWithProvider, formatProviderModelLabel, useProviderKeyStatus } from '../../hooks/useProviderKeyStatus';
+import { useProviderKeyStatus } from '../../hooks/useProviderKeyStatus';
 import { PagePendingOverlay } from '../common';
 import { SettingsTabPanel } from './SettingsTabPanel';
 import { TranslationTabPanel } from './TranslationTabPanel';
@@ -53,12 +53,6 @@ export function PipelineConfig({ activeTab, onOpenSection }: PipelineConfigProps
   const auditTemplates = templates.filter((tmpl) => tmpl.context === 'audit');
   const briefTemplates = templates.filter((tmpl) => tmpl.context === 'brief');
 
-  const briefModel = config.stages.find((stage) => stage.enabled && stage.provider !== 'deepl')
-    ?? { provider: config.judgeProvider, model: config.judgeModel };
-  const briefRefineLabel = formatProviderModelLabel(briefModel.provider, briefModel.model);
-  const canRefineBrief = canRefineWithProvider(briefModel.provider, keyStatuses);
-  const judgeRefineLabel = formatProviderModelLabel(config.judgeProvider, config.judgeModel);
-  const canRefineJudge = canRefineWithProvider(config.judgeProvider, keyStatuses);
   const minSourceAwareContextWindow = config.stages
     .filter((s) => s.enabled && s.role !== 'format')
     .reduce<number | undefined>((min, s) => {
@@ -90,11 +84,10 @@ export function PipelineConfig({ activeTab, onOpenSection }: PipelineConfigProps
   };
 
   const handleJudgeProviderChange = (newProvider: ModelProvider) => {
-    const models = getSelectableModelIds(newProvider, useConfigStore.getState().ollamaModels);
     setConfig((prev) => ({
       ...prev,
       judgeProvider: newProvider,
-      judgeModel: models[0] || '',
+      judgeModel: getDefaultModelId(newProvider, useConfigStore.getState().ollamaModels),
       reviewProviderOptions: {},
     }));
     if (newProvider === 'ollama' && useConfigStore.getState().ollamaStatus === 'unknown') {
@@ -116,11 +109,7 @@ export function PipelineConfig({ activeTab, onOpenSection }: PipelineConfigProps
           translationsExist={translationsExist}
           isProcessing={isProcessing}
           briefTemplates={briefTemplates}
-          canRefineBrief={canRefineBrief}
-          briefRefineLabel={briefRefineLabel}
           saveTemplate={saveTemplate}
-          briefRefineProvider={briefModel.provider}
-          briefRefineModel={briefModel.model}
         />
       )}
 
@@ -146,8 +135,6 @@ export function PipelineConfig({ activeTab, onOpenSection }: PipelineConfigProps
             setConfig={setConfig}
             isProcessing={isProcessing}
             auditTemplates={auditTemplates}
-            canRefine={canRefineJudge}
-            judgeRefineLabel={judgeRefineLabel}
             handleJudgeProviderChange={handleJudgeProviderChange}
             keyStatuses={keyStatuses}
             isRefreshingOllama={isRefreshingOllama}

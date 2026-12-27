@@ -1,8 +1,8 @@
 import { FileText, Languages, Network, Wand2, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ModelProvider, PipelineStageConfig, PromptTemplate, StageRole } from '../../types';
-import { getKnownModelIds } from '../../models/catalog';
-import { canRefineWithProvider, formatProviderModelLabel, type ProviderKeyStatusMap } from '../../hooks/useProviderKeyStatus';
+import { getDefaultModelId } from '../../models/catalog';
+import type { ProviderKeyStatusMap } from '../../hooks/useProviderKeyStatus';
 import { useConfigStore } from '../../stores/configStore';
 import { useCustomProviderStore } from '../../stores/customProviderStore';
 import type { SaveTemplateFn } from '../../stores/promptTemplateStore';
@@ -11,7 +11,7 @@ import { PanelSection } from '../ui';
 import { PipelinePromptEditor } from './PipelinePromptEditor';
 import { DeeplStageConfig } from './DeeplStageConfig';
 import { ModelSection } from './ModelSection';
-import { withoutReasoningEffort } from './modelTuning';
+import { withoutReasoningEffort } from '../../models/modelTuning';
 
 const STAGE_ROLE_ICON: Record<StageRole, LucideIcon> = {
   translation: Languages,
@@ -54,7 +54,6 @@ export function StageCard({
   const customProfiles = useCustomProviderStore((s) => s.profiles);
 
   const role = stage.role ?? 'translation';
-  const canRefine = canRefineWithProvider(stage.provider, keyStatuses);
   const editDisabledReason = isProcessing
     ? t('document.operationsRunning')
     : translationsExist
@@ -66,8 +65,7 @@ export function StageCard({
       onUpdate({ provider: 'custom', customProviderId: customProfiles[0]?.id, model: '', providerOptions: {} });
       return;
     }
-    const models = provider === 'ollama' ? ollamaModels : getKnownModelIds(provider);
-    onUpdate({ provider, model: models[0] || '', providerOptions: {}, customProviderId: undefined });
+    onUpdate({ provider, model: getDefaultModelId(provider, ollamaModels), providerOptions: {}, customProviderId: undefined });
   };
 
   return (
@@ -87,6 +85,7 @@ export function StageCard({
             provider={stage.provider}
             model={stage.model}
             options={stage.providerOptions}
+            task={role}
             keyStatuses={keyStatuses}
             onProviderChange={handleProviderChange}
             onModelChange={(model) =>
@@ -110,9 +109,6 @@ export function StageCard({
             value={stage.prompt}
             placeholder={t('pipeline.stagePromptPlaceholder')}
             templates={templates}
-            canRefine={canRefine}
-            refineLabel={formatProviderModelLabel(stage.provider, stage.model)}
-            refineDisabledReason={t('pipeline.reasonMissingKey', { provider: stage.provider })}
             onConfirm={(prompt, template) => onUpdate({
               prompt,
               ...(template?.defaultModel ? { model: template.defaultModel } : {}),

@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, Zap, BrainCircuit, Wand2 } from 'lucide-react';
+import { Ban, Zap, BrainCircuit, Gauge, Wand2 } from 'lucide-react';
 import { ChoiceDots } from '../ui';
 import type { ReasoningEffortLevel } from '../../types';
-
-const ALL_EFFORTS: ReasoningEffortLevel[] = ['none', 'low', 'medium', 'high', 'xhigh'];
 
 const EFFORT_I18N_KEY: Record<ReasoningEffortLevel, string> = {
   none: 'pipeline.reasoningEffortNone',
@@ -12,6 +10,7 @@ const EFFORT_I18N_KEY: Record<ReasoningEffortLevel, string> = {
   medium: 'pipeline.reasoningEffortMedium',
   high: 'pipeline.reasoningEffortHigh',
   xhigh: 'pipeline.reasoningEffortXhigh',
+  max: 'pipeline.reasoningEffortMax',
 };
 
 const EFFORT_CONTENT: Record<ReasoningEffortLevel, ReactNode> = {
@@ -20,18 +19,18 @@ const EFFORT_CONTENT: Record<ReasoningEffortLevel, ReactNode> = {
   medium: 'M',
   high: <Zap size={11} />,
   xhigh: <BrainCircuit size={11} />,
+  max: <Gauge size={11} />,
 };
 
 interface ReasoningPickerProps {
   value: ReasoningEffortLevel;
-  showNone: boolean;
+  efforts: ReasoningEffortLevel[];
   disabled?: boolean;
   onChange: (effort: ReasoningEffortLevel) => void;
 }
 
-export function ReasoningPicker({ value, showNone, disabled, onChange }: ReasoningPickerProps) {
+export function ReasoningPicker({ value, efforts, disabled, onChange }: ReasoningPickerProps) {
   const { t } = useTranslation();
-  const efforts = showNone ? ALL_EFFORTS : ALL_EFFORTS.filter((effort) => effort !== 'none');
 
   return (
     <ChoiceDots

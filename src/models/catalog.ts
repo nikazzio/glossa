@@ -1,12 +1,15 @@
 import type {
   ModelProvider,
+  ModelReasoningClass,
+  ModelStatus,
   PipelineStageConfig,
-  StageRole,
 } from '../types';
+import { useModelCatalogStore } from '../stores/modelCatalogStore';
+import { useModelSelectionStore } from '../stores/modelSelectionStore';
+import { byGeneration, byPrice } from './order';
+import type { ModelEntry, ModelPricing, ModelUseCase } from './entry';
 
-export type { ModelReasoningClass, ModelStatus } from '../types';
-import type { ModelReasoningClass, ModelStatus } from '../types';
-export type ModelUseCase = StageRole | 'judge' | 'coherence';
+export type { ModelEntry, ModelPricing, ModelUseCase } from './entry';
 export type ModelUseCaseFit = 'preferred' | 'discouraged' | 'neutral';
 
 // Providers shown in settings (API-key management). DeepL needs its own key,
@@ -43,94 +46,64 @@ export const LLM_PROVIDER_ORDER: ModelProvider[] = MODEL_PROVIDER_ORDER.filter(
   (provider) => provider !== 'deepl',
 );
 
-export interface ModelEntry {
-  id: string;
-  provider: ModelProvider;
-  status: ModelStatus;
-  reasoning: ModelReasoningClass;
-  contextWindow: number; // tokens
-  pricing?: {
-    input: number;
-    output: number;
-    /** Prezzo dei token letti dalla cache come frazione di `input` (0.1 = un
-     *  decimo). Solo dove il listino ufficiale è verificato: senza, la stima
-     *  non applica sconti. */
-    cachedInputRatio?: number;
-  }; // USD per 1M tokens; undefined = free/local
-  preferredFor: ModelUseCase[];
-  discouragedFor?: ModelUseCase[];
-  description: string;
-  /** Whether the model accepts an image in the request at all (#220). A model
-   *  without this flag never shows up in the OCR picker. Absent/false = no
-   *  vision. */
-  supportsVision?: boolean;
+/** Le voci in uso: quelle sincronizzate, altrimenti quelle incluse nell'app. */
+function catalogEntries(): ModelEntry[] {
+  return useModelCatalogStore.getState().entries;
 }
-
-// Last reviewed: 2026-07-13 (cachedInputRatio: 2026-11-22 — OpenAI, Anthropic, DeepSeek official pricing; Gemini not verified)
-// Source: official provider model/pricing pages.
-// This catalog is the single frontend source of truth for product-known models.
-export const MODEL_CATALOG: ModelEntry[] = [
-  // Gemini
-  { id: 'gemini-2.5-flash-lite', provider: 'gemini', status: 'stable', reasoning: 'optional', contextWindow: 1_048_576, pricing: { input: 0.10, output: 0.40 }, preferredFor: ['translation', 'format'], supportsVision: true, description: 'Fast and cost-efficient for high-volume translation tasks' },
-  { id: 'gemini-2.5-flash',      provider: 'gemini', status: 'stable', reasoning: 'optional', contextWindow: 1_048_576, pricing: { input: 0.30, output: 2.50 }, preferredFor: ['translation', 'refine', 'judge'], supportsVision: true, description: 'Balanced speed and quality for translation and review' },
-  { id: 'gemini-2.5-pro',        provider: 'gemini', status: 'stable', reasoning: 'optional', contextWindow: 1_048_576, pricing: { input: 1.25, output: 10.00 }, preferredFor: ['refine', 'judge', 'coherence'], discouragedFor: ['format'], supportsVision: true, description: 'Deep optional-reasoning for complex review and coherence' },
-  // Gemini 3.x line
-  { id: 'gemini-3-flash-preview',   provider: 'gemini', status: 'preview', reasoning: 'optional', contextWindow: 1_048_576, pricing: { input: 0.50, output: 3.00 }, preferredFor: ['translation', 'refine'], supportsVision: true, description: 'Preview next-gen flash model with optional thinking' },
-  { id: 'gemini-3.1-flash-lite',    provider: 'gemini', status: 'stable',  reasoning: 'optional', contextWindow: 1_048_576, pricing: { input: 0.25, output: 1.50 }, preferredFor: ['translation', 'format'], supportsVision: true, description: 'Cost-efficient stable 3.1 flash model' },
-  { id: 'gemini-3.1-pro-preview',   provider: 'gemini', status: 'preview', reasoning: 'optional', contextWindow: 2_097_152, pricing: { input: 2.00, output: 12.00 }, preferredFor: ['judge', 'coherence', 'refine'], discouragedFor: ['format'], supportsVision: true, description: 'Preview pro model with 2M context for deep analysis' },
-  // OpenAI — GPT-5.4 line (optional reasoning, 2026-03). Only the nano tier survives as the
-  // budget option: it undercuts GPT-5.6 Luna 5x on price, still worthwhile for bulk/simple work.
-  // gpt-4.1(-mini), o4-mini, gpt-5(-mini/-nano), gpt-5.4(-mini) dropped: superseded on price
-  // and/or quality by the optional-reasoning GPT-5.6 tiers below. GPT-5.5 was superseded by
-  // GPT-5.6 within weeks of release — not worth adding.
-  { id: 'gpt-5.4-nano', provider: 'openai', status: 'stable', reasoning: 'optional', contextWindow: 400_000, pricing: { input: 0.20, output: 1.25, cachedInputRatio: 0.1 }, preferredFor: ['translation', 'format'], supportsVision: true, description: 'Cheapest OpenAI option for bulk, low-complexity translation and formatting' },
-  // OpenAI — GPT-5.6 line (optional reasoning, 2026-07; replaces mini/nano naming with Luna/Terra/Sol tiers)
-  { id: 'gpt-5.6-luna',  provider: 'openai', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 1.00, output: 6.00, cachedInputRatio: 0.1 }, preferredFor: ['translation', 'format'], supportsVision: true, description: 'Cost-sensitive, high-volume tier of the GPT-5.6 family' },
-  { id: 'gpt-5.6-terra', provider: 'openai', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 2.50, output: 15.00, cachedInputRatio: 0.1 }, preferredFor: ['translation', 'refine', 'judge'], supportsVision: true, description: 'Balanced intermediate tier of the GPT-5.6 family' },
-  { id: 'gpt-5.6-sol',   provider: 'openai', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 5.00, output: 30.00, cachedInputRatio: 0.1 }, preferredFor: ['judge', 'coherence', 'refine'], discouragedFor: ['format'], supportsVision: true, description: 'Flagship GPT-5.6 tier for complex reasoning and review' },
-  // OpenAI — deprecated (superseded by GPT-5.6). Kept so pricing/context-window lookups stay
-  // correct for existing projects still configured with one of these; hidden from new-model
-  // pickers by default — see getSelectableModelIds's includeDeprecated option.
-  { id: 'gpt-4.1-mini', provider: 'openai', status: 'deprecated', reasoning: 'non_reasoning', contextWindow: 1_047_576, pricing: { input: 0.40, output: 1.60 }, preferredFor: ['translation', 'format'], description: 'Lightweight non-reasoning model for format and bulk tasks' },
-  { id: 'gpt-4.1', provider: 'openai', status: 'deprecated', reasoning: 'non_reasoning', contextWindow: 1_047_576, pricing: { input: 2.00, output: 8.00 }, preferredFor: ['translation', 'refine', 'judge'], description: 'Large-context non-reasoning model for detailed translation' },
-  { id: 'o4-mini', provider: 'openai', status: 'deprecated', reasoning: 'reasoning', contextWindow: 200_000, pricing: { input: 1.10, output: 4.40 }, preferredFor: ['refine', 'judge', 'coherence'], discouragedFor: ['format'], description: 'Compact reasoning model for review and coherence' },
-  { id: 'gpt-5-nano', provider: 'openai', status: 'deprecated', reasoning: 'optional', contextWindow: 128_000, pricing: { input: 0.05, output: 0.40 }, preferredFor: ['translation', 'format'], description: 'Ultra-fast optional-reasoning model for high-volume tasks' },
-  { id: 'gpt-5-mini', provider: 'openai', status: 'deprecated', reasoning: 'optional', contextWindow: 400_000, pricing: { input: 0.25, output: 2.00 }, preferredFor: ['translation', 'refine'], description: 'Fast optional-reasoning model for translation' },
-  { id: 'gpt-5', provider: 'openai', status: 'deprecated', reasoning: 'optional', contextWindow: 400_000, pricing: { input: 1.25, output: 10.00 }, preferredFor: ['translation', 'refine', 'judge'], description: 'Flagship GPT-5 model for quality translation and review' },
-  { id: 'gpt-5.4-mini', provider: 'openai', status: 'deprecated', reasoning: 'optional', contextWindow: 400_000, pricing: { input: 0.75, output: 4.50 }, preferredFor: ['translation', 'refine', 'judge'], description: 'Mid-tier snapshot with optional reasoning and large context' },
-  { id: 'gpt-5.4', provider: 'openai', status: 'deprecated', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 2.50, output: 15.00 }, preferredFor: ['judge', 'coherence', 'refine'], discouragedFor: ['format'], description: 'High-capacity snapshot for complex review tasks' },
-  // Anthropic (Claude 4 line — all support optional extended/adaptive thinking)
-  { id: 'claude-haiku-4-5-20251001', provider: 'anthropic', status: 'stable', reasoning: 'optional', contextWindow: 200_000, pricing: { input: 1.00, output: 5.00, cachedInputRatio: 0.1 }, preferredFor: ['translation', 'format'], supportsVision: true, description: 'Fast and cost-efficient for high-volume translation' },
-  { id: 'claude-sonnet-4-6',         provider: 'anthropic', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 3.00, output: 15.00, cachedInputRatio: 0.1 }, preferredFor: ['translation', 'refine'], supportsVision: true, description: 'Balanced quality and speed for translation and review' },
-  { id: 'claude-opus-4-7',           provider: 'anthropic', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 5.00, output: 25.00, cachedInputRatio: 0.1 }, preferredFor: ['refine'], discouragedFor: ['format'], supportsVision: true, description: 'Previous-generation Opus for deep analysis' },
-  // Anthropic — Claude 5 line (2026-07; Sonnet 5 reaches near-Opus quality at Sonnet cost)
-  { id: 'claude-sonnet-5', provider: 'anthropic', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 3.00, output: 15.00, cachedInputRatio: 0.1 }, preferredFor: ['translation', 'refine', 'judge', 'coherence'], supportsVision: true, description: 'Near-Opus quality coding/agentic performance at Sonnet cost' },
-  { id: 'claude-opus-4-8', provider: 'anthropic', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 5.00, output: 25.00, cachedInputRatio: 0.1 }, preferredFor: ['judge', 'coherence', 'refine'], discouragedFor: ['format'], supportsVision: true, description: 'Most capable Anthropic model for deep analysis and long-horizon review' },
-  // DeepSeek (v4 line — 1M context, optional reasoning effort)
-  // deepseek-chat / deepseek-reasoner retired 2026-07-24
-  { id: 'deepseek-v4-flash', provider: 'deepseek', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 0.14, output: 0.28, cachedInputRatio: 0.02 }, preferredFor: ['translation', 'format'], description: 'Extremely cost-effective with optional reasoning effort' },
-  { id: 'deepseek-v4-pro',   provider: 'deepseek', status: 'stable', reasoning: 'optional', contextWindow: 1_000_000, pricing: { input: 1.74, output: 3.48, cachedInputRatio: 0.033 }, preferredFor: ['refine', 'judge', 'coherence'], discouragedFor: ['format'], description: 'High-quality reasoning for review and coherence' },
-];
 
 export function getModelEntry(provider: ModelProvider, modelId: string): ModelEntry | undefined {
-  return MODEL_CATALOG.find((e) => e.provider === provider && e.id === modelId);
+  return catalogEntries().find((e) => e.provider === provider && e.id === modelId);
 }
 
-function getProviderCatalogEntries(
-  provider: ModelProvider,
-  options?: { includeDeprecated?: boolean },
-): ModelEntry[] {
-  return MODEL_CATALOG.filter(
-    (entry) => entry.provider === provider && (options?.includeDeprecated || entry.status !== 'deprecated'),
-  );
+/** Prezzo di listino per chiave «provider/modello», com'è nei log. */
+export function getListPricing(key: string): ModelPricing | undefined {
+  return catalogEntries().find((e) => `${e.provider}/${e.id}` === key)?.pricing;
 }
 
-export function getKnownModelIds(provider: ModelProvider, options?: { includeDeprecated?: boolean }): string[] {
-  return getProviderCatalogEntries(provider, options).map((entry) => entry.id);
+/** Non più offerto: sparito dall'elenco, oppure arrivato alla data di chiusura
+ *  prima di una nuova sincronizzazione. */
+export function isEntryUnavailable(entry: ModelEntry): boolean {
+  return entry.status === 'unavailable'
+    || (entry.shutdownDate !== undefined && entry.shutdownDate <= new Date().toISOString().slice(0, 10));
+}
+
+/** I modelli che il provider offre, dalla generazione più recente e poi dal meno
+ *  caro. Quelli non più disponibili restano nel catalogo solo per leggere nomi e
+ *  prezzi delle configurazioni e dello storico. */
+export function getOfferedEntries(provider: ModelProvider): ModelEntry[] {
+  return catalogEntries()
+    .filter((entry) => entry.provider === provider && !isEntryUnavailable(entry))
+    .sort(byGeneration);
+}
+
+/** I modelli attivati nelle Impostazioni, nello stesso ordine. Se quelli
+ *  attivati sono spariti tutti vale il meno caro: una scelta non è mai vuota. */
+function getEnabledEntries(provider: ModelProvider): ModelEntry[] {
+  const offered = getOfferedEntries(provider);
+  const chosen = useModelSelectionStore.getState().enabled[provider];
+  if (!chosen) return offered;
+  const enabled = offered.filter((entry) => chosen.includes(entry.id));
+  return enabled.length > 0 ? enabled : [...offered].sort(byPrice).slice(0, 1);
+}
+
+export function getEnabledModelIds(provider: ModelProvider): string[] {
+  return getEnabledEntries(provider).map((entry) => entry.id);
+}
+
+export function getKnownModelIds(provider: ModelProvider): string[] {
+  return getOfferedEntries(provider).map((entry) => entry.id);
 }
 
 export function getModelStatus(provider: ModelProvider, modelId: string): ModelStatus | undefined {
   return getModelEntry(provider, modelId)?.status;
+}
+
+/** Un modello configurato che il servizio non offre più. Solo dove l'elenco si
+ *  sincronizza un modello assente è una notizia: altrove l'elenco è parziale. */
+export function isModelUnavailable(provider: ModelProvider, modelId: string): boolean {
+  if (!modelId) return false;
+  const entry = getModelEntry(provider, modelId);
+  return entry ? isEntryUnavailable(entry) : provider === 'openai';
 }
 
 function getModelReasoning(provider: ModelProvider, modelId: string): ModelReasoningClass | undefined {
@@ -151,7 +124,7 @@ export function getModelUseCaseFit(
 ): ModelUseCaseFit | undefined {
   const entry = getModelEntry(provider, modelId);
   if (!entry) return undefined;
-  if (entry.preferredFor.includes(useCase)) return 'preferred';
+  if (entry.preferredFor?.includes(useCase)) return 'preferred';
   if (entry.discouragedFor?.includes(useCase)) return 'discouraged';
   return 'neutral';
 }
@@ -159,9 +132,8 @@ export function getModelUseCaseFit(
 export function getSelectableModelIds(
   provider: ModelProvider,
   ollamaModels?: string[],
-  options?: { includeDeprecated?: boolean },
 ): string[] {
-  return provider === 'ollama' ? (ollamaModels ?? []) : getKnownModelIds(provider, options);
+  return provider === 'ollama' ? (ollamaModels ?? []) : getEnabledModelIds(provider);
 }
 
 /** Same as `getSelectableModelIds`, filtered to models that accept an image
@@ -171,24 +143,36 @@ export function getSelectableModelIds(
 export function getVisionCapableModelIds(
   provider: ModelProvider,
   ollamaModels?: string[],
-  options?: { includeDeprecated?: boolean },
 ): string[] {
   if (provider === 'ollama') return ollamaModels ?? [];
-  return getProviderCatalogEntries(provider, options)
+  return getEnabledEntries(provider)
     .filter((entry) => entry.supportsVision)
     .map((entry) => entry.id);
 }
 
+/** Il modello proposto quando si passa a un servizio: il meno caro fra quelli attivati. */
+export function getDefaultModelId(
+  provider: ModelProvider,
+  ollamaModels?: string[],
+  options?: { visionOnly?: boolean },
+): string {
+  if (provider === 'ollama') return ollamaModels?.[0] ?? '';
+  const cheapest = getEnabledEntries(provider)
+    .filter((entry) => !options?.visionOnly || entry.supportsVision)
+    .sort(byPrice)[0];
+  return cheapest?.id ?? '';
+}
+
 /** Whether a provider can serve OCR at all (#220): Ollama always can (the
- *  user installs what they want), the others only if the catalog lists at
- *  least one vision-capable model. A provider that cannot is shown disabled
+ *  user installs what they want), the others only if at least one enabled
+ *  model reads images. A provider that cannot is shown disabled
  *  in the OCR picker instead of leading to a call that fails. */
 export function providerSupportsVision(provider: ModelProvider, ollamaModels?: string[]): boolean {
   if (provider === 'ollama') return true;
   return getVisionCapableModelIds(provider, ollamaModels).length > 0;
 }
 
-/** Ensures a stage's currently-selected model stays in its option list even if filtered out (e.g. deprecated). */
+/** Ensures a stage's currently-selected model stays in its option list even if filtered out (e.g. no longer available). */
 export function ensureModelInList(options: string[], currentModel: string): string[] {
   return !currentModel || options.includes(currentModel) ? options : [...options, currentModel];
 }
@@ -198,11 +182,6 @@ function inferReasoningFromModelId(
   modelId: string,
 ): ModelReasoningClass | undefined {
   const normalized = modelId.toLowerCase();
-  if (provider === 'openai') {
-    if (normalized.startsWith('o')) return 'reasoning';
-    if (normalized.startsWith('gpt-5')) return 'optional';
-    if (normalized.startsWith('gpt-4.1') || normalized.startsWith('gpt-4o')) return 'non_reasoning';
-  }
   if (provider === 'anthropic') {
     if (normalized.includes('haiku') || normalized.includes('sonnet') || normalized.includes('opus')) return 'optional';
   }

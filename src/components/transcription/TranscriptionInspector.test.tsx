@@ -37,7 +37,7 @@ function Harness({ viewer = viewerRef }: { viewer?: ViewerVersionRef | null }) {
       displayIndex={0} pageLabel={null} pageTotal={10} verified={false}
       document={document} workspace={workspace} viewerRef={viewer}
       ocrStarting={false} ocrReading={false} pageTitleShort="1" onStartOcr={vi.fn()}
-      onDocumentOcrProviderChange={vi.fn()} onDocumentOcrModelChange={vi.fn()} onDocumentOcrPromptChange={vi.fn()}
+      onDocumentOcrChoiceChange={vi.fn()} onDocumentOcrPromptChange={vi.fn()}
       ocrImage={{ edge: 2000, mode: 'optimized' }} onOcrImageModeChange={vi.fn()}
       notesTab={<p>contenuto delle note</p>}
       promptDraft={null} onPromptDraftChange={vi.fn()}

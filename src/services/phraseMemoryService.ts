@@ -3,7 +3,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { select } from './dbService';
 import { logOperation } from '../stores/operationLogStore';
 import { logger } from '../utils/logger';
-import type { EmbeddingModel, ModelProvider, PhraseMatch, TextProvenance } from '../types';
+import { resolveCallOptions } from '../models/callOptions';
+import type { EmbeddingModel, ModelProvider, PhraseMatch, ProviderRuntimeConfig, TextProvenance } from '../types';
 import { fetchEmbeddings } from './embeddingService';
 import { useConfigStore } from '../stores/configStore';
 import { useWorkspaceStore } from '../stores/workspaceStore';
@@ -239,6 +240,7 @@ function validateExtractedPairs(
 export async function extractPhraseMemoryPairs(options: {
   provider: ModelProvider;
   model: string;
+  modelOptions?: ProviderRuntimeConfig;
   prompt: string;
   sourceText: string;
   targetText: string;
@@ -265,6 +267,7 @@ export async function extractPhraseMemoryPairs(options: {
     const raw = await invoke<RawExtractedPairs>('extract_phrase_memory_pairs', {
       provider: options.provider,
       model: options.model,
+      providerOptions: resolveCallOptions(options.provider, options.model, options.modelOptions, 'memory') ?? null,
       prompt: options.prompt,
       sourceText: options.sourceText,
       targetText: options.targetText,

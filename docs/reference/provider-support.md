@@ -31,6 +31,34 @@ operazioni: verifica anche valutatore, rifinitura dei prompt ed eventuali
 servizi della memoria. Un server Ollama configurato su un altro computer
 riceve le richieste a quell’indirizzo.
 
+## Elenco dei modelli
+
+I modelli OpenAI si aggiornano con **Sincronizza modelli**, l’icona accanto a
+«Modelli» nella linguetta OpenAI. Serve la chiave. OpenAI dichiara quali modelli
+sono disponibili con quella chiave e le date di chiusura; prezzi, contesto e
+capacità vengono da [models.dev](https://models.dev), un catalogo pubblico
+mantenuto dalla comunità, che non riceve la chiave né i tuoi dati. L’elenco
+resta sul computer e vale anche senza rete, fino alla sincronizzazione
+successiva. Se una delle due fonti non risponde resta l’elenco in uso.
+
+- I modelli sono in ordine di generazione, dalla più recente, e poi dal meno caro.
+- La **spunta** accanto a ogni modello decide se compare nelle scelte del
+  programma. All’inizio sono attivi l’ultima generazione e i modelli già in uso;
+  quelli arrivati con una sincronizzazione vanno attivati. Uno almeno resta
+  attivo. Un modello in uso senza spunta resta scelto dov’è e continua a
+  funzionare.
+- Cambiando servizio viene proposto il meno caro fra quelli attivi.
+- Restano fuori i modelli che non producono solo testo, le varianti per un solo
+  mestiere e le copie datate dello stesso modello.
+- Un modello in chiusura mostra un’icona con la data.
+- Un modello non più disponibile esce dagli elenchi. Dove era in uso rimane il
+  suo nome con un avviso: il sostituto lo scegli tu.
+- Un prezzo che la fonte non dichiara compare come non disponibile e il costo
+  non viene stimato.
+
+Ordine e spunte valgono anche per Gemini, Anthropic e DeepSeek, il cui elenco è
+quello incluso nell’app. I modelli Ollama sono quelli installati e compaiono tutti.
+
 ## Endpoint personalizzati
 
 Un profilo Custom contiene nome, URL base, necessità di autenticazione e
@@ -62,7 +90,7 @@ server locale.
 Valuta un modello su passaggi rappresentativi del documento, considerando
 fedeltà, registro, rispetto del glossario, latenza e consumo. Mantieni gli
 stessi criteri mentre confronti le configurazioni. Disponibilità dei modelli,
-quote e tariffe dipendono dal servizio; il catalogo dell’app non sostituisce
+quote e tariffe dipendono dal servizio; l’elenco dell’app non sostituisce
 le condizioni del tuo account.
 
 Per errori di connessione, quota o risposta, consulta

@@ -114,21 +114,29 @@ editing, the bookmark saves the prompt under a name and the book opens the
 list of saved templates, with search. Templates are deleted from the language
 resources. A template whose scope is no longer recognised is left out of the
 list and named in a notice, without hiding the others. Prompt
-refinement sends the current text to a configured model and places a revised
-version in the field. It requires a connection and any credentials needed
+refinement sends the current text to the model chosen in **Settings → Models →
+Improve prompts**, the same throughout the app, and places a revised version in
+the field. It requires a connection and any credentials needed
 by the selected provider: without a key the command is off and its tooltip
 says which one is missing.
 
 ## Model parameters
 
 Each LLM stage selects its provider and model independently. Available controls
-depend on capabilities declared in the application.
+depend on the model. Opening a stage does not change its parameters.
 
 - **Temperature:** controls sampling variability without guaranteeing accuracy
   or repeatability. Supported ranges are 0–1 for Anthropic and 0–2 for Gemini,
   OpenAI and DeepSeek.
-- **Reasoning:** when requested for OpenAI or DeepSeek, the adapter omits
-  the temperature parameter.
+  “auto” means it is not sent and the service decides.
+- **Reasoning with OpenAI:** only the levels the model accepts are shown, and
+  the one shown is the one sent. “Off” appears only where reasoning can be
+  switched off. A level the model does not accept becomes the lowest accepted.
+- **Temperature with OpenAI:** it is used only with reasoning off, and only by
+  models that accept it; otherwise it is disabled, not sent, and the tooltip
+  says why. Where it can be used it starts from 0.
+- **Reasoning with DeepSeek:** when active, temperature is not sent.
+- **Anthropic limit:** the reasoning choice is not sent.
 - **Ollama:** provides context, generation and reasoning options according
   to the model. Advanced options must be a valid JSON object, such as
   `{ "num_ctx": 8192 }`.
@@ -137,6 +145,21 @@ depend on capabilities declared in the application.
 
 Invalid JSON does not replace the previous configuration. Check the meaning
 of service-specific options for the model you use.
+
+With OpenAI, where you have not chosen, reasoning starts from these levels:
+
+| Task | Starting level |
+| --- | --- |
+| First translation, revision | Low |
+| Formatting | Off |
+| Quality check and coherence | Medium |
+| Automatic reading (OCR) | Low |
+| Phrase extraction | Low |
+| Improve prompts | Low |
+
+Quality check and coherence share the same model and parameters. The parameters
+of automatic reading and phrase extraction are chosen in the workspace settings,
+below the respective model.
 
 ## DeepL Hybrid
 

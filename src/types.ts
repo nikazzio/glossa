@@ -402,7 +402,8 @@ export interface Annotation {
   createdAt: string;
 }
 export type ModelReasoningClass = 'reasoning' | 'non_reasoning' | 'optional';
-export type ModelStatus = 'stable' | 'preview' | 'deprecated';
+/** `unavailable`: il provider non lo offre più; resta per configurazioni e storico. */
+export type ModelStatus = 'stable' | 'preview' | 'unavailable';
 export type QualityRating = 'critical' | 'poor' | 'fair' | 'good' | 'excellent';
 export type ChunkStatus = 'ready' | 'processing' | 'completed' | 'error';
 export type DocumentLayoutPreference = 'auto' | 'standard' | 'book';
@@ -411,7 +412,7 @@ export type DocumentFormat = 'plain' | 'markdown';
 export type DocumentRenderProfile = 'plain-text' | 'markdown';
 export type ExperimentalImportMode = 'docx-markdown';
 export type OllamaThinkLevel = boolean | 'low' | 'medium' | 'high';
-export type ReasoningEffortLevel = 'none' | 'low' | 'medium' | 'high' | 'xhigh';
+export type ReasoningEffortLevel = 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export type StageRole = 'translation' | 'refine' | 'format' | 'deepl-translation';
 export type PipelineMode = 'standard' | 'editorial' | 'deepl-hybrid';
 export type PipelineRunStatus = 'idle' | 'running' | 'completed' | 'interrupted';
@@ -426,6 +427,13 @@ export interface Pipeline {
   lastRunConfig: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Un modello scelto fuori dalla pipeline, coi suoi parametri. */
+export interface ModelChoiceValue {
+  provider: ModelProvider;
+  model: string;
+  options?: ProviderRuntimeConfig;
 }
 
 export interface OllamaConfig {
@@ -748,10 +756,13 @@ export type Workspace = {
   memoryExtractorProvider: ModelProvider;
   memoryExtractorModel: string;
   memoryExtractorPrompt: string;
+  /** Assenti = valori di partenza del lavoro. */
+  memoryExtractorOptions?: ProviderRuntimeConfig;
   /** Cascata OCR (#220): '' significa «nessun default a questo livello». */
   ocrDefaultProvider: ModelProvider | '';
   ocrDefaultModel: string;
   ocrDefaultPrompt: string;
+  ocrOptions?: ProviderRuntimeConfig;
   /** La lettura automatica chiede le note come note a piè di pagina e le
    *  sposta nella scheda Note, lasciando il testo pulito. */
   ocrSeparateNotes: boolean;

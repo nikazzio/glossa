@@ -27,7 +27,7 @@ pub fn openai() -> OpenAiCompatibleProvider {
         id: "openai",
         display_name: "OpenAI",
         base_url: "https://api.openai.com/v1".to_string(),
-        test_model: "gpt-4.1-mini",
+        test_model: "gpt-6-luna",
         use_responses_api: true,
     }
 }
@@ -198,24 +198,17 @@ impl OpenAiCompatibleProvider {
         }
     }
 
-    /// True when reasoning effort is explicitly configured for this request.
-    fn reasoning_requested(&self, req: &LlmRequest<'_>) -> bool {
+    /// The configured reasoning effort, when it is one the service knows.
+    /// OpenAI also takes `none` (reasoning off) and `max`; which levels a model
+    /// accepts is resolved by the frontend from the model list.
+    fn reasoning_effort<'a>(&self, req: &'a LlmRequest<'_>) -> Option<&'a str> {
         self.openai_cache_config(req)
             .and_then(|cfg| cfg.reasoning_effort.as_deref())
-            .is_some_and(|e| matches!(e, "low" | "medium" | "high" | "xhigh"))
-    }
-
-    /// True when this request should use the Responses API.
-    /// GPT-5 family models only support the Responses API endpoint.
-    /// Other OpenAI models use Chat Completions when reasoning is not requested
-    /// (Chat Completions gives reliable cross-call prefix caching without
-    /// `previous_response_id`).
-    /// DeepSeek and other compat providers: always false.
-    fn use_responses_api_for(&self, req: &LlmRequest<'_>) -> bool {
-        if !self.use_responses_api {
-            return false;
-        }
-        req.model.starts_with("gpt-5") || self.reasoning_requested(req)
+            .filter(|effort| match *effort {
+                "low" | "medium" | "high" | "xhigh" => true,
+                "none" | "max" => self.id == "openai",
+                _ => false,
+            })
     }
 
     /// Schema-constrained direct responses are supported by OpenAI, but not by
@@ -227,29 +220,25 @@ impl OpenAiCompatibleProvider {
 
     /// Attaches reasoning effort to the request body.
     /// Responses API → `reasoning.effort`; Chat Completions → `reasoning_effort`.
-    /// No-op when effort is unset or not one of: low, medium, high, xhigh.
     fn apply_reasoning_effort(&self, req: &LlmRequest<'_>, body: &mut Value) {
-        let Some(effort) = self
-            .openai_cache_config(req)
-            .and_then(|cfg| cfg.reasoning_effort.as_deref())
-            .filter(|e| matches!(*e, "low" | "medium" | "high" | "xhigh"))
-        else {
+        let Some(effort) = self.reasoning_effort(req) else {
             return;
         };
-
-        if self.use_responses_api_for(req) {
+        if self.use_responses_api {
             body["reasoning"] = serde_json::json!({ "effort": effort });
         } else {
             body["reasoning_effort"] = Value::String(effort.to_string());
         }
     }
 
-    /// Attaches `temperature` to the request body, but only when reasoning is
-    /// effectively off — GPT-5.x rejects the parameter outright while actively
-    /// reasoning, and DeepSeek-v4 thinking mode silently ignores it, so sending
-    /// it there would be misleading (looks configured, has zero effect).
+    /// Attaches `temperature` to the request body, but only when no reasoning
+    /// is requested — OpenAI rejects the parameter while reasoning, and
+    /// DeepSeek-v4 thinking mode silently ignores it.
     fn apply_temperature(&self, req: &LlmRequest<'_>, body: &mut Value) {
-        if self.reasoning_requested(req) {
+        if self
+            .reasoning_effort(req)
+            .is_some_and(|effort| effort != "none")
+        {
             return;
         }
         if let Some(temperature) = self
@@ -557,7 +546,7 @@ impl LlmProvider for OpenAiCompatibleProvider {
     }
 
     async fn call(&self, client: &Client, req: &LlmRequest<'_>) -> Result<LlmResponse, String> {
-        if self.use_responses_api_for(req) {
+        if self.use_responses_api {
             return self.call_responses(client, req).await;
         }
 
@@ -629,7 +618,7 @@ impl LlmProvider for OpenAiCompatibleProvider {
         client: &Client,
         req: &LlmRequest<'_>,
     ) -> Result<reqwest::Response, String> {
-        if self.use_responses_api_for(req) {
+        if self.use_responses_api {
             return self.build_responses_streaming_request(client, req).await;
         }
 
@@ -735,6 +724,26 @@ mod temperature_tests {
     }
 
     #[test]
+    fn sends_every_openai_level_including_off_and_max() {
+        let prov = openai();
+        for effort in ["none", "low", "medium", "high", "xhigh", "max"] {
+            let req = request_with(Some(openai_config(Some(effort), None)));
+            let mut body = serde_json::json!({});
+            prov.apply_reasoning_effort(&req, &mut body);
+            assert_eq!(body["reasoning"]["effort"], effort);
+        }
+    }
+
+    #[test]
+    fn sends_temperature_with_reasoning_off() {
+        let prov = openai();
+        let req = request_with(Some(openai_config(Some("none"), Some(0.3))));
+        let mut body = serde_json::json!({});
+        prov.apply_temperature(&req, &mut body);
+        assert_eq!(body["temperature"], serde_json::json!(0.3_f32));
+    }
+
+    #[test]
     fn clamps_out_of_range_temperature() {
         let prov = openai();
         let req = request_with(Some(openai_config(None, Some(5.0))));
@@ -766,7 +775,7 @@ mod ocr_cache_key_tests {
                 media_type: "image/jpeg".to_string(),
             },
         );
-        let options = crate::ocr::handler::ocr_provider_options();
+        let options = crate::ocr::handler::ocr_provider_options(None);
         let req = LlmRequest {
             model: "gpt-5.6-terra",
             structured: &structured,

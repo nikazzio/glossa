@@ -188,3 +188,15 @@ describe('withRetry', () => {
     expect(fn).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('rejected requests', () => {
+  it.each(['400 Bad Request', '404 Not Found'])('does not repeat a request rejected with %s', async (status) => {
+    const call = vi.fn().mockRejectedValue(new Error(`OpenAI API error (${status}): rejected`));
+    await expect(withRetry(call, { baseDelayMs: 1 })).rejects.toThrow();
+    expect(call).toHaveBeenCalledOnce();
+  });
+
+  it('says that the model is not available after a 404', () => {
+    expect(friendlyError('OpenAI API error (404 Not Found): model or endpoint not found')).toMatch(/Model not available/);
+  });
+});

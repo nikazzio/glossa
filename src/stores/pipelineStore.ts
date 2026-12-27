@@ -7,7 +7,7 @@ import type {
   ModelProvider,
   WorkLanguages,
 } from '../types';
-import { DEFAULT_STAGES, DEFAULT_JUDGE_PROMPT, DEFAULT_COHERENCE_PROMPT, DEFAULT_WORK_BRIEF, DEFAULT_WORK_LANGUAGES } from '../constants';
+import { DEFAULT_JUDGE_MODEL, DEFAULT_STAGES, DEFAULT_TRANSLATION_MODEL, DEFAULT_JUDGE_PROMPT, DEFAULT_COHERENCE_PROMPT, DEFAULT_WORK_BRIEF, DEFAULT_WORK_LANGUAGES } from '../constants';
 import { buildStagesForMode } from '../pipeline/pipelineModes';
 import { getGlossaryEntries } from '../services/glossaryService';
 import { useWorkspaceStore } from './workspaceStore';
@@ -48,7 +48,7 @@ const DEFAULT_PIPELINE_CONFIG: PipelineConfig = {
   mode: 'standard',
   stages: buildStagesForMode('standard', DEFAULT_STAGES),
   judgePrompt: DEFAULT_JUDGE_PROMPT,
-  judgeModel: 'gpt-5.6-terra',
+  judgeModel: DEFAULT_JUDGE_MODEL,
   judgeProvider: 'openai',
   glossary: [],
   assignedGlossaryId: null,
@@ -171,7 +171,7 @@ export const usePipelineStore = create<PipelineState>((set) => ({
             name: 'New Stage',
             role: 'translation' as const,
             prompt: '',
-            model: 'gpt-5.4-nano',
+            model: DEFAULT_TRANSLATION_MODEL,
             provider: 'openai' as ModelProvider,
             enabled: true,
           },

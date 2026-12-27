@@ -773,7 +773,7 @@ giudizio, scheda OCR della trascrizione) ha la stessa forma: una `PanelSection`
 con il **Modello** (fornitore + modello + lucchetto su una riga, comandi di
 taratura sotto, opzioni del fornitore come righe con interruttore) e una sezione
 **Prompt** (carta tenue e bordo verde; espandi e modifica fuori dalla bozza, conferma/annulla nella bozza). Nella configurazione della pipeline la sezione
-Modello è una sola, `ModelSection`, per fasi e giudizio. Nessun testo di
+Modello è una sola, `ModelSection`, per fasi e giudizio; altrove (OCR, memoria, «Migliora prompt») è `ModelChoice`. Entrambe usano `ModelTuningRow` per ragionamento e temperatura e `UnavailableModelNote`, la riga di avviso sotto un modello non più disponibile. Nessun testo di
 spiegazione fisso: il perché sta nei suggerimenti dei titoli, delle righe e dei
 comandi, e un comando spento dice il motivo («Modifica prompt — esistono già
 traduzioni», «Rifinisci… — manca la chiave di X»). Le icone di categoria della

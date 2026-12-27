@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { ModelProvider, PromptTemplate, PromptTemplateContext } from '../../types';
 import type { SaveTemplateFn } from '../../stores/promptTemplateStore';
-import { llmService } from '../../services/llmService';
+import { usePromptRefinement } from '../../hooks/usePromptRefinement';
 import { FIELD_MONO_CLASSNAME, IconButton } from '../ui';
 import { PromptCard } from './PromptCard';
 import { PromptTemplateMenus } from './PromptTemplateMenus';
@@ -23,11 +23,9 @@ interface PipelinePromptEditorProps {
   onConfirm: (text: string, template?: PromptTemplate) => void;
   defaultValue?: string;
   disabledReason?: string;
-  provider: ModelProvider;
-  model: string;
-  canRefine: boolean;
-  refineLabel: string;
-  refineDisabledReason: string;
+  /** Servizio e modello da salvare con un template creato da qui. */
+  provider?: ModelProvider;
+  model?: string;
   /** Sotto il testo, dentro la stessa carta: impostazioni che riguardano solo questo prompt. */
   footer?: ReactNode;
   /** Il testo non può essere confermato vuoto. */
@@ -39,14 +37,14 @@ interface PipelinePromptEditorProps {
 }
 
 export function PipelinePromptEditor({ label, hint, value, placeholder, templates, templateContext,
-  saveTemplate, onConfirm, defaultValue, disabledReason, provider, model, canRefine, refineLabel,
-  refineDisabledReason, footer, required = false, requiredPlaceholders = [], extraActions }: PipelinePromptEditorProps) {
+  saveTemplate, onConfirm, defaultValue, disabledReason, provider, model, footer, required = false, requiredPlaceholders = [], extraActions }: PipelinePromptEditorProps) {
   const { t } = useTranslation();
   const id = useId();
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [template, setTemplate] = useState<PromptTemplate | undefined>();
   const [expanded, setExpanded] = useState(false);
+  const refinement = usePromptRefinement();
   const [refining, setRefining] = useState(false);
   const editing = draft !== null;
   // Senza testo il segnaposto non deve leggersi come contenuto già scritto.
@@ -69,25 +67,23 @@ export function PipelinePromptEditor({ label, hint, value, placeholder, template
     cancel();
   };
   const refine = async () => {
-    if (draft === null || !draft.trim() || blocked || !canRefine || !model) return;
+    if (draft === null || !draft.trim() || blocked || refinement.blockedReason) return;
     setRefining(true);
     try {
-      setDraft(await llmService.refinePrompt(draft, provider, model, templateContext));
+      setDraft(await refinement.refine(draft, templateContext));
       toast.success(t('pipeline.refined'));
     } catch (error: unknown) {
       logger.warn('pipeline.refine_failed', { message: errorMessage(error) });
       toast.error(t('pipeline.refineFailed'));
     } finally { setRefining(false); }
   };
-  const refineCommand = t('pipeline.refinePromptWithModel', { model: refineLabel });
-
   const source = describePromptSource(draft ?? value, templates, defaultValue);
 
   return <PromptCard label={label} hint={hint} meta={<PromptSourceLabel source={source} />} actions={editing ? <>
     {extraActions}
     <fieldset disabled={blocked} className="flex items-center gap-1">
-      <IconButton size="sm" title={canRefine ? refineCommand : `${refineCommand} — ${refineDisabledReason}`}
-        disabled={!canRefine || !draft.trim() || !model} onClick={() => void refine()}>
+      <IconButton size="sm" title={refinement.title}
+        disabled={refinement.blockedReason !== null || !draft.trim()} onClick={() => void refine()}>
         {refining ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
       </IconButton>
       <PromptTemplateMenus templates={templates} value={draft} templateContext={templateContext}

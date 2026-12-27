@@ -1,16 +1,21 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   ensureModelInList,
+  getDefaultModelId,
   getKnownModelIds,
   getMissingPricingModels,
+  getModelEntry,
   getResolvedModelReasoning,
   getSelectableModelIds,
-  MODEL_CATALOG,
+  isModelUnavailable,
   MODEL_PROVIDER_ORDER,
 } from './catalog';
+import { useModelSelectionStore } from '../stores/modelSelectionStore';
 import type { ModelProvider } from '../types';
 
-describe('MODEL_CATALOG', () => {
+describe('model catalog', () => {
+  beforeEach(() => useModelSelectionStore.setState({ enabled: {} }));
+
   it('has pricing for every non-ollama model in the known provider catalog', () => {
     const modelOptions = Object.fromEntries(
       MODEL_PROVIDER_ORDER.map((provider) => [provider, getKnownModelIds(provider)]),
@@ -37,28 +42,44 @@ describe('MODEL_CATALOG', () => {
   });
 
   it('falls back to provider-specific inference for unknown ids', () => {
-    expect(getResolvedModelReasoning('openai', 'gpt-5-unknown')).toBe('optional');
-    expect(getResolvedModelReasoning('openai', 'o9-mini')).toBe('reasoning');
+    expect(getResolvedModelReasoning('gemini', 'gemini-9-pro')).toBe('optional');
+    expect(getResolvedModelReasoning('openai', 'gpt-unknown')).toBeUndefined();
   });
 
-  it('excludes deprecated models from the default selectable list', () => {
+  it('lists the newest generation first, then the cheapest', () => {
     const ids = getKnownModelIds('openai');
-    expect(ids).not.toContain('gpt-4.1-mini');
-    expect(ids).not.toContain('gpt-5');
-    expect(ids).toContain('gpt-5.6-sol');
+    expect(ids.slice(0, 6)).toEqual(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-luna']);
   });
 
-  it('includes deprecated models when explicitly requested', () => {
-    const ids = getKnownModelIds('openai', { includeDeprecated: true });
-    expect(ids).toContain('gpt-4.1-mini');
-    expect(ids).toContain('gpt-5.6-sol');
+  it('offers only the enabled models and proposes the cheapest of them', () => {
+    useModelSelectionStore.setState({ enabled: { openai: ['gpt-5.6-sol', 'gpt-6.1-terra'] } });
+    expect(getSelectableModelIds('openai')).toEqual(['gpt-6.1-terra', 'gpt-5.6-sol']);
+    expect(getDefaultModelId('openai')).toBe('gpt-6.1-terra');
   });
 
-  it('resolves real pricing and context window for a deprecated model', () => {
-    const entry = MODEL_CATALOG.find((e) => e.provider === 'openai' && e.id === 'gpt-4.1-mini');
-    expect(entry?.status).toBe('deprecated');
-    expect(entry?.contextWindow).toBe(1_047_576);
-    expect(entry?.pricing).toEqual({ input: 0.40, output: 1.60 });
+  it('falls back to the cheapest model when every enabled one is gone', () => {
+    useModelSelectionStore.setState({ enabled: { openai: ['gpt-5-nano'] } });
+    expect(getSelectableModelIds('openai')).toEqual(['gpt-6-luna']);
+  });
+
+  it('does not offer a model that is no longer available but still knows its price', () => {
+    expect(getKnownModelIds('openai')).not.toContain('gpt-5-nano');
+    const entry = getModelEntry('openai', 'gpt-5-nano');
+    expect(entry?.status).toBe('unavailable');
+    expect(entry?.pricing).toEqual({ input: 0.05, output: 0.4 });
+  });
+
+  it('stops offering a model on its closing date, even without a new sync', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2027-01-13T12:00:00Z'));
+      expect(getKnownModelIds('openai')).toContain('gpt-4o');
+      vi.setSystemTime(new Date('2027-01-14T12:00:00Z'));
+      expect(getKnownModelIds('openai')).not.toContain('gpt-4o');
+      expect(isModelUnavailable('openai', 'gpt-4o')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('ensureModelInList appends a missing current model without duplicating an existing one', () => {

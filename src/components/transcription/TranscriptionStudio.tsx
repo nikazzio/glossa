@@ -302,8 +302,7 @@ export function TranscriptionStudio({ documentId, onBack }: TranscriptionStudioP
             ocrReading={isPageReading}
             pageTitleShort={String(displayIndex + 1)}
             onStartOcr={() => void ocr.start()}
-            onDocumentOcrProviderChange={ocr.changeProvider}
-            onDocumentOcrModelChange={ocr.changeModel}
+            onDocumentOcrChoiceChange={ocr.changeChoice}
             onDocumentOcrPromptChange={ocr.changePrompt}
             ocrImage={ocr.image}
             onOcrImageModeChange={ocr.changeImageMode}

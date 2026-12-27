@@ -531,7 +531,7 @@ mod tests {
                 media_type: "image/jpeg".to_string(),
             },
         );
-        let options = crate::ocr::handler::ocr_provider_options();
+        let options = crate::ocr::handler::ocr_provider_options(None);
         let req = LlmRequest {
             model: "claude-test",
             structured: &structured,

@@ -1,5 +1,5 @@
 import type { ModelProvider, PipelineMode, PipelineStageConfig, StageRole } from '../types';
-import { DEFAULT_DEEPL_STAGE_OPTIONS } from '../constants';
+import { DEFAULT_DEEPL_STAGE_OPTIONS, DEFAULT_TRANSLATION_MODEL } from '../constants';
 
 interface StageTemplate {
   id: string;
@@ -56,7 +56,7 @@ function buildStage(template: StageTemplate, existing?: PipelineStageConfig): Pi
     name: template.name,
     role: template.role,
     prompt: existing?.prompt ?? template.defaultPrompt,
-    model: existing?.model ?? (template.defaultProvider === 'deepl' ? '' : 'gpt-5.4-nano'),
+    model: existing?.model ?? (template.defaultProvider === 'deepl' ? '' : DEFAULT_TRANSLATION_MODEL),
     provider: existing?.provider ?? (template.defaultProvider ?? 'openai'),
     customProviderId: existing?.customProviderId,
     enabled: true,

@@ -43,8 +43,8 @@ describe('riepilogo della trascrizione', () => {
       averageDurationMs: 20_000, lastAt: '2026-11-22T12:30:00Z',
       models: ['OpenAI gpt-5.6-terra'],
     });
-    const fullRead = (4000 * 2.5 + 1000 * 15) / 1_000_000;
-    const cachedRead = (2000 * 2.5 + 2000 * 0.25 + 1000 * 15) / 1_000_000;
+    const fullRead = (4000 * 2 + 1000 * 12) / 1_000_000;
+    const cachedRead = (2000 * 2 + 2000 * 0.2 + 1000 * 12) / 1_000_000;
     expect(summary.ocr.costUsd).toBeCloseTo(fullRead + cachedRead + 0.01, 10);
     expect(summary.page).toMatchObject({ runs: 2, errors: 0, pagesRead: 1, rereads: 1 });
     expect(summary.page.costUsd).toBeCloseTo(fullRead + cachedRead, 10);

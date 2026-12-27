@@ -18,6 +18,9 @@ import type { ViewerVersionRef } from './libraryService';
 import { hasLocalPage, type CacheRequest } from './cacheService';
 import { isImportUrl, PAGE_NOT_EXTRACTED } from './importedCopies';
 import type { Workspace } from '../types';
+import { resolveCallOptions } from '../models/callOptions';
+import { usePricingStore } from '../stores/pricingStore';
+import { currentPricing } from '../utils/operationLogStats';
 import { useConfigStore } from '../stores/configStore';
 
 /**
@@ -37,7 +40,7 @@ import { useConfigStore } from '../stores/configStore';
  * nello stesso modo e resta fuori da questo primo giro.
  */
 
-type OcrWorkspace = Pick<Workspace, 'ocrDefaultPrompt' | 'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrSeparateNotes'>;
+type OcrWorkspace = Pick<Workspace, 'ocrDefaultPrompt' | 'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrOptions' | 'ocrSeparateNotes'>;
 
 export type OcrUnavailableReason = 'noDigitization' | 'needsExtractedPages' | 'noModelConfigured';
 
@@ -142,6 +145,8 @@ async function buildPageInput(params: BuildPageInputParams): Promise<OcrPageJobI
     prompt: settings.prompt,
     provider: settings.provider,
     model: settings.model,
+    providerOptions: resolveCallOptions(settings.provider, settings.model, settings.options, 'ocr') ?? null,
+    pricing: currentPricing(settings.provider, settings.model, usePricingStore.getState().overrides) ?? null,
     ollamaBaseUrl: settings.provider === 'ollama' ? useConfigStore.getState().ollamaBaseUrl : null,
     imageEdge: image.edge,
     localRequests,

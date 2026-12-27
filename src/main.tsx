@@ -2,6 +2,8 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import { initDatabase } from './services/dbService.ts';
+import { loadSavedModelCatalog } from './services/modelCatalogService.ts';
+import { initialiseModelSelection } from './services/modelSelectionService.ts';
 import i18n from './i18n';
 import './index.css';
 
@@ -33,6 +35,8 @@ const root = createRoot(document.getElementById('root')!);
 // the rest of the app uses.
 async function boot(): Promise<void> {
   await initDatabase();
+  await loadSavedModelCatalog();
+  await initialiseModelSelection();
   root.render(
     <StrictMode>
       <App />

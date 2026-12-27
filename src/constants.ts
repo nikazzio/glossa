@@ -1,6 +1,8 @@
 import type { PipelineStageConfig } from './types';
-import { MODEL_CATALOG } from './models/catalog';
-import type { ModelProvider } from './types';
+import type { ModelChoiceValue, ModelProvider } from './types';
+
+/** Modello iniziale di ogni fase nuova. */
+export const DEFAULT_TRANSLATION_MODEL = 'gpt-6-luna';
 
 export const DEFAULT_STAGES: PipelineStageConfig[] = [
   {
@@ -8,11 +10,14 @@ export const DEFAULT_STAGES: PipelineStageConfig[] = [
     name: 'Translation',
     role: 'translation',
     prompt: 'Translate the text accurately.',
-    model: 'gpt-5.4-nano',
+    model: DEFAULT_TRANSLATION_MODEL,
     provider: 'openai',
     enabled: true,
   },
 ];
+
+/** Modello iniziale di controllo qualità e coerenza. */
+export const DEFAULT_JUDGE_MODEL = 'gpt-5.6-terra';
 
 export const DEFAULT_JUDGE_PROMPT =
   'Audit the translation exhaustively: verify accuracy against the source sentence by sentence, glossary adherence for every glossary term, grammar, and fluency. Report every concrete issue you find, however small. For recurring issues, report each occurrence separately.';
@@ -21,7 +26,7 @@ export const DEFAULT_COHERENCE_PROMPT =
   'Check for terminology consistency, narrative continuity, and glossary adherence across segment boundaries.';
 
 export const DEFAULT_MEMORY_EXTRACTOR_PROVIDER: ModelProvider = 'openai';
-export const DEFAULT_MEMORY_EXTRACTOR_MODEL = 'gpt-5.4-nano';
+export const DEFAULT_MEMORY_EXTRACTOR_MODEL = 'gpt-6-luna';
 export const DEFAULT_MEMORY_EXTRACTOR_PROMPT = `Extract phrase-memory pairs from an original source chunk and its final translation.
 
 Return only JSON in this shape:
@@ -34,6 +39,9 @@ Rules:
 - Keep the pairs in source-text order.
 - Do not invent, normalize, paraphrase, translate, or repair text.
 - Use confidence from 0 to 1. Return {"pairs":[]} if no reliable pairs exist.`;
+
+/** Il modello che riscrive i prompt finché non se ne sceglie un altro. */
+export const DEFAULT_PROMPT_REFINEMENT: ModelChoiceValue = { provider: 'openai', model: 'gpt-6-luna' };
 
 // OCR/HTR (#220). Same default as the memory extractor: a workspace is
 // never left with an empty picker, so the locked select in the Studio has a
@@ -49,13 +57,6 @@ export const DEFAULT_OCR_PROMPT = `Transcribe the text visible in the image. Pre
 // losing legibility for most printed/handwritten sources.
 export const OCR_IMAGE_EDGES = [1500, 2000, 2500, 3000] as const;
 export const DEFAULT_OCR_IMAGE_EDGE = 2000;
-
-// Derived from MODEL_CATALOG — edit catalog.ts to update prices
-export const MODEL_PRICING: Record<string, { input: number; output: number; cachedInputRatio?: number }> = Object.fromEntries(
-  MODEL_CATALOG
-    .filter((e) => e.pricing)
-    .map((e) => [`${e.provider}/${e.id}`, e.pricing!]),
-);
 
 /** Contesto di traduzione di partenza: sostituisce la vecchia coppia predefinita
  *  inglese → italiano, così il campo non è mai vuoto. */

@@ -3,7 +3,8 @@ import { contentHash, recordFact } from './provenanceService';
 import { followNotesToText } from './transcriptionNotesService';
 import { logger } from '../utils/logger';
 import { DEFAULT_OCR_PROMPT } from '../constants';
-import type { ModelProvider, Workspace } from '../types';
+import type { ModelProvider, ProviderRuntimeConfig, Workspace } from '../types';
+import { parseProviderOptions } from '../utils/providerOptions';
 
 /**
  * Il documento di trascrizione: contenuto per pagina/segmento, stato
@@ -36,6 +37,8 @@ export interface TranscriptionDocument {
   ocr_provider: string | null;
   ocr_model: string | null;
   ocr_prompt: string | null;
+  /** Ragionamento e temperatura, solo insieme al servizio del documento (JSON). */
+  ocr_options?: string | null;
 }
 
 export interface TranscriptionSegment {
@@ -111,7 +114,7 @@ export async function getDocument(documentId: string): Promise<TranscriptionDocu
  *  campo significa «torna a ereditare dal workspace». */
 export async function updateDocumentOcrSettings(
   documentId: string,
-  updates: Partial<{ ocrProvider: string | null; ocrModel: string | null; ocrPrompt: string | null }>,
+  updates: Partial<{ ocrProvider: string | null; ocrModel: string | null; ocrPrompt: string | null; ocrOptions: string | null }>,
 ): Promise<void> {
   const sets: string[] = [];
   const params: unknown[] = [];
@@ -127,6 +130,10 @@ export async function updateDocumentOcrSettings(
   if (updates.ocrPrompt !== undefined) {
     sets.push(`ocr_prompt = $${index++}`);
     params.push(updates.ocrPrompt || null);
+  }
+  if (updates.ocrOptions !== undefined) {
+    sets.push(`ocr_options = $${index++}`);
+    params.push(updates.ocrOptions);
   }
   if (sets.length === 0) return;
   params.push(documentId);
@@ -475,6 +482,7 @@ export interface ResolvedOcrSettings {
   prompt: string;
   provider: ModelProvider | '';
   model: string;
+  options: ProviderRuntimeConfig | undefined;
 }
 
 /** Tutto per documento, con il workspace come punto di partenza: il prompt
@@ -482,11 +490,13 @@ export interface ResolvedOcrSettings {
  *  documento e per nessun altro. Per riusarlo altrove si salva nella libreria
  *  dei prompt (scelta di Niki, 22 settembre 2026). */
 export function resolveOcrSettings(
-  document: Pick<TranscriptionDocument, 'ocr_provider' | 'ocr_model' | 'ocr_prompt'>,
-  workspace: Pick<Workspace, 'ocrDefaultPrompt' | 'ocrDefaultProvider' | 'ocrDefaultModel'>,
+  document: Pick<TranscriptionDocument, 'ocr_provider' | 'ocr_model' | 'ocr_prompt' | 'ocr_options'>,
+  workspace: Pick<Workspace, 'ocrDefaultPrompt' | 'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrOptions'>,
 ): ResolvedOcrSettings {
   const prompt = document.ocr_prompt || workspace.ocrDefaultPrompt || DEFAULT_OCR_PROMPT;
   const provider = (document.ocr_provider || workspace.ocrDefaultProvider || '') as ModelProvider | '';
-  const model = document.ocr_model || workspace.ocrDefaultModel || '';
-  return { prompt, provider, model };
+  // Modello e parametri seguono chi ha scelto il servizio: mai quelli di un altro.
+  const model = (document.ocr_provider ? document.ocr_model : workspace.ocrDefaultModel) ?? '';
+  const options = document.ocr_provider ? parseProviderOptions(document.ocr_options) : workspace.ocrOptions;
+  return { prompt, provider, model, options };
 }

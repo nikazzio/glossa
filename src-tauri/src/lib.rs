@@ -13,6 +13,7 @@ mod keystore;
 mod languages;
 mod library_merge;
 mod llm;
+mod model_catalog;
 mod ocr;
 mod optimize;
 mod pdfpages;
@@ -181,6 +182,9 @@ pub fn run() {
             languages::languages_fetch_sources,
             languages::languages_read_saved,
             languages::languages_save,
+            model_catalog::model_catalog_fetch_sources,
+            model_catalog::model_catalog_read_saved,
+            model_catalog::model_catalog_save,
             llm::pipeline::compute_blobs,
             llm::pipeline::run_stage,
             llm::pipeline::run_stage_stream,

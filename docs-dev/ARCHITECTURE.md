@@ -567,12 +567,52 @@ linguette, nella fila comune `TabStrip`: `appearance`, `library`,
 schede con argomenti diversi usano `SettingsSubTabs` (sotto-linguette in stato
 locale): Aspetto (interfaccia, documento, evidenziazioni), Biblioteca (ritmi di
 rete, biblioteche, immagini), Modelli (un provider per linguetta, provider
-personalizzato, prezzi), Dati (cartelle e deposito, cache di rete, backup). Ogni
+personalizzato, «Migliora prompt», prezzi), Dati (cartelle e deposito, cache di rete, backup). Ogni
 scheda legge da sé i propri store; le scelte esclusive sono `SettingChoiceRow`
 (`ChoiceDots` con il nome della scelta) o `Select`. La bozza di un profilo di
 rete vive nella finestra e non nella scheda, perché la scheda si smonta
 cambiando linguetta, e il profilo in modifica si ritrova dalla bozza al rientro.
 Il controllo pre-avvio con problemi apre direttamente Modelli.
+
+**Catalogo dei modelli.** `modelCatalogStore` tiene le voci in uso e le funzioni
+sincrone di `models/catalog.ts` lo leggono. Parte dall'elenco incluso
+(`models/bundled.ts`; OpenAI in `models/data/openai.json`, stesso formato
+dell'elenco sincronizzato) e `main.tsx`, prima del primo disegno, lo sostituisce
+con quello salvato in `<dati>/models/openai.json`, se è più recente. «Sincronizza modelli»
+(`modelCatalogService.syncOpenAiModels`): Rust (`model_catalog.rs`) legge la
+chiave e scarica in parallelo `GET /v1/models` e `https://models.dev/api.json`,
+di cui restituisce solo la sezione OpenAI; la chiave va solo a OpenAI.
+TypeScript valida e unisce (`models/sync.ts`), Rust salva con file temporaneo.
+Se un passo fallisce non cambia nulla. Un modello è selezionabile se compare in
+entrambe le fonti e non è una variante specialistica, una copia datata o un
+alias. Un
+modello sparito, o arrivato alla data di chiusura, è non disponibile (`isEntryUnavailable`): non si propone, ma nome e prezzo
+servono a configurazioni e storico. `isModelUnavailable` decide l'avviso
+(`UnavailableModelNote`) in ogni scelta; `modelSelectOptions` tiene sempre in
+elenco il modello configurato.
+
+**Modelli attivati.** `modelSelectionStore` (localStorage) tiene per provider i
+modelli con la spunta. `getOfferedEntries` è l'elenco completo, per generazione
+(`models/order.ts`) e poi prezzo; `getSelectableModelIds` e
+`getVisionCapableModelIds` ne danno solo gli attivati; `getDefaultModelId` è il
+meno caro fra questi, proposto cambiando servizio. Al primo avvio
+`initialiseModelSelection` attiva l'ultima generazione e i modelli in uso nel
+database. Una sincronizzazione non attiva nulla. Ollama resta fuori: vale
+l'elenco dei modelli installati.
+
+**Parametri di una chiamata.** `models/callOptions.ts` è la sola fonte per
+OpenAI: da modello, lavoro (`ModelTask`) e scelta salvata ricava livello di
+ragionamento e temperatura, uguali per interfaccia (`getModelTuning`) e
+richiesta (`resolveCallOptions`, applicata nei servizi al momento dell'invio).
+Il livello parte sempre esplicito, `none` compreso; la temperatura solo con
+`none` o con modelli che non ragionano. OpenAI passa sempre dalla Responses API.
+Un modello fuori catalogo non dichiara parametri. Gli altri provider usano le
+regole di `models/modelTuning.ts`; per Anthropic il ragionamento non viene
+inviato. Le opzioni stanno in JSON nel formato `ProviderRuntimeConfig`: fasi e
+giudizio nella pipeline; `workspaces.memory_extractor_options` e
+`workspaces.ocr_options`, `transcription_documents.ocr_options` (migrazione
+`0004`, `NULL` = valori di partenza). «Migliora prompt» usa
+`configStore.promptRefinement`, uno per tutta l'app (`usePromptRefinement`).
 
 ## Trascrizioni
 
@@ -865,9 +905,12 @@ pagine di quel documento, per nessun altro; riusarlo altrove passa dalla
 libreria dei prompt (`prompt_templates`, contesto `ocr`), da cui il workspace
 carica anche il proprio punto di partenza (copia del testo, non riferimento).
 Un testo identico al prompt di partenza si salva come `NULL`: il documento
-torna a seguire il workspace invece di congelarne una copia. Provider e
-modello seguono la stessa regola, per documento con il workspace come
-partenza. `DEFAULT_OCR_PROVIDER`/`DEFAULT_OCR_MODEL` (`openai`/`gpt-5.6-terra`)
+torna a seguire il workspace invece di congelarne una copia. Provider, modello
+e parametri vanno insieme: con `ocr_provider` valorizzato valgono tutti quelli
+del documento, altrimenti tutti quelli del workspace. Personalizzare un documento
+parte da una copia dei valori del workspace. I parametri risolti si congelano in
+`OcrPageConfig.provider_options`; le regole di cache restano quelle di
+`ocr_provider_options`. `DEFAULT_OCR_PROVIDER`/`DEFAULT_OCR_MODEL` (`openai`/`gpt-5.6-terra`)
 coprono il caso di un workspace con le colonne vuote: fascia media di
 proposito, il fondo del listino sbaglia abbastanza da sembrare rotto su una
 pagina manoscritta.
@@ -945,8 +988,8 @@ finché il gestore non raggiunge il confine cooperativo e si ferma.
 
 **Classificazione degli errori** (`classify_provider_error`): i provider
 normalizzano i loro guasti nella forma `«<provider> API error (<status>):
-<motivo>»`, da cui si ricava l'`ErrorKind` giusto — 429 `RateLimited`, 403
-`Throttled`, 404 `NotFound`, 408 e 5xx `Transport`, 400/401 `Format`; nessun
+<motivo>»`, da cui si ricava l'`ErrorKind` giusto — 429 `RateLimited`, 404
+`NotFound`, 408 e 5xx `Transport`, 400/401/403 `Format`; nessun
 codice di stato (connessione mai arrivata a destinazione) è `Transport`.
 Conta perché il motore lavori **ritenta solo** `Transport`/`RateLimited`/
 `Throttled`: marcare tutto come `Format`, come nella prima stesura, significa
@@ -976,15 +1019,14 @@ pagina nello Studio, non l'etichetta della biblioteca), che serve alla console p
 colonna in più. `dbService.VALID_PHASES` accetta `image` e `prompt` oltre ai
 valori della traduzione.
 
-**Il costo non si congela alla scrittura.** Le righe OCR le scrive Rust, che
-non conosce il listino prezzi (vive nel catalogo modelli, in TypeScript):
-`cost_usd` resta `NULL` e la console applica `costForEntry` in lettura, la
-stessa funzione dei riepiloghi di traduzione. Duplicare i prezzi in Rust
-significherebbe due listini da tenere allineati a mano.
+**Il costo si fissa alla scrittura.** Il listino vive solo in TypeScript: alla
+messa in coda il prezzo in vigore (`currentPricing`, personale o di listino)
+viaggia in `OcrPageConfig.pricing` e `ocr::log::cost_of` calcola `cost_usd` a
+fine lettura, con lo stesso conto di `costForEntry`. Le righe senza costo (prezzo
+ignoto, letture precedenti) si calcolano in lettura con il listino attuale.
 
 **Token in cache nel costo (#501).** `ModelEntry.pricing.cachedInputRatio`
-(facoltativo, solo dove il listino ufficiale è verificato; oggi OpenAI GPT-5.4
-nano e GPT-5.6, Anthropic e DeepSeek del catalogo, non Gemini) è il prezzo dei
+(facoltativo, solo dove il listino lo dichiara; non per Gemini) è il prezzo dei
 token letti dalla cache come frazione dell'input. `costForEntry` lo prende
 sempre dal catalogo, anche con un prezzo personalizzato. Semantica per servizio:
 OpenAI, DeepSeek e Gemini includono i token in cache in `input_tokens`,
@@ -1235,9 +1277,8 @@ Trascrizioni) durante la pipeline, che rende inerti i comandi coperti. Fase e
 giudizio condividono `ModelSection` (fornitore, modello, lucchetto se
 esistono traduzioni, ricarica Ollama, ragionamento e temperatura, opzioni
 Ollama in `ProviderRuntimeEditor`, cache Anthropic); le regole di taratura
-sono funzioni pure in `pipeline/modelTuning.ts`. Ogni prompt pipeline (fasi, descrizione,
-giudizio, coerenza) usa `PipelinePromptEditor` con `disabledReason` e
-`refineDisabledReason`. I modelli di prompt salvati si applicano e si salvano da
+sono funzioni pure in `models/modelTuning.ts` e `models/callOptions.ts`. Ogni prompt pipeline (fasi, descrizione,
+giudizio, coerenza) usa `PipelinePromptEditor` con `disabledReason`. I modelli di prompt salvati si applicano e si salvano da
 `PromptTemplateMenus` (anche nell'OCR); si eliminano solo dalle risorse
 linguistiche (`PromptTemplatesTab`). Nessuna spiegazione fissa: stanno negli `hint` di
 `PanelSection`, `SettingRow`, `ToggleRow`. Footer: `IconButton` danger

@@ -140,7 +140,7 @@ pub struct AnthropicConfig {
     pub extended_cache_ttl: Option<bool>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderRuntimeConfig {
     pub ollama: Option<OllamaConfig>,

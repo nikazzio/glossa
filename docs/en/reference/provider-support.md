@@ -29,6 +29,33 @@ Choosing Ollama for translation does not make other operations local: also
 check the evaluator, prompt refinement and any memory services. An Ollama
 server configured on another computer receives requests at that address.
 
+## Model list
+
+OpenAI models are updated with **Sync models**, the icon next to “Models” in the
+OpenAI tab. It needs the key. OpenAI states which models are available with that
+key and their closing dates; prices, context and capabilities come from
+[models.dev](https://models.dev), a public catalogue maintained by its
+community, which receives neither the key nor your data. The list stays on your
+computer and works offline until the next sync. If either source does not
+answer, the current list stays in use.
+
+- Models are listed by generation, newest first, then cheapest first.
+- The **tick** next to each model decides whether it appears in the program’s
+  choices. At first the latest generation and the models already in use are
+  active; those arriving with a sync must be ticked. At least one stays active.
+  A model in use without a tick stays chosen where it is and keeps working.
+- Changing service proposes the cheapest active model.
+- Models that do not output only text, single-purpose variants and dated copies
+  of the same model are left out.
+- A model due to close shows an icon with the date.
+- A model that is no longer available leaves the lists. Where it was in use its
+  name stays, with a warning: you choose the replacement.
+- A price the source does not state is shown as not available and the cost is
+  not estimated.
+
+Order and ticks also apply to Gemini, Anthropic and DeepSeek, whose list is the
+one included in the app. Ollama models are the installed ones and all appear.
+
 ## Custom endpoints
 
 A Custom profile contains a name, base URL, authentication requirement and

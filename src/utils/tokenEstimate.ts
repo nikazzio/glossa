@@ -1,4 +1,5 @@
-import { MODEL_CATALOG } from '../models/catalog';
+import { getModelEntry } from '../models/catalog';
+import type { ModelProvider } from '../types';
 
 /** Safety margin: warn if chunk exceeds this fraction of context window */
 const CONTEXT_OVERFLOW_THRESHOLD = 0.8;
@@ -27,8 +28,7 @@ export function estimateCharTokens(text: string): number {
 /** Get context window for a model. Falls back to numCtx for Ollama, undefined for unknown. */
 export function getContextWindow(provider: string, modelId: string, numCtx?: number | null): number | undefined {
   if (provider === 'ollama') return numCtx ?? 8192;
-  const entry = MODEL_CATALOG.find((e) => e.provider === provider && e.id === modelId);
-  return entry?.contextWindow;
+  return getModelEntry(provider as ModelProvider, modelId)?.contextWindow;
 }
 
 /** Returns a warning for the most restrictive model that exceeds 80% of its context window,

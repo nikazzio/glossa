@@ -21,7 +21,9 @@ import { buildImportPreview } from '../../utils/documentWorkflow';
 import { findBestSplitIndex, trimSplitFragment } from '../../utils';
 import { usePipelineStore } from '../../stores/pipelineStore';
 import { checkContextOverflow, estimateCharTokens } from '../../utils/tokenEstimate';
-import { getSelectableModelIds, LLM_PROVIDER_ORDER } from '../../models/catalog';
+import { getDefaultModelId, getSelectableModelIds, LLM_PROVIDER_ORDER } from '../../models/catalog';
+import { modelSelectOptions } from '../models/modelOptions';
+import { UnavailableModelNote } from '../models/UnavailableModelNote';
 import { useConfigStore } from '../../stores/configStore';
 import type { ModelProvider, WorkLanguages } from '../../types';
 import { useProjectStore } from '../../stores/projectStore';
@@ -113,8 +115,7 @@ export function ImportPreviewDialog({
 
   const handleProviderChange = (provider: ModelProvider) => {
     setSelectedProvider(provider);
-    const models = getProviderModels(provider);
-    setSelectedModel(models[0] ?? '');
+    setSelectedModel(getDefaultModelId(provider, ollamaModels));
   };
 
   const handleModelChange = (model: string) => {
@@ -423,10 +424,11 @@ export function ImportPreviewDialog({
                 options={
                   availableModels.length === 0
                     ? [{ value: '', label: t('ollama.noModels') }]
-                    : availableModels.map((m) => ({ value: m, label: m }))
+                    : modelSelectOptions(selectedProvider, availableModels, selectedModel, t)
                 }
               />
             </div>
+            <UnavailableModelNote provider={selectedProvider} model={selectedModel} />
           </section>
 
           <section className="space-y-2">

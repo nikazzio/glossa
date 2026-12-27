@@ -521,7 +521,7 @@ mod ocr_cache_tests {
                 media_type: "image/jpeg".to_string(),
             },
         );
-        let options = crate::ocr::handler::ocr_provider_options();
+        let options = crate::ocr::handler::ocr_provider_options(None);
         let req = LlmRequest {
             model: "gemini-2.5-flash",
             structured: &structured,

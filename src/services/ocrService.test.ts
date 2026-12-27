@@ -95,6 +95,14 @@ describe('pagina inviata al modello', () => {
     expect(sent.separateNotes).toBe(true);
   });
 
+  it('fissa nel lavoro parametri e prezzo in vigore all avvio', async () => {
+    const sent = await sentFor(0);
+
+    expect(sent.providerOptions?.openai).toMatchObject({ reasoningEffort: 'low' });
+    expect(sent.providerOptions?.openai?.temperature).toBeUndefined();
+    expect(sent.pricing).toEqual({ input: 2, output: 12, cachedInputRatio: 0.1 });
+  });
+
   it('una pagina oltre la fine del libro non parte', async () => {
     await expect(sentFor(10)).rejects.toThrow('noDigitization');
     expect(enqueueMock).not.toHaveBeenCalled();

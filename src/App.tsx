@@ -18,6 +18,8 @@ import { useIsDarkTheme } from './hooks/useIsDarkTheme';
 import { useUiStore } from './stores/uiStore';
 import type { UiFont, DocumentLineHeight } from './stores/uiStore';
 import { DOC_FONT_SIZE_CSS } from './stores/uiStore';
+import { useModelSelectionStore } from './stores/modelSelectionStore';
+import { useModelCatalogStore } from './stores/modelCatalogStore';
 import { useConfigStore } from './stores/configStore';
 import { useProjectStore } from './stores/projectStore';
 import { useLibraryStore } from './stores/libraryStore';
@@ -424,6 +426,10 @@ function EditorView() {
 
 export default function App() {
   useEffect(() => { void initLogger(); }, []);
+  // Le funzioni del catalogo leggono i due store senza iscriversi: è la radice a
+  // ridisegnare ogni schermata aperta quando cambiano i modelli o quelli attivati.
+  useModelCatalogStore((s) => s.entries);
+  useModelSelectionStore((s) => s.enabled);
 
   const ollamaAutoDiscover = useConfigStore((s) => s.ollamaAutoDiscover);
   useEffect(() => {

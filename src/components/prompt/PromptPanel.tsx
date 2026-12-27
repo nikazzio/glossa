@@ -4,17 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { ModelProvider, PromptTemplate, PromptTemplateContext, PromptTemplateWorkflow } from '../../types';
 import { usePromptTemplateStore } from '../../stores/promptTemplateStore';
-import { llmService } from '../../services/llmService';
+import { usePromptRefinement } from '../../hooks/usePromptRefinement';
 import { FIELD_MONO_CLASSNAME, IconButton, SectionLabel, Tooltip } from '../ui';
 import { describePromptSource } from '../pipeline/promptSource';
 import { PromptTemplateLibrary } from './PromptTemplateLibrary';
-
-export interface PromptRefine {
-  provider: ModelProvider;
-  model: string;
-  /** Perché la rifinitura non si può usare; `null` se si può. */
-  blockedReason: string | null;
-}
 
 interface PromptPanelProps {
   label: string;
@@ -28,7 +21,9 @@ interface PromptPanelProps {
   onSave: (text: string, template: PromptTemplate | null) => void;
   templateContext: PromptTemplateContext;
   templateWorkflow: PromptTemplateWorkflow;
-  refine?: PromptRefine;
+  /** Servizio e modello da salvare con un template creato da qui. */
+  templateProvider?: ModelProvider;
+  templateModel?: string;
   /** Bozza tenuta da chi monta il pannello, per farla sopravvivere a un
    *  cambio di scheda; senza, il pannello la tiene da sé. */
   draft?: string | null;
@@ -51,7 +46,8 @@ export function PromptPanel({
   onSave,
   templateContext,
   templateWorkflow,
-  refine,
+  templateProvider,
+  templateModel,
   draft: controlledDraft,
   onDraftChange,
   disabledReason = null,
@@ -66,6 +62,7 @@ export function PromptPanel({
   const [baseTemplateId, setBaseTemplateId] = useState<string | null>(null);
   const [usedTemplate, setUsedTemplate] = useState<PromptTemplate | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const refinement = usePromptRefinement();
   const [refining, setRefining] = useState(false);
 
   const controlled = onDraftChange !== undefined;
@@ -121,10 +118,10 @@ export function PromptPanel({
     editorRef.current?.focus();
   };
   const runRefine = async () => {
-    if (draft === null || !refine || refine.blockedReason || !draft.trim()) return;
+    if (draft === null || refinement.blockedReason || !draft.trim()) return;
     setRefining(true);
     try {
-      setDraft(await llmService.refinePrompt(draft, refine.provider, refine.model, templateContext));
+      setDraft(await refinement.refine(draft, templateContext));
       toast.success(t('pipeline.refined'));
     } catch (err: unknown) {
       toast.error(t('pipeline.refineFailed'), { description: err instanceof Error ? err.message : String(err) });
@@ -134,7 +131,6 @@ export function PromptPanel({
   };
 
   const blocked = (command: string) => (disabledReason ? t('transcription.commandBlocked', { command, reason: disabledReason }) : command);
-  const refineCommand = refine ? t('pipeline.refinePromptWithModel', { model: `${refine.provider} · ${refine.model}` }) : '';
 
   return (
     <section className="space-y-2" aria-label={label}>
@@ -146,23 +142,21 @@ export function PromptPanel({
         <div className="flex shrink-0 items-center gap-1">
           {editing ? (
             <>
-              {refine ? (
-                <IconButton
-                  size="sm"
-                  onClick={() => void runRefine()}
-                  disabled={refining || !draft.trim() || refine.blockedReason !== null}
-                  title={refine.blockedReason ? t('transcription.commandBlocked', { command: refineCommand, reason: refine.blockedReason }) : refineCommand}
-                >
-                  {refining ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
-                </IconButton>
-              ) : null}
+              <IconButton
+                size="sm"
+                onClick={() => void runRefine()}
+                disabled={refining || !draft.trim() || refinement.blockedReason !== null}
+                title={refinement.title}
+              >
+                {refining ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
+              </IconButton>
               <PromptTemplateLibrary
                 context={templateContext}
                 workflow={templateWorkflow}
                 text={draft}
                 onUse={useTemplate}
-                defaultModel={refine?.model}
-                defaultProvider={refine?.provider}
+                defaultModel={templateModel}
+                defaultProvider={templateProvider}
               />
               <IconButton size="sm" onClick={() => { setDraft(defaultValue); setBaseTemplateId(null); setUsedTemplate(null); }} title={t('promptPanel.resetDraft')}>
                 <RotateCcw size={14} />

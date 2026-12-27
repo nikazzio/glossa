@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import i18n from 'i18next';
 import type { Issue, JudgeResult, PipelineConfig, PipelineStageConfig, PromptInfo, PromptTemplateContext, ResponseInfo, SystemTextInfo, TokenUsage } from '../types';
+import { resolveCallOptions } from '../models/callOptions';
 import { useChunksStore } from '../stores/chunksStore';
 import { useConfigStore } from '../stores/configStore';
 import { logOperation } from '../stores/operationLogStore';
@@ -25,6 +26,21 @@ function withUiLanguage(config: PipelineConfig): PipelineConfig {
   const locale = i18n.language ?? 'en';
   const lang = LOCALE_NAMES[locale] ?? LOCALE_NAMES[locale.split('-')[0]] ?? 'English';
   return { ...config, uiLanguage: lang };
+}
+
+/** La fase con i parametri che partono davvero, gli stessi mostrati nella scheda. */
+function withCallOptions(stage: PipelineStageConfig): PipelineStageConfig {
+  return {
+    ...stage,
+    providerOptions: resolveCallOptions(stage.provider, stage.model, stage.providerOptions, stage.role ?? 'translation'),
+  };
+}
+
+function withReviewOptions(config: PipelineConfig): PipelineConfig {
+  return {
+    ...config,
+    reviewProviderOptions: resolveCallOptions(config.judgeProvider, config.judgeModel, config.reviewProviderOptions, 'audit'),
+  };
 }
 
 /// Sentinel string returned by the Rust backend when a stream is
@@ -113,7 +129,7 @@ export const llmService = {
     try {
       const result = await invoke<UsageResult & { content: string }>('run_stage', {
         text,
-        stage,
+        stage: withCallOptions(stage),
         config,
         previousResult: previousResult || null,
         auditContext: auditContext || null,
@@ -203,7 +219,7 @@ export const llmService = {
     try {
       return await invoke<string>('run_stage_stream', {
         text,
-        stage,
+        stage: withCallOptions(stage),
         config,
         previousResult: previousResult || null,
         streamId,
@@ -249,7 +265,7 @@ export const llmService = {
     try {
       const result = await invoke<Omit<JudgeResult, 'status'> & UsageResult>(
         'judge_translation',
-        { sourceText, translation, config: withUiLanguage(config), streamId, ollamaBaseUrl: useConfigStore.getState().ollamaBaseUrl },
+        { sourceText, translation, config: withReviewOptions(withUiLanguage(config)), streamId, ollamaBaseUrl: useConfigStore.getState().ollamaBaseUrl },
       );
       logOperation({
         level: 'info',
@@ -302,7 +318,7 @@ export const llmService = {
     try {
       const result = await invoke<{ issues: Issue[] } & UsageResult>(
         'run_coherence_for_chunk',
-        { input, config: withUiLanguage(config), streamId, ollamaBaseUrl: useConfigStore.getState().ollamaBaseUrl },
+        { input, config: withReviewOptions(withUiLanguage(config)), streamId, ollamaBaseUrl: useConfigStore.getState().ollamaBaseUrl },
       );
       logOperation({
         level: 'info',
@@ -318,13 +334,13 @@ export const llmService = {
     }
   },
 
-  async refinePrompt(
-    prompt: string,
-    provider: string,
-    model: string,
-    context: PromptTemplateContext,
-  ): Promise<string> {
-    return invoke<string>('refine_prompt', { prompt, provider, model, context, ollamaBaseUrl: useConfigStore.getState().ollamaBaseUrl });
+  /** Riscrive un prompt col modello scelto nelle Impostazioni, uguale per tutta l'app. */
+  async refinePrompt(prompt: string, context: PromptTemplateContext): Promise<string> {
+    const { promptRefinement: { provider, model, options }, ollamaBaseUrl } = useConfigStore.getState();
+    return invoke<string>('refine_prompt', {
+      prompt, provider, model, context, ollamaBaseUrl,
+      providerOptions: resolveCallOptions(provider, model, options, 'prompt-refinement') ?? null,
+    });
   },
 
   async testConnection(provider: string): Promise<boolean> {

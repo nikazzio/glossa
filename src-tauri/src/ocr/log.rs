@@ -9,14 +9,42 @@
 //! al modello. `phase` distingue il tipo di riga, i filtri della console si
 //! appoggiano a quello.
 //!
-//! `cost_usd` resta `NULL` di proposito: il listino prezzi vive nel catalogo
-//! modelli lato TypeScript e la console lo applica in lettura (`costForEntry`),
-//! come già fa per le righe di traduzione senza costo congelato. Duplicare i
-//! prezzi in Rust significherebbe due listini da tenere allineati a mano.
+//! `cost_usd` si fissa qui, coi prezzi che il frontend ha allegato al lavoro:
+//! il listino vive solo nel catalogo modelli lato TypeScript. Senza prezzo noto
+//! resta `NULL` e la console prova ad applicare il listino in lettura.
 
 use rusqlite::{params, Connection};
+use serde::Deserialize;
 
 use crate::llm::provider::TokenUsage;
+
+/// Prezzi di una lettura, in USD per milione di token.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OcrPricing {
+    pub input: f64,
+    pub output: f64,
+    /// Token letti dalla cache, come frazione di `input`; assente = nessuno sconto noto.
+    #[serde(default)]
+    pub cached_input_ratio: Option<f64>,
+}
+
+/// Stesso conto di `costForEntry` lato TypeScript. Anthropic esclude
+/// dall'input i token letti dalla cache, gli altri servizi li includono.
+fn cost_of(provider: &str, usage: &TokenUsage, pricing: &OcrPricing) -> f64 {
+    let cached = match pricing.cached_input_ratio {
+        Some(_) => usage.cached_input.unwrap_or(0),
+        None => 0,
+    };
+    let full_price = if provider == "anthropic" {
+        usage.input
+    } else {
+        usage.input.saturating_sub(cached)
+    };
+    let input = f64::from(full_price) * pricing.input
+        + f64::from(cached) * pricing.input * pricing.cached_input_ratio.unwrap_or(0.0);
+    (input + f64::from(usage.output) * pricing.output) / 1_000_000.0
+}
 
 /// Stesso schema id casuale di `federation::new_id`: niente dipendenza UUID
 /// in più solo per un identificatore opaco.
@@ -73,6 +101,7 @@ pub struct OcrLogEntry<'a> {
     /// alla console per raggruppare per pagina senza una colonna in più.
     pub meta: Option<String>,
     pub usage: Option<TokenUsage>,
+    pub pricing: Option<&'a OcrPricing>,
     pub duration_ms: Option<i64>,
     pub attempt_number: Option<u32>,
     pub max_attempts: Option<u32>,
@@ -96,6 +125,12 @@ pub fn write_ocr_log(conn: &Connection, entry: &OcrLogEntry<'_>) -> Result<(), S
             )
         })
         .unwrap_or((None, None, None, None));
+
+    let cost_usd = entry
+        .usage
+        .as_ref()
+        .zip(entry.pricing)
+        .map(|(usage, pricing)| cost_of(entry.provider, usage, pricing));
 
     let detail = entry.detail.map(|text| {
         if text.len() <= MAX_DETAIL_LENGTH {
@@ -124,7 +159,7 @@ pub fn write_ocr_log(conn: &Connection, entry: &OcrLogEntry<'_>) -> Result<(), S
             provider, model, input_tokens, output_tokens,
             cached_input_tokens, cache_miss_input_tokens, cost_usd,
             duration_ms, attempt_number, max_attempts)
-         VALUES (?1, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?2, 'ocr', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, NULL, ?16, ?17, ?18)",
+         VALUES (?1, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?2, 'ocr', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
         params![
             id,
             entry.level,
@@ -141,6 +176,7 @@ pub fn write_ocr_log(conn: &Connection, entry: &OcrLogEntry<'_>) -> Result<(), S
             output_tokens,
             cached_input_tokens,
             cache_miss_input_tokens,
+            cost_usd,
             entry.duration_ms,
             entry.attempt_number,
             entry.max_attempts,
@@ -206,6 +242,7 @@ mod tests {
             detail_kind: None,
             meta: None,
             usage: None,
+            pricing: None,
             duration_ms: None,
             attempt_number: Some(1),
             max_attempts: Some(3),
@@ -241,6 +278,40 @@ mod tests {
         assert_eq!(pipeline_id, None);
         assert_eq!(cached, Some(800));
         assert_eq!(phase, "end");
+    }
+
+    fn stored_cost(provider: &str, cached_input_ratio: Option<f64>) -> Option<f64> {
+        let conn = setup();
+        let pricing = OcrPricing {
+            input: 2.0,
+            output: 10.0,
+            cached_input_ratio,
+        };
+        let mut row = entry("success", OcrPhase::End, "ok");
+        row.provider = provider;
+        row.pricing = Some(&pricing);
+        row.usage = Some(TokenUsage {
+            input: 1000,
+            output: 100,
+            cached_input: Some(800),
+            cache_miss_input: None,
+        });
+        write_ocr_log(&conn, &row).unwrap();
+        conn.query_row("SELECT cost_usd FROM operation_logs", [], |row| row.get(0))
+            .unwrap()
+    }
+
+    #[test]
+    fn freezes_the_cost_with_the_prices_of_the_job() {
+        let close = |actual: Option<f64>, expected: f64| {
+            assert!((actual.expect("cost") - expected).abs() < 1e-12)
+        };
+        // 200 pieni e 800 a un decimo, poi 100 in uscita.
+        close(stored_cost("openai", Some(0.1)), 0.00156);
+        // Anthropic conta a parte gli 800 letti dalla cache.
+        close(stored_cost("anthropic", Some(0.1)), 0.00316);
+        // Senza sconto noto si paga tutto per intero.
+        close(stored_cost("openai", None), 0.003);
     }
 
     #[test]

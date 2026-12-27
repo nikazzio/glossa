@@ -116,6 +116,6 @@ describe('rowCost', () => {
       scope: 'ocr', model: 'gpt-5.6-terra', cost_usd: null,
       input_tokens: 4441, cached_input_tokens: 1930, output_tokens: 2738,
     }), {});
-    expect(cost).toBeCloseTo(((4441 - 1930) * 2.5 + 1930 * 0.25 + 2738 * 15) / 1_000_000, 10);
+    expect(cost).toBeCloseTo(((4441 - 1930) * 2 + 1930 * 0.2 + 2738 * 12) / 1_000_000, 10);
   });
 });

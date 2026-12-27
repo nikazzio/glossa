@@ -6,6 +6,7 @@ import {
   DEFAULT_OCR_MODEL,
   DEFAULT_OCR_PROVIDER,
 } from '../constants';
+import { parseProviderOptions, serializeProviderOptions } from '../utils/providerOptions';
 import { logger } from '../utils/logger';
 import { recordFact } from './provenanceService';
 import type { EmbeddingModel, ModelProvider, Workspace } from '../types';
@@ -68,16 +69,18 @@ export async function listWorkspaces(includeArchived = false): Promise<Workspace
     memory_extractor_provider: string | null;
     memory_extractor_model: string | null;
     memory_extractor_prompt: string | null;
+    memory_extractor_options: string | null;
     ocr_default_provider: string | null;
     ocr_default_model: string | null;
     ocr_default_prompt: string | null;
+    ocr_options: string | null;
     ocr_separate_notes: number | null;
     memory_search_all_workspaces: number | null;
     created_at: string;
     archived_at: string | null;
   }>(`SELECT id, name, icon_key, description, embedding_model,
-             memory_extractor_provider, memory_extractor_model, memory_extractor_prompt,
-             ocr_default_provider, ocr_default_model, ocr_default_prompt, ocr_separate_notes,
+             memory_extractor_provider, memory_extractor_model, memory_extractor_prompt, memory_extractor_options,
+             ocr_default_provider, ocr_default_model, ocr_default_prompt, ocr_options, ocr_separate_notes,
              memory_search_all_workspaces, created_at, archived_at
       FROM workspaces
       WHERE archived_at IS NULL OR $1 = 1
@@ -91,12 +94,14 @@ export async function listWorkspaces(includeArchived = false): Promise<Workspace
     memoryExtractorProvider: (r.memory_extractor_provider || DEFAULT_MEMORY_EXTRACTOR_PROVIDER) as ModelProvider,
     memoryExtractorModel: r.memory_extractor_model || DEFAULT_MEMORY_EXTRACTOR_MODEL,
     memoryExtractorPrompt: r.memory_extractor_prompt || DEFAULT_MEMORY_EXTRACTOR_PROMPT,
+    memoryExtractorOptions: parseProviderOptions(r.memory_extractor_options),
     // Stesso ripiego dell'estrattore di memoria: un workspace creato prima di
     // questo default (colonna ancora vuota) eredita comunque un valore vero,
     // non resta con una select bloccata su niente.
     ocrDefaultProvider: (r.ocr_default_provider || DEFAULT_OCR_PROVIDER) as ModelProvider,
     ocrDefaultModel: r.ocr_default_model || DEFAULT_OCR_MODEL,
     ocrDefaultPrompt: r.ocr_default_prompt || '',
+    ocrOptions: parseProviderOptions(r.ocr_options),
     ocrSeparateNotes: r.ocr_separate_notes !== 0,
     memorySearchAllWorkspaces: r.memory_search_all_workspaces === 1,
     createdAt: r.created_at,
@@ -109,8 +114,8 @@ export async function updateWorkspace(
   updates: Partial<Pick<Workspace,
     'name' | 'description' | 'embeddingModel' |
     'iconKey' |
-    'memoryExtractorProvider' | 'memoryExtractorModel' | 'memoryExtractorPrompt' |
-    'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrDefaultPrompt' | 'ocrSeparateNotes' |
+    'memoryExtractorProvider' | 'memoryExtractorModel' | 'memoryExtractorPrompt' | 'memoryExtractorOptions' |
+    'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrDefaultPrompt' | 'ocrOptions' | 'ocrSeparateNotes' |
     'memorySearchAllWorkspaces'
   >>,
 ): Promise<void> {
@@ -145,6 +150,15 @@ export async function updateWorkspace(
   if (updates.memoryExtractorPrompt !== undefined) {
     sets.push(`memory_extractor_prompt = $${index++}`);
     params.push(updates.memoryExtractorPrompt);
+  }
+  // Qui «assente» è un valore: riporta ai valori di partenza.
+  if ('memoryExtractorOptions' in updates) {
+    sets.push(`memory_extractor_options = $${index++}`);
+    params.push(serializeProviderOptions(updates.memoryExtractorOptions));
+  }
+  if ('ocrOptions' in updates) {
+    sets.push(`ocr_options = $${index++}`);
+    params.push(serializeProviderOptions(updates.ocrOptions));
   }
   if (updates.ocrDefaultProvider !== undefined) {
     sets.push(`ocr_default_provider = $${index++}`);

@@ -1,7 +1,7 @@
 import { DollarSign, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { MODEL_PRICING } from '../../constants';
-import { MODEL_CATALOG } from '../../models/catalog';
+import { isEntryUnavailable } from '../../models/catalog';
+import { useModelCatalogStore } from '../../stores/modelCatalogStore';
 import { usePricingStore } from '../../stores/pricingStore';
 import { FIELD_MONO_CLASSNAME, FieldLabel, IconButton, PanelSection } from '../ui';
 
@@ -9,6 +9,10 @@ import { FIELD_MONO_CLASSNAME, FieldLabel, IconButton, PanelSection } from '../u
 export function PricingOverridesSection() {
   const { t } = useTranslation();
   const { overrides, setOverride, resetOverride, resetAll } = usePricingStore();
+  const entries = useModelCatalogStore((state) => state.entries);
+  // Un modello sparito resta in tabella solo se ha un prezzo personale da togliere.
+  const priced = entries.filter((entry) =>
+    entry.pricing && (!isEntryUnavailable(entry) || overrides[`${entry.provider}/${entry.id}`]));
   return (
     <PanelSection icon={DollarSign} label={t('cost.pricingOverrides')} hint={t('cost.overrideHint')}
       actions={Object.keys(overrides).length > 0 && (
@@ -33,9 +37,9 @@ export function PricingOverridesSection() {
             </tr>
           </thead>
           <tbody className="divide-y divide-rule">
-            {MODEL_CATALOG.filter((e) => e.pricing).map((entry) => {
+            {priced.map((entry) => {
               const key = `${entry.provider}/${entry.id}`;
-              const current = overrides[key] ?? MODEL_PRICING[key] ?? entry.pricing!;
+              const current = overrides[key] ?? entry.pricing!;
               const isOverridden = !!overrides[key];
               return (
                 <tr key={key}>
