@@ -40,7 +40,8 @@ export function ModelsSettingsTab() {
         : subTab === 'prompt-refinement' ? <PromptRefinementSection />
         : subTab === 'custom' ? <CustomProviderSection />
           : subTab === 'ollama' ? <OllamaSettingsSection />
-            : <ProviderModelsSection provider={subTab} label={PROVIDER_LABELS[subTab]} hasKey={hasKey(subTab)} onKeyChange={refresh} />}
+            // `key`: una chiave scritta e non salvata non deve passare a un altro servizio.
+            : <ProviderModelsSection key={subTab} provider={subTab} label={PROVIDER_LABELS[subTab]} hasKey={hasKey(subTab)} onKeyChange={refresh} />}
     </SettingsSubTabs>
   );
 }

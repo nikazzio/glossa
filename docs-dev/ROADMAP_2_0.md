@@ -127,7 +127,7 @@ aggiunta e non filtro dei cataloghi remoti.
   pubblica invita chi ha una chiave a farlo.
 - #469: traduzione nella coda persistente. Rimandati anche sblocco dei prompt
   con chunk già tradotti e ulteriori rifiniture UI/UX delle traduzioni.
-- #408: monitorare le eccezioni rkyv e SQLite (`libsqlite3-sys` bloccata da
+- #408: monitorare le eccezioni rkyv, zbus e SQLite (`libsqlite3-sys` bloccata da
   `tauri-plugin-sql`/`sqlx` 0.8); riesaminarle a ogni aggiornamento upstream.
   Motivazioni e criteri di rimozione in ARCHITECTURE; nessun monitor automatico configurato.
 - Aggiornamenti di librerie rimandati, per rischio:

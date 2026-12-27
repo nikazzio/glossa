@@ -116,6 +116,8 @@ function describeModel(provider: SyncedProvider, id: string, detail: unknown, sh
 
 function keepOffered(entry: ModelEntry | undefined, shutdownDate: string | undefined): ModelEntry | null {
   if (!entry) return null;
+  // Gemini e DeepSeek accettano ancora i nomi superati, a cui risponde un altro modello.
+  if (entry.status === 'unavailable' && (entry.provider === 'gemini' || entry.provider === 'deepseek')) return null;
   return { ...entry, status: entry.status === 'unavailable' ? 'stable' : entry.status, shutdownDate };
 }
 

@@ -133,6 +133,15 @@ describe('buildCatalogUpdate for the other services', () => {
     expect(ids(update)).toEqual(['gemini-4-neon']);
   });
 
+  it('never brings back a superseded name that models.dev stopped describing', () => {
+    const old: ModelEntry = { ...previous, id: 'deepseek-old', provider: 'deepseek', status: 'unavailable' };
+    const update = buildCatalogUpdate('deepseek', {
+      available: [{ id: 'deepseek-old' }, { id: 'deepseek-x' }], details: { 'deepseek-x': detail() },
+    }, [old], SYNCED_AT);
+    expect(update.added).toEqual(['deepseek-x']);
+    expect(update.catalog.models.find((entry) => entry.id === 'deepseek-old')?.status).toBe('unavailable');
+  });
+
   it('reads the switch, the budget and the largest answer', () => {
     const build = (reasoning_options: unknown[]) => buildCatalogUpdate('deepseek', {
       available: [{ id: 'deepseek-x' }],

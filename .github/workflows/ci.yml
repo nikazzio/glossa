@@ -128,7 +128,10 @@ jobs:
         # RUSTSEC-2026-0459: SQLite < 3.54 via libsqlite3-sys, pinned by sqlx 0.8;
         #   Glossa opens only its own database. Maintainer-approved; removal criteria in
         #   docs-dev/ARCHITECTURE.md, "Eccezione temporanea dell'audit SQLite" (#408).
-        run: cd src-tauri && cargo audit --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2026-0194 --ignore RUSTSEC-2026-0195 --ignore RUSTSEC-2026-0235 --ignore RUSTSEC-2026-0459
+        # RUSTSEC-2026-0724: zbus < 6.9 (Linux D-Bus disconnection) via tauri-plugin-opener,
+        #   which requires zbus 5; zbus 4 is only in Cargo.lock. Maintainer-approved; removal
+        #   criteria in docs-dev/ARCHITECTURE.md, "Eccezione temporanea dell'audit zbus" (#408).
+        run: cd src-tauri && cargo audit --ignore RUSTSEC-2026-0724 --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2026-0194 --ignore RUSTSEC-2026-0195 --ignore RUSTSEC-2026-0235 --ignore RUSTSEC-2026-0459
 
   security-checks:
     runs-on: ubuntu-latest

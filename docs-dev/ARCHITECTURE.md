@@ -2522,6 +2522,19 @@ verificare se ammettono `libsqlite3-sys` ≥ 0.39; allora aggiornare `sqlx`,
 `rusqlite` e il plugin insieme, togliere il `--ignore` dalla CI e rieseguire
 l’audit. Tutti gli altri controlli restano attivi.
 
+### Eccezione temporanea dell'audit zbus
+
+L’audit Cargo ignora [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)
+(`zbus` precedente alla 6.9.0): un messaggio D-Bus con un campo sconosciuto può
+scollegare il programma dal canale di sistema. Riguarda solo Linux.
+`tauri-plugin-opener`, che apre link e file, richiede `zbus` 5 anche nell’ultima
+versione (2.7.3). `zbus` 4.4 compare in `Cargo.lock` tramite `secret-service`, ma
+non viene compilata.
+
+**Rimozione (#408):** a ogni aggiornamento di `tauri-plugin-opener`, verificare se
+ammette `zbus` ≥ 6.9; allora aggiornarlo e, se anche `zbus` 4.4 è uscita da
+`Cargo.lock`, togliere il `--ignore` dalla CI e rieseguire l’audit.
+
 ### Identità delle copie e unione di opere
 
 La lettura del confronto acquisisce nello stesso snapshot SQLite le due opere, le correzioni, le versioni, i documenti, le esclusioni e le appartenenze. Completa le prove con l’inventario e i manifesti presenti nel deposito. Le identità sono qualificate per biblioteca. L’ARK di Gallica si confronta anche quando è presente soltanto nel manifesto del PDF. Titolo, autore e anno concordanti o una notizia comune suggeriscono la stessa edizione. Date o volumi discordanti restano espliciti. Un identificativo della scansione concorde prevale nel giudizio di provenienza, mantenendo visibili le differenze bibliografiche. Negli altri casi Glossa indica dati insufficienti.
