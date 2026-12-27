@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { serializeProviderOptions } from '../../utils/providerOptions';
 import { useTranscriptionStore } from '../../stores/transcriptionStore';
 import { useOcrPageActivity, type OcrPageActivity } from '../../hooks/useOcrPageActivity';
 import { ensureSegment, updateDocumentOcrSettings, type TranscriptionDocument } from '../../services/transcriptionService';
@@ -14,7 +15,7 @@ import {
 } from '../../services/ocrImageSettingsService';
 import { onJobChanged, OCR_JOB_TYPE } from '../../services/jobsService';
 import type { ViewerVersionRef } from '../../services/libraryService';
-import type { ModelProvider, Workspace } from '../../types';
+import type { ModelChoiceValue, Workspace } from '../../types';
 import type { SegmentEditor } from './useSegmentEditor';
 import { PAGE_NOT_EXTRACTED } from '../../services/importedCopies';
 import { isRefusal, LIBRARY_REFUSED_KEY } from '../../services/viewerErrorHint';
@@ -33,8 +34,7 @@ export interface StudioOcr {
   starting: boolean;
   image: OcrImagePreferences;
   changeImageMode: (mode: OcrImageMode) => void;
-  changeProvider: (provider: ModelProvider | '', model: string) => void;
-  changeModel: (model: string) => void;
+  changeChoice: (choice: ModelChoiceValue | null) => void;
   changePrompt: (prompt: string | null) => void;
   start: () => Promise<void>;
 }
@@ -50,6 +50,7 @@ export function useStudioOcr({ editor, documentId, detail, workspace, viewerRef 
   const patchDetail = useTranscriptionStore((s) => s.patchDetail);
   const { segment, setSegment, pageIndex, pageLabel, loadSegmentForPage } = editor;
   const [starting, setStarting] = useState(false);
+  const choiceSaveChainRef = useRef<Promise<void>>(Promise.resolve());
   const promptSaveChainRef = useRef<Promise<void>>(Promise.resolve());
   // Quali pagine di questo documento sono in lettura adesso: viene dai lavori
   // in coda, quindi resta vero anche riaprendo il documento o dopo un riavvio.
@@ -86,21 +87,21 @@ export function useStudioOcr({ editor, documentId, detail, workspace, viewerRef 
     return () => { cancelled = true; unlisten?.(); };
   }, [documentId, segment, loadSegmentForPage]);
 
-  const changeProvider = (provider: ModelProvider | '', model: string) => {
+  // Servizio, modello e parametri vanno insieme: `null` torna al workspace.
+  const changeChoice = (choice: ModelChoiceValue | null) => {
     if (!detail) return;
-    patchDetail({ ocr_provider: provider || null, ocr_model: model || null });
-    void updateDocumentOcrSettings(detail.id, {
-      ocrProvider: provider || null,
-      ocrModel: model || null,
-    }).catch((err: unknown) => {
-      toast.error(t('transcription.assist.saveFailed'), errorDescription(err));
-    });
-  };
-
-  const changeModel = (model: string) => {
-    if (!detail) return;
-    patchDetail({ ocr_model: model || null });
-    void updateDocumentOcrSettings(detail.id, { ocrModel: model || null }).catch((err: unknown) => {
+    const ocrOptions = serializeProviderOptions(choice?.options);
+    patchDetail({ ocr_provider: choice?.provider ?? null, ocr_model: choice?.model || null, ocr_options: ocrOptions });
+    const targetDocumentId = detail.id;
+    // Il cursore della temperatura salva a raffica: l'ultimo valore deve vincere.
+    choiceSaveChainRef.current = choiceSaveChainRef.current
+      .catch(() => undefined)
+      .then(() => updateDocumentOcrSettings(targetDocumentId, {
+        ocrProvider: choice?.provider ?? null,
+        ocrModel: choice?.model || null,
+        ocrOptions,
+      }));
+    void choiceSaveChainRef.current.catch((err: unknown) => {
       toast.error(t('transcription.assist.saveFailed'), errorDescription(err));
     });
   };
@@ -155,5 +156,5 @@ export function useStudioOcr({ editor, documentId, detail, workspace, viewerRef 
     }
   };
 
-  return { activity, starting, image, changeImageMode, changeProvider, changeModel, changePrompt, start };
+  return { activity, starting, image, changeImageMode, changeChoice, changePrompt, start };
 }

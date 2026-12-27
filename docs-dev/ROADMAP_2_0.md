@@ -19,8 +19,8 @@ le traduzioni e le raccolte usati per lavorare devono restare recuperabili.
 ## Percorso fino alla 2.0.0
 
 **Lavoro in corso, con precedenza sui passi:** elenco dei modelli aggiornabile
-dalle Impostazioni, prima OpenAI e poi gli altri servizi, con ragionamento e
-temperatura decidibili in ogni chiamata a un modello.
+dalle Impostazioni, con ragionamento e temperatura decidibili in ogni chiamata a
+un modello. OpenAI è disponibile; restano Anthropic, Gemini e DeepSeek.
 
 1. **Completare la Trascrizione.** L’importazione di PDF locali, con manifesto
    IIIF facoltativo, e l’estrazione delle pagine sono disponibili (#509).
@@ -101,6 +101,13 @@ aggiunta e non filtro dei cataloghi remoti.
 - #391: motore locale FastEmbed e rigenerazione esplicita tramite coda, con
   modello, ambito, progresso ed errori visibili. Conservare le altre misure;
   confrontare solo provider/modello/dimensioni/profili compatibili.
+
+## Interfaccia
+
+- Trascrizione: il pulsante «Cancella» è in una posizione scomoda e poco curata;
+  trovargli un posto migliore.
+- Grandezza dell’app: su un portatile ad alta risoluzione tutto appare
+  piccolissimo. Trovare un modo per ingrandire l’intera interfaccia in proporzione.
 
 ## Export, portabilità e Analisi
 

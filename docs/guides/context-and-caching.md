@@ -79,8 +79,7 @@ del chunk per controllare i messaggi e la console per ispezionare le
 richieste eseguite.
 
 Il costo stimato addebita i token letti dalla cache al loro prezzo ridotto, dove
-il listino ufficiale è noto: OpenAI GPT-5.4 e GPT-5.6, modelli Anthropic e
-DeepSeek del catalogo. Per Gemini la stima non applica sconti. Per Anthropic il
+il listino è noto: modelli OpenAI, Anthropic e DeepSeek. Per Gemini la stima non applica sconti. Per Anthropic il
 sovrapprezzo della scrittura in cache non entra nella stima, perché quei token
 non vengono registrati: il costo reale di una chiamata che scrive la cache è un
 po' più alto.

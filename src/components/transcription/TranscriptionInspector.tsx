@@ -8,7 +8,7 @@ import type {
   TranscriptionSegment,
 } from '../../services/transcriptionService';
 import type { ViewerVersionRef } from '../../services/libraryService';
-import type { ModelProvider, Workspace } from '../../types';
+import type { ModelChoiceValue, Workspace } from '../../types';
 import { TranscriptionAssistTab } from './TranscriptionAssistTab';
 import { OcrStartButton } from './OcrStartButton';
 import { OcrRunBlock } from './OcrRunBlock';
@@ -38,7 +38,7 @@ interface TranscriptionInspectorProps {
   pageTotal: number | null;
   verified: boolean;
   document: TranscriptionDocument | null;
-  workspace: Pick<Workspace, 'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrDefaultPrompt'> | null;
+  workspace: Pick<Workspace, 'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrDefaultPrompt' | 'ocrOptions'> | null;
   viewerRef: ViewerVersionRef | null;
   ocrStarting: boolean;
   /** La pagina aperta è dentro un lavoro di lettura in corso. */
@@ -46,8 +46,7 @@ interface TranscriptionInspectorProps {
   /** Etichetta breve della pagina aperta, per i testi della scheda OCR. */
   pageTitleShort: string;
   onStartOcr: () => void;
-  onDocumentOcrProviderChange: (provider: ModelProvider | '', model: string) => void;
-  onDocumentOcrModelChange: (model: string) => void;
+  onDocumentOcrChoiceChange: (choice: ModelChoiceValue | null) => void;
   onDocumentOcrPromptChange: (prompt: string | null) => void;
   ocrImage: OcrImagePreferences;
   onOcrImageModeChange: (mode: OcrImageMode) => void;
@@ -83,8 +82,7 @@ export function TranscriptionInspector({
   ocrReading,
   pageTitleShort,
   onStartOcr,
-  onDocumentOcrProviderChange,
-  onDocumentOcrModelChange,
+  onDocumentOcrChoiceChange,
   onDocumentOcrPromptChange,
   ocrImage,
   onOcrImageModeChange,
@@ -150,8 +148,7 @@ export function TranscriptionInspector({
         <TranscriptionAssistTab
           document={document}
           workspace={workspace}
-          onDocumentProviderChange={onDocumentOcrProviderChange}
-          onDocumentModelChange={onDocumentOcrModelChange}
+          onDocumentChoiceChange={onDocumentOcrChoiceChange}
           onDocumentPromptChange={onDocumentOcrPromptChange}
           promptDraft={promptDraft}
           onPromptDraftChange={onPromptDraftChange}

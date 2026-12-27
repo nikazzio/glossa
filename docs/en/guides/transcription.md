@@ -124,7 +124,7 @@ images must be chosen, either for the document or inherited from the
 workspace settings. The reason a command is disabled is always in its
 tooltip.
 
-Service and model are chosen in the OCR tab. While the document follows the
+Service, model, reasoning and temperature are chosen in the OCR tab. While the document follows the
 workspace they are off, with the line “from the workspace”; the **customise for
 this document** command makes them editable for this document only, and used
 again brings the document back to the workspace. The model name above the tabs
@@ -189,7 +189,9 @@ jobs panel while it runs, with the option to pause or cancel it the same
 way. A passing problem — the service asking you to slow down, a connection
 dropping for a moment — is retried on its own; a wrong key, a missing model or
 an empty answer is not, because retrying would give the same answer. An empty
-answer usually means the model found no text on the page.
+answer usually means the model found no text on the page. A reading that takes
+longer than five minutes with a paid service also stops without restarting, so
+you are not charged again: start it yourself, perhaps with lower reasoning.
 
 Open the bottom panel and choose **Transcription log** — it only shows up
 here, inside a transcription document, mirroring the Translation log you see
@@ -272,8 +274,9 @@ The **Summary** has three sections:
   received, estimated cost in total and per page read, average time per reading
   and models used.
 
-The cost is an estimate from the model catalog's price list, with the discount
-for cached tokens where that price is known.
+The cost is an estimate with the discount for cached tokens, where known. It is
+fixed when you start the reading, with the prices of that moment: later updates
+do not change it. Readings without a saved cost use current prices.
 
 ## Current limits
 

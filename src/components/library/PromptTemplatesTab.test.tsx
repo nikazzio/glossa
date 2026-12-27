@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePromptTemplateStore } from '../../stores/promptTemplateStore';
 import { PromptTemplatesTab } from './PromptTemplatesTab';
 
-vi.mock('../../hooks/useProviderKeyStatus', () => ({ useProviderKeyStatus: () => ({ statuses: {} }), canRefineWithProvider: () => false }));
+vi.mock('../../hooks/useProviderKeyStatus', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../hooks/useProviderKeyStatus')>(),
+  useProviderKeyStatus: () => ({ statuses: {} }),
+}));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const updateTemplate = vi.fn().mockResolvedValue(undefined);
 const saveTemplate = vi.fn().mockResolvedValue(undefined);

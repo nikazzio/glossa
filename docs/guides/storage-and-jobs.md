@@ -17,8 +17,8 @@ richiedere che la relativa schermata resti aperta.
 | Cache di rete | Risposte di ricerca e immagini riutilizzabili | Spazio temporaneo con limite configurabile |
 
 In **Impostazioni → Dati → Cartelle** puoi consultare e cambiare le posizioni.
-Cambiare la cartella dati copia il database, verifica la copia e registra la
-nuova posizione per il riavvio; l’originale non viene cancellato automaticamente.
+Cambiare la cartella dati copia il database e gli elenchi aggiornati di modelli
+e lingue, verifica la copia del database e registra la nuova posizione per il riavvio; l’originale non viene cancellato automaticamente.
 Cambiare deposito seleziona una cartella vuota o ricollega un deposito Glossa
 esistente, senza trasferire i file dalla cartella precedente.
 

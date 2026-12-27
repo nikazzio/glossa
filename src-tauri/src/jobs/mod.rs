@@ -146,6 +146,9 @@ pub enum Outcome {
 pub enum ErrorKind {
     /// Connessione caduta, timeout, 5xx.
     Transport,
+    /// Un servizio a pagamento non ha finito in tempo: la richiesta può essere
+    /// già stata addebitata, quindi la ripete solo l'utente.
+    TimedOut,
     /// 429: si rispetta `Retry-After` se il servizio lo dichiara.
     RateLimited,
     /// 403: ritentabile. Su questi servizi significa "stai correndo troppo",
@@ -179,6 +182,7 @@ impl ErrorKind {
     pub fn as_str(self) -> &'static str {
         match self {
             ErrorKind::Transport => "transport",
+            ErrorKind::TimedOut => "timedOut",
             ErrorKind::RateLimited => "rateLimited",
             ErrorKind::Throttled => "throttled",
             ErrorKind::Refused => "refused",

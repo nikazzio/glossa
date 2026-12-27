@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { OllamaStatus } from '../types';
+import { DEFAULT_PROMPT_REFINEMENT } from '../constants';
+import type { ModelChoiceValue, OllamaStatus } from '../types';
 
 export type WorkMode = 'chunk' | 'all';
 
@@ -26,6 +27,10 @@ interface ConfigState {
    * mano in Impostazioni) — sola verifica locale (localhost), nessun invio. */
   ollamaAutoDiscover: boolean;
   setOllamaAutoDiscover: (value: boolean) => void;
+
+  /** Il modello che riscrive i prompt, uno per tutta l'app. */
+  promptRefinement: ModelChoiceValue;
+  setPromptRefinement: (value: ModelChoiceValue) => void;
 
   newPipelineInit: 'copy-first' | 'copy-previous' | 'defaults';
   setNewPipelineInit: (value: 'copy-first' | 'copy-previous' | 'defaults') => void;
@@ -69,6 +74,9 @@ export const useConfigStore = create<ConfigState>()(
       ollamaAutoDiscover: false,
       setOllamaAutoDiscover: (value) => set({ ollamaAutoDiscover: value }),
 
+      promptRefinement: DEFAULT_PROMPT_REFINEMENT,
+      setPromptRefinement: (value) => set({ promptRefinement: value }),
+
       newPipelineInit: 'copy-first',
       setNewPipelineInit: (value) => set({ newPipelineInit: value }),
 
@@ -94,6 +102,7 @@ export const useConfigStore = create<ConfigState>()(
       partialize: (state) => ({
         repeatChunkCount: state.repeatChunkCount,
         ollamaBaseUrl: state.ollamaBaseUrl,
+        promptRefinement: state.promptRefinement,
         newPipelineInit: state.newPipelineInit,
         maxPipelines: state.maxPipelines,
         chunkPresetShort: state.chunkPresetShort,

@@ -122,21 +122,29 @@ contesto: durante la modifica il segnalibro salva il prompt con un nome e il
 libro apre l’elenco dei modelli salvati, con la ricerca. I modelli si
 eliminano dalle risorse linguistiche. Un modello con un ambito non più
 riconosciuto viene escluso dall’elenco e segnalato per nome, senza nascondere
-gli altri. Il comando di rifinitura del prompt invia il testo a un modello
-configurato e ne propone una riscrittura nel campo. Richiede la connessione
+gli altri. Il comando di rifinitura del prompt invia il testo al modello
+scelto in **Impostazioni → Modelli → Migliora prompt**, lo stesso in tutta l’app, e ne propone una riscrittura nel campo. Richiede la connessione
 e le eventuali credenziali del provider scelto: senza chiave il comando è
 spento e il suggerimento dice quale manca.
 
 ## Parametri dei modelli
 
 Ogni fase LLM seleziona provider e modello indipendentemente. I controlli
-disponibili dipendono dalle capacità dichiarate nell’applicazione.
+disponibili dipendono dal modello. Aprire una fase non cambia i suoi parametri.
 
 - **Temperatura:** controlla la variabilità del campionamento, senza garantire
   accuratezza o ripetibilità. Gli intervalli gestiti sono 0–1 per Anthropic
   e 0–2 per Gemini, OpenAI e DeepSeek.
-- **Ragionamento:** quando richiesto per OpenAI o DeepSeek, l’adattatore non
-  invia il parametro temperatura.
+  «auto» indica che non viene inviata e decide il servizio.
+- **Ragionamento con OpenAI:** compaiono solo i livelli ammessi dal modello e
+  parte quello mostrato. «Off» c’è solo dove il ragionamento si può spegnere.
+  Un livello che il modello non ammette diventa il più basso ammesso.
+- **Temperatura con OpenAI:** si usa solo a ragionamento spento, e solo con i
+  modelli che la accettano; altrimenti è spenta, non viene inviata e il
+  suggerimento dice perché. Dove si può usare parte da 0.
+- **Ragionamento con DeepSeek:** quando è attivo la temperatura non viene
+  inviata.
+- **Limite con Anthropic:** la scelta del ragionamento non viene inviata.
 - **Ollama:** espone opzioni di contesto, generazione e ragionamento in base
   al modello. Le opzioni avanzate devono essere un oggetto JSON valido,
   per esempio `{ "num_ctx": 8192 }`.
@@ -145,6 +153,21 @@ disponibili dipendono dalle capacità dichiarate nell’applicazione.
 
 Un oggetto JSON non valido non sostituisce la configurazione precedente.
 Il significato delle opzioni del servizio va verificato per il modello utilizzato.
+
+Con OpenAI, dove non hai scelto, il ragionamento parte da questi livelli:
+
+| Lavoro | Livello iniziale |
+| --- | --- |
+| Prima traduzione, revisione | Basso |
+| Formattazione | Off |
+| Controllo qualità e coerenza | Medio |
+| Lettura automatica (OCR) | Basso |
+| Estrazione delle frasi | Basso |
+| Migliora prompt | Basso |
+
+Controllo qualità e coerenza usano lo stesso modello e gli stessi parametri. I
+parametri della lettura automatica e dell’estrazione delle frasi si scelgono
+nelle impostazioni del workspace, sotto il rispettivo modello.
 
 ## DeepL Hybrid
 

@@ -393,7 +393,6 @@
     "memoryUnavailableDeepl": "la modalità DeepL non usa memoria né esempi",
     "modelContextWindowChangedHint": "La context window è cambiata dall'importazione — la dimensione dei chunk potrebbe non essere più ottimale. Considera di re-importare il documento.",
     "stageModelLabel": "Modello",
-    "modelDeprecatedHint": "Modello non più tra le scelte consigliate: potrebbe funzionare ancora, ma prezzo e capienza mostrati potrebbero non essere aggiornati.",
     "unlockModelChange": "Sblocca il cambio di modello — i chunk già tradotti restano col modello precedente",
     "lockModelChange": "Blocca il modello",
     "ollamaOfflineReload": "Ollama non raggiungibile — ricarica i modelli",
@@ -405,12 +404,19 @@
       "optional": "Adattivo"
     },
     "temperature": "Temperatura",
+    "temperatureAuto": "auto",
+    "temperatureBlock": {
+      "reasoning": "Temperatura non usata: questo modello la accetta solo con il ragionamento su Off",
+      "model": "Temperatura non usata: questo modello non la accetta",
+      "unknownLevels": "Temperatura non usata: questo modello ragiona, ma l'elenco non dice ancora con quali livelli"
+    },
     "reasoningEffort": "Ragionamento",
     "reasoningEffortNone": "Off",
     "reasoningEffortLow": "Basso",
     "reasoningEffortMedium": "Medio",
     "reasoningEffortHigh": "Alto",
-    "reasoningEffortXhigh": "Max",
+    "reasoningEffortXhigh": "Molto alto",
+    "reasoningEffortMax": "Max",
     "modelFit": {
       "preferred": "Buona scelta per {{target}}",
       "discouraged": "Di solito da evitare per {{target}}",
@@ -448,6 +454,7 @@
     "promptReset": "Ripristina default",
     "refinePrompt": "Rifinisci prompt",
     "refinePromptWithModel": "Rifinisci prompt con {{model}}",
+    "refineModelMissing": "scegli il modello in Impostazioni → Modelli → Migliora prompt",
     "refining": "Rifinendo...",
     "refined": "Prompt rifinito",
     "refineFailed": "Rifinizione fallita",
@@ -732,8 +739,6 @@
     "keyDeleteFailed": "Rimozione chiave {{provider}} fallita",
     "keySavedFallback": "Chiave {{provider}} salvata nel fallback locale cifrato. È meno sicuro del portachiavi OS.",
     "configureKeyToUse": "Aggiungi una API key per abilitare i modelli di questo provider nella pipeline.",
-    "showDeprecatedModels": "Mostra anche modelli superati",
-    "deprecatedModelBadge": "superato",
     "contextWindowBadge": "{{count}} ctx",
     "panelTitle": "Configurazione",
     "eyebrow": "Impostazioni generali",
@@ -1002,7 +1007,24 @@
       "custom": "Provider personalizzato",
       "apiKey": "Chiave API",
       "list": "Modelli",
-      "server": "Server"
+      "server": "Server",
+      "sync": "Sincronizza modelli",
+      "syncHint": "I modelli disponibili con la tua chiave e le date di chiusura vengono da OpenAI; prezzi, contesto e capacità da models.dev. Senza rete resta l’ultimo elenco.",
+      "syncNeedsKey": "Configura la chiave di OpenAI per sincronizzare i modelli",
+      "synced": "Modelli sincronizzati: {{added}} aggiunti, {{removed}} tolti",
+      "undescribed": "Non ancora descritti da models.dev, quindi esclusi: {{models}}",
+      "syncFailed": "Sincronizzazione non riuscita: resta l’elenco in uso",
+      "syncKeyRejected": "OpenAI non permette di leggere l’elenco con questa chiave: resta quello in uso",
+      "lastSync": "Ultima sincronizzazione",
+      "neverSynced": "Mai: elenco incluso nell’app",
+      "priceUnknown": "prezzo non disponibile",
+      "promptRefinement": "Migliora prompt",
+      "promptRefinementHint": "Il modello che riscrive i prompt con la bacchetta, lo stesso in tutta l’app.",
+      "enableHint": "I modelli con la spunta compaiono nelle scelte del programma; gli altri restano solo qui e dove li usi già.",
+      "enable": "Mostra {{model}} nelle scelte",
+      "disable": "Togli {{model}} dalle scelte",
+      "lastEnabled": "ne serve almeno uno",
+      "newModels": "Nuovi, da attivare con la spunta: {{models}}"
     },
     "data": {
       "location": "Cartelle"
@@ -1307,7 +1329,6 @@
       "imageSettingsFailed": "Impossibile leggere le impostazioni dell’immagine",
       "modelFromWorkspace": "dal workspace",
       "modelFromDocument": "solo questo documento",
-      "refineNeedsKey": "manca la chiave del servizio",
       "image": "Immagine inviata",
       "needsExtractedPages": "Per la lettura automatica servono le pagine estratte dal PDF: estraile dalla scheda dell'opera in Biblioteca.",
       "pageNotExtracted": "Questa pagina non è sul computer: estrai le pagine del PDF dalla scheda dell'opera."
@@ -2683,13 +2704,13 @@
             "paragraphs": [
               "Il comando per leggere la pagina aperta sta in cima alla colonna a destra, sopra le schede, ed è visibile da ognuna: fa leggere il testo a un modello di intelligenza artificiale collegato — lo stesso meccanismo già usato per la traduzione, con chiavi e fornitori già configurati. Accanto trovi servizio e modello che leggeranno la pagina e il costo della sua ultima lettura.",
               "Il comando compare disattivato finché mancano le condizioni: la pagina deve appartenere a una digitalizzazione collegata al documento, e serve un fornitore e un modello che sappiano leggere le immagini, scelti per il documento o ereditati dalle impostazioni del workspace. Il motivo di un comando disattivato è nel suo stesso suggerimento.",
-              "Servizio e modello si scelgono nella scheda OCR; finché il documento segue il workspace sono spenti, con la scritta «dal workspace». Il comando «personalizza per questo documento» li rende modificabili solo per questo documento; usato di nuovo, il documento torna a seguire il workspace. Il nome del modello sopra le schede apre la scheda OCR.",
+              "Servizio, modello, ragionamento e temperatura si scelgono nella scheda OCR; finché il documento segue il workspace sono spenti, con la scritta «dal workspace». Il comando «personalizza per questo documento» li rende modificabili solo per questo documento; usato di nuovo, il documento torna a seguire il workspace. Il nome del modello sopra le schede apre la scheda OCR.",
               "Il testo letto entra nello storico come una revisione normale, marcata \"Riconoscimento automatico\": non sovrascrive mai quello che c'è, resta modificabile come qualunque altra versione, e una correzione manuale successiva crea semplicemente la revisione dopo.",
               "Il prompt che guida la lettura appartiene al documento: lo modifichi da una pagina qualsiasi e vale per tutte le sue pagine, non per gli altri documenti. Un documento nuovo parte dal prompt del workspace, scelto nelle impostazioni alla voce OCR, anche dalla libreria. Per riusarlo altrove salvalo nella libreria dal comando di modifica; il ripristino riporta il documento al prompt del workspace. Il prompt è l’unica istruzione editoriale che riceve il modello: con le note separate dal testo Glossa aggiunge solo il formato delle note (vedi «Note della pagina»).",
               "Per cambiare il prompt usa la matita: il testo resta in bozza, anche se cambi scheda, finché non lo salvi con la spunta (o Ctrl + Invio) o lo scarti con la X (o Esc). Salvare non crea un template. Accanto al titolo leggi da dove viene il testo: predefinito, personalizzato, un template, un template modificato, e se la bozza non è ancora salvata. Il libro apre i template della lettura automatica: usane uno, aggiornalo con il testo attuale, eliminalo (con conferma nella riga) o salva il testo come nuovo template.",
               "Dopo il prompt, la sezione «Immagine inviata» ha due pallini: ottimizzata (ridotta alla misura delle Impostazioni, scheda Trascrizioni, e ricompressa) o copia sul computer così com'è, la stessa del visore; se la copia manca parte l'ottimizzata. Nome e misura sono nel suggerimento, e si scelgono anche con le frecce della tastiera. La scelta di partenza sta nelle Impostazioni, qui vale per la sessione. Con il pannello chiuso il comando di lettura resta visibile.",
               "Mentre una pagina viene letta il suo foglio si vela e resta in sola lettura, anche dopo che chiedi di annullare il lavoro, finché la lettura si ferma davvero. Il testo che stai ancora modificando su un'altra pagina non viene rimpiazzato quando il lavoro finisce; nella riga in alto una scritta color oro dice quale pagina è in lettura.",
-              "La lettura parte in coda, come uno scaricamento: la trovi nel pannello lavori mentre procede, e puoi metterla in pausa o annullarla allo stesso modo. Un intoppo passeggero viene ritentato da solo; una chiave sbagliata o una risposta vuota no, perché riprovare darebbe la stessa risposta. Una risposta vuota di solito vuol dire che il modello non ha trovato testo sulla pagina.",
+              "La lettura parte in coda, come uno scaricamento: la trovi nel pannello lavori mentre procede, e puoi metterla in pausa o annullarla allo stesso modo. Un intoppo passeggero viene ritentato da solo; una chiave sbagliata o una risposta vuota no, perché riprovare darebbe la stessa risposta. Anche una lettura che supera i cinque minuti con un servizio a pagamento si ferma senza ripartire, per non pagarla di nuovo: rilanciala tu, magari con un ragionamento più basso. Una risposta vuota di solito vuol dire che il modello non ha trovato testo sulla pagina.",
               "Se la pagina è già stata letta, prima di rileggerla Glossa chiede conferma e dice quante note della lettura precedente verranno sostituite. Il testo precedente resta nello Storico.",
               "Apri il pannello in basso e scegli \"Log trascrizione\" — compare solo qui, dentro un documento di trascrizione, speculare al Log traduzione. Ogni lettura lascia quattro righe: avvio, immagine inviata con misura reale, peso e provenienza, prompt inviato per intero, esito con durata, token inviati (e quanti dalla cache), token ricevuti, costo stimato, numero della revisione creata e, con le note separate, quante note sono arrivate e quante non si sono agganciate. In testa ci sono ricerca, filtri per tipo di riga e per livello, e il raggruppamento per pagina."
             ]
@@ -2713,7 +2734,7 @@
               "Il comando su ogni versione riporta il suo testo come nuovo salvataggio, senza sovrascrivere le versioni precedenti. Cambiando pagina, lo storico mostrato cambia con lei.",
               "Puoi consolidare una versione e darle un nome modificabile: compare nella sezione in alto senza duplicare il testo. Togliendo il nome torna nello storico ordinario.",
               "Puoi eliminare una vecchia versione singolarmente dopo conferma, oppure svuotare lo storico ordinario della pagina. La pulizia conserva le versioni consolidate, quella corrente e quella verificata. Queste ultime due non si possono eliminare, e il comando spento dice perché; eliminando una versione perdi la possibilità di ripristinarne il testo.",
-              "Il Riepilogo ha tre sezioni. Pagina aperta: numero, etichetta della biblioteca se c'è, stato, versioni divise fra lettura automatica e mano e, se è stata letta, quante letture, l'ora dell'ultima e il costo. Documento: pagine trascritte e verificate, avanzamento, parole e caratteri. Lettura automatica: letture riuscite ed errori, pagine lette e rilette, token inviati con la quota dalla cache, token ricevuti, costo stimato totale e per pagina, tempo medio e modelli usati."
+              "Il Riepilogo ha tre sezioni. Pagina aperta: numero, etichetta della biblioteca se c'è, stato, versioni divise fra lettura automatica e mano e, se è stata letta, quante letture, l'ora dell'ultima e il costo. Documento: pagine trascritte e verificate, avanzamento, parole e caratteri. Lettura automatica: letture riuscite ed errori, pagine lette e rilette, token inviati con la quota dalla cache, token ricevuti, costo stimato totale e per pagina, tempo medio e modelli usati. Il costo si fissa all’avvio della lettura, coi prezzi di quel momento."
             ]
           }
         ]
@@ -2999,6 +3020,15 @@
             ]
           },
           {
+            "title": "Aggiornare l’elenco dei modelli",
+            "paragraphs": [
+              "In Impostazioni → Modelli → OpenAI l’icona accanto a «Modelli» sincronizza l’elenco. OpenAI dice quali modelli sono disponibili con la tua chiave e quando chiudono; prezzi, contesto e capacità vengono dal catalogo pubblico models.dev, che non riceve la chiave. Senza rete resta l’ultimo elenco.",
+              "I modelli sono in ordine di generazione, dalla più recente, e poi di prezzo. La spunta decide quali compaiono nelle scelte del programma: all’inizio l’ultima generazione e quelli che usi già. I modelli arrivati con una sincronizzazione sono senza spunta. Togliendo la spunta a un modello in uso, resta scelto dov’è.",
+              "Un’icona segnala quelli in chiusura, con la data. Se un modello che usi non è più disponibile, il suo nome resta con un avviso finché non ne scegli un altro.",
+              "La linguetta «Migliora prompt» sceglie il modello che riscrive i prompt con la bacchetta, lo stesso in tutta l’app."
+            ]
+          },
+          {
             "title": "Endpoint personalizzati",
             "paragraphs": [
               "Nella sezione Custom crea un profilo con nome e URL base. Indica se richiede una chiave e prova la connessione. Nella fase scegli il profilo e scrivi il nome del modello.",
@@ -3008,7 +3038,8 @@
           {
             "title": "Parametri e disponibilità dei comandi",
             "paragraphs": [
-              "Temperatura e ragionamento dipendono dal modello. Una temperatura bassa riduce la variabilità, ma non garantisce una traduzione corretta. Alcune combinazioni non permettono di regolarla.",
+              "Con OpenAI vedi solo i livelli di ragionamento ammessi dal modello, e parte quello mostrato. Dove non hai scelto, si parte da «Basso», da «Off» per la formattazione e da «Medio» per controllo qualità e coerenza. La temperatura si usa solo a ragionamento spento e coi modelli che la accettano: altrimenti è spenta e il suggerimento dice perché.",
+              "Gli stessi controlli stanno nelle fasi, nel controllo qualità, nella lettura automatica, nella memoria del workspace e in «Migliora prompt». «auto» indica che la temperatura non viene inviata. Per Anthropic la scelta del ragionamento non viene ancora inviata.",
               "Se un comando è disabilitato, leggine il suggerimento: può mancare una chiave o un requisito del progetto. Correggi quel requisito prima di riprovare."
             ]
           }
@@ -3358,7 +3389,7 @@
             "title": "Cartella dati e deposito",
             "paragraphs": [
               "Impostazioni → Dati → Cartelle distingue la cartella dati, con progetti e catalogo, dal deposito delle immagini. Il deposito può essere su un disco esterno.",
-              "Cambiare la cartella dati copia il database e richiede il riavvio per usare la nuova posizione. Cambiare deposito non sposta i download esistenti: scegli una cartella vuota o un deposito Glossa già presente.",
+              "Cambiare la cartella dati copia il database e gli elenchi aggiornati di modelli e lingue, e richiede il riavvio per usare la nuova posizione. Cambiare deposito non sposta i download esistenti: scegli una cartella vuota o un deposito Glossa già presente.",
               "Mantieni il database su disco locale. Se sincronizzi il deposito, imposta il servizio perché conservi i file anche sul computer: i soli segnaposto online non bastano."
             ]
           },
@@ -3484,8 +3515,6 @@
     "noDefaultModel": "Nessuno",
     "workInProgress": "operazione in corso",
     "promptRequired": "scrivi prima il testo del prompt",
-    "refineModelRequired": "scegli servizio e modello per rifinire",
-    "refineKeyRequired": "manca la chiave di {{provider}}",
     "templateFieldsRequired": "scrivi nome e testo del prompt",
     "memorySearch": "Cerca nelle frasi",
     "memoryModelUnavailable": "modello di misura della frase non disponibile",
@@ -4082,7 +4111,9 @@
   },
   "models": {
     "provider": "Servizio del modello",
-    "deprecatedShort": "superato"
+    "unavailableShort": "non disponibile",
+    "unavailableHint": "Modello non più disponibile: scegline un altro",
+    "closingHint": "Il provider chiude questo modello il {{date}}"
   },
   "systemLog": {
     "tab": "Sistema",

@@ -5,8 +5,8 @@ describe('modelTuning', () => {
   it('maps Gemini thinking budgets to reasoning levels and back', () => {
     expect(withReasoningEffort('gemini', undefined, 'low')).toEqual({ gemini: { thinkingBudget: 1024 } });
     expect(withReasoningEffort('gemini', undefined, 'high')).toEqual({ gemini: { thinkingBudget: -1 } });
-    expect(getModelTuning('gemini', 'any-model', { gemini: { thinkingBudget: 8192 } }).reasoningEffort).toBe('medium');
-    expect(getModelTuning('gemini', 'any-model', { gemini: { thinkingBudget: -1 } }).reasoningEffort).toBe('high');
+    expect(getModelTuning('gemini', 'any-model', { gemini: { thinkingBudget: 8192 } }, 'translation').reasoningEffort).toBe('medium');
+    expect(getModelTuning('gemini', 'any-model', { gemini: { thinkingBudget: -1 } }, 'translation').reasoningEffort).toBe('high');
   });
 
   it('stores the reasoning level for OpenAI without touching other options', () => {
@@ -22,13 +22,13 @@ describe('modelTuning', () => {
 
   it('writes temperature under the provider and caps Anthropic at 1', () => {
     expect(withTemperature('anthropic', undefined, 0.7)).toEqual({ anthropic: { temperature: 0.7 } });
-    expect(getModelTuning('anthropic', 'any-model', undefined).temperatureMax).toBe(1);
-    expect(getModelTuning('openai', 'any-model', undefined).temperatureMax).toBe(2);
+    expect(getModelTuning('anthropic', 'any-model', undefined, 'translation').temperatureMax).toBe(1);
+    expect(getModelTuning('openai', 'any-model', undefined, 'translation').temperatureMax).toBe(2);
   });
 
   it('has no temperature or reasoning controls for Ollama', () => {
-    const tuning = getModelTuning('ollama', 'llama3', undefined);
+    const tuning = getModelTuning('ollama', 'llama3', undefined, 'translation');
     expect(tuning.supportsTemperature).toBe(false);
-    expect(tuning.showReasoning).toBe(false);
+    expect(tuning.efforts).toEqual([]);
   });
 });

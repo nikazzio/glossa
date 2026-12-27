@@ -17,7 +17,7 @@ use crate::llm::provider::LlmRequest;
 use crate::llm::types::{
     AnthropicConfig, GeminiCacheConfig, ImageAttachment, ProviderRuntimeConfig, StructuredPrompt,
 };
-use crate::ocr::log::{write_ocr_log, OcrLogEntry, OcrPhase};
+use crate::ocr::log::{write_ocr_log, OcrLogEntry, OcrPhase, OcrPricing};
 use crate::ocr::revisions::write_ocr_revision;
 
 pub const JOB_TYPE: &str = "ocr_page";
@@ -41,6 +41,12 @@ pub struct OcrPageConfig {
     pub prompt: String,
     pub provider: String,
     pub model: String,
+    /// Ragionamento e temperatura, già risolti alla messa in coda.
+    #[serde(default)]
+    pub provider_options: Option<ProviderRuntimeConfig>,
+    /// Prezzi in vigore alla messa in coda; assenti se il listino non li ha.
+    #[serde(default)]
+    pub pricing: Option<OcrPricing>,
     #[serde(default)]
     pub ollama_base_url: Option<String>,
     pub image_edge: u32,
@@ -80,26 +86,30 @@ pub struct OcrJobHandler(pub tauri::AppHandle);
 /// una connessione caduta per due secondi.
 fn classify_provider_error(message: &str) -> ErrorKind {
     let Some(status) = http_status_in(message) else {
+        // Ollama scrive «timed out during» senza «request»: gira in locale e
+        // non costa, quindi si ritenta.
+        if message.contains("request timed out during") {
+            return ErrorKind::TimedOut;
+        }
         // Nessun codice di stato: la richiesta non è mai arrivata a
-        // destinazione (DNS, connessione rifiutata, timeout del client).
+        // destinazione (DNS, connessione rifiutata).
         return ErrorKind::Transport;
     };
     match status {
         429 => ErrorKind::RateLimited,
-        403 => ErrorKind::Throttled,
         404 => ErrorKind::NotFound,
         408 | 500..=599 => ErrorKind::Transport,
-        // 400 e 401: richiesta o chiave sbagliate. Ritentarle darebbe la
-        // stessa risposta, quindi si mostrano e basta.
+        // 400, 401 e 403: richiesta sbagliata o chiave non autorizzata.
+        // Ritentarle darebbe la stessa risposta, quindi si mostrano e basta.
         _ => ErrorKind::Format,
     }
 }
 
 fn http_status_in(message: &str) -> Option<u16> {
     let start = message.find("API error (")? + "API error (".len();
-    let rest = &message[start..];
-    let end = rest.find(')')?;
-    rest[..end].trim().parse().ok()
+    // `StatusCode` si scrive col motivo: «429 Too Many Requests».
+    let status = message[start..].split([' ', ')']).next()?;
+    status.parse().ok()
 }
 
 /// `Retry-After` dichiarato dal servizio, propagato dai provider come marcatore
@@ -274,7 +284,7 @@ impl OcrJobHandler {
         )
         .await?;
 
-        let provider_options = ocr_provider_options();
+        let provider_options = ocr_provider_options(page.provider_options.as_ref());
         let request = LlmRequest {
             model: &page.model,
             structured: &structured,
@@ -504,6 +514,7 @@ impl OcrJobHandler {
             detail_kind: row.detail_kind,
             meta: Some(meta),
             usage: row.usage,
+            pricing: page.pricing.as_ref(),
             duration_ms: Some(duration_ms),
             attempt_number: Some(ctx.attempt),
             max_attempts: Some(ctx.max_attempts),
@@ -556,20 +567,24 @@ impl Default for LogRow {
 /// attiva da sé sopra la soglia di token, e fa pagare la conservazione a ore;
 /// resta la cache implicita del servizio.
 /// L'indirizzo di Ollama passa da `resolve_provider`, non da qui.
-pub(crate) fn ocr_provider_options() -> ProviderRuntimeConfig {
+pub(crate) fn ocr_provider_options(
+    chosen: Option<&ProviderRuntimeConfig>,
+) -> ProviderRuntimeConfig {
+    let gemini = chosen.and_then(|options| options.gemini.as_ref());
+    let anthropic = chosen.and_then(|options| options.anthropic.as_ref());
     ProviderRuntimeConfig {
-        ollama: None,
-        openai: None,
-        deepseek: None,
+        ollama: chosen.and_then(|options| options.ollama.clone()),
+        openai: chosen.and_then(|options| options.openai.clone()),
+        deepseek: chosen.and_then(|options| options.deepseek.clone()),
         gemini: Some(GeminiCacheConfig {
             explicit_caching: Some(false),
             cache_ttl_seconds: None,
-            thinking_budget: None,
-            temperature: None,
+            thinking_budget: gemini.and_then(|config| config.thinking_budget),
+            temperature: gemini.and_then(|config| config.temperature),
         }),
         deepl: None,
         anthropic: Some(AnthropicConfig {
-            temperature: None,
+            temperature: anthropic.and_then(|config| config.temperature),
             enable_caching: Some(true),
             extended_cache_ttl: Some(true),
         }),
@@ -592,7 +607,7 @@ mod tests {
 
     #[test]
     fn ocr_calls_enable_the_one_hour_anthropic_cache_and_turn_off_gemini_explicit_cache() {
-        let options = ocr_provider_options();
+        let options = ocr_provider_options(None);
         let anthropic = options.anthropic.expect("anthropic options");
         assert_eq!(anthropic.enable_caching, Some(true));
         assert_eq!(anthropic.extended_cache_ttl, Some(true));
@@ -608,26 +623,58 @@ mod tests {
     }
 
     #[test]
+    fn chosen_parameters_reach_the_call_without_changing_the_cache_rules() {
+        let chosen: ProviderRuntimeConfig = serde_json::from_value(serde_json::json!({
+            "openai": { "reasoningEffort": "low" },
+            "gemini": { "thinkingBudget": 1024, "explicitCaching": true }
+        }))
+        .expect("options");
+        let options = ocr_provider_options(Some(&chosen));
+        assert_eq!(
+            options.openai.and_then(|config| config.reasoning_effort),
+            Some("low".to_string())
+        );
+        let gemini = options.gemini.expect("gemini options");
+        assert_eq!(gemini.thinking_budget, Some(1024));
+        assert_eq!(gemini.explicit_caching, Some(false));
+    }
+
+    #[test]
     fn a_rate_limit_is_retryable_and_a_bad_key_is_not() {
         assert_eq!(
-            classify_provider_error("OpenAI API error (429): rate limited — retry shortly"),
+            classify_provider_error(
+                "OpenAI API error (429 Too Many Requests): rate limited — retry shortly"
+            ),
             ErrorKind::RateLimited
         );
         assert_eq!(
-            classify_provider_error("OpenAI API error (401): API key not authorized"),
+            classify_provider_error("OpenAI API error (401 Unauthorized): API key not authorized"),
             ErrorKind::Format
         );
+        assert!(classify_provider_error(
+            "OpenAI API error (429 Too Many Requests): rate limited — retry shortly"
+        )
+        .is_retryable());
         assert!(
-            classify_provider_error("OpenAI API error (429): rate limited — retry shortly")
+            !classify_provider_error("OpenAI API error (400 Bad Request): bad request")
                 .is_retryable()
         );
-        assert!(!classify_provider_error("OpenAI API error (400): bad request").is_retryable());
+    }
+
+    #[test]
+    fn a_key_without_permission_is_not_retried() {
+        assert!(!classify_provider_error(
+            "OpenAI API error (403 Forbidden): API key not authorized"
+        )
+        .is_retryable());
     }
 
     #[test]
     fn a_provider_outage_and_a_dead_connection_are_both_transport() {
         assert_eq!(
-            classify_provider_error("Gemini API error (503): provider unavailable"),
+            classify_provider_error(
+                "Gemini API error (503 Service Unavailable): provider unavailable"
+            ),
             ErrorKind::Transport
         );
         assert_eq!(
@@ -637,15 +684,30 @@ mod tests {
     }
 
     #[test]
+    fn a_paid_reading_that_times_out_is_not_repeated() {
+        let kind = classify_provider_error("OpenAI request timed out during request");
+        assert_eq!(kind, ErrorKind::TimedOut);
+        assert!(!kind.is_retryable());
+    }
+
+    #[test]
+    fn a_local_reading_that_times_out_is_retried() {
+        assert!(classify_provider_error(
+            "Ollama timed out during chat request. The model may be too large"
+        )
+        .is_retryable());
+    }
+
+    #[test]
     fn a_declared_retry_after_is_read_back_from_the_message() {
         assert_eq!(
             declared_retry_after(
-                "OpenAI API error (429): rate limited — retry shortly; retry-after-ms=45000"
+                "OpenAI API error (429 Too Many Requests): rate limited — retry shortly; retry-after-ms=45000"
             ),
             Some(std::time::Duration::from_millis(45_000))
         );
         assert_eq!(
-            declared_retry_after("OpenAI API error (429): rate limited"),
+            declared_retry_after("OpenAI API error (429 Too Many Requests): rate limited"),
             None
         );
     }

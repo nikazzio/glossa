@@ -1,8 +1,8 @@
 use crate::llm::composition::{ComposedPrompt, Parts};
 use crate::llm::prompt_texts::render;
 use crate::llm::types::{
-    CoherenceChunkInput, FewShotExample, ImageAttachment, PipelineConfig, PromptBlock,
-    ProviderRuntimeConfig, StageConfig, StructuredPrompt,
+    CoherenceChunkInput, FewShotExample, ImageAttachment, PipelineConfig, PromptBlock, StageConfig,
+    StructuredPrompt,
 };
 
 pub(crate) const REFINE_STAGE_SYSTEM_PROMPT: &str = "\
@@ -723,15 +723,6 @@ pub(crate) fn parse_judge_rating(parsed: &serde_json::Value) -> Result<String, S
         Ok(normalized)
     } else {
         Err(format!("Invalid judge response rating: {normalized}"))
-    }
-}
-
-pub(crate) fn minimal_pipeline_config(
-    review_provider_options: Option<ProviderRuntimeConfig>,
-) -> PipelineConfig {
-    PipelineConfig {
-        review_provider_options,
-        ..Default::default()
     }
 }
 

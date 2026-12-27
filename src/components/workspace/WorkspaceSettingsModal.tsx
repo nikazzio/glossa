@@ -10,7 +10,8 @@ import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { Dialog, IconButton, DialogConfirmButton, FieldLabel, Select, TabStrip } from '../ui';
 import { MemoryExtractorSettings } from './MemoryExtractorSettings';
 import { OcrSettingsSection } from './OcrSettingsSection';
-import type { EmbeddingModel, ModelProvider } from '../../types';
+import { DEFAULT_MEMORY_EXTRACTOR_MODEL, DEFAULT_MEMORY_EXTRACTOR_PROVIDER } from '../../constants';
+import type { EmbeddingModel, ModelChoiceValue, ModelProvider } from '../../types';
 import { DEFAULT_WORKSPACE_ICON, isWorkspaceIconKey, type WorkspaceIconKey } from '../../workspaceIdentity';
 import { WorkspaceIcon, WorkspaceIconPicker } from './WorkspaceIdentity';
 import { FIELD_CLASSNAME } from '../ui/fieldStyles';
@@ -31,11 +32,9 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
   const [description, setDescription] = useState('');
   const [iconKey, setIconKey] = useState<WorkspaceIconKey>(DEFAULT_WORKSPACE_ICON);
   const [embeddingModel, setEmbeddingModel] = useState<EmbeddingModel>('text-embedding-3-small');
-  const [memoryExtractorProvider, setMemoryExtractorProvider] = useState<ModelProvider>('openai');
-  const [memoryExtractorModel, setMemoryExtractorModel] = useState('gpt-5.4-nano');
+  const [memoryChoice, setMemoryChoice] = useState<ModelChoiceValue>({ provider: DEFAULT_MEMORY_EXTRACTOR_PROVIDER, model: DEFAULT_MEMORY_EXTRACTOR_MODEL });
   const [memoryExtractorPrompt, setMemoryExtractorPrompt] = useState('');
-  const [ocrDefaultProvider, setOcrDefaultProvider] = useState<ModelProvider | ''>('');
-  const [ocrDefaultModel, setOcrDefaultModel] = useState('');
+  const [ocrChoice, setOcrChoice] = useState<Omit<ModelChoiceValue, 'provider'> & { provider: ModelProvider | '' }>({ provider: '', model: '' });
   const [ocrDefaultPrompt, setOcrDefaultPrompt] = useState('');
   const [ocrSeparateNotes, setOcrSeparateNotes] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,11 +46,17 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
     setDescription(activeWorkspace.description ?? '');
     setIconKey(isWorkspaceIconKey(activeWorkspace.iconKey) ? activeWorkspace.iconKey : DEFAULT_WORKSPACE_ICON);
     setEmbeddingModel(activeWorkspace.embeddingModel);
-    setMemoryExtractorProvider(activeWorkspace.memoryExtractorProvider);
-    setMemoryExtractorModel(activeWorkspace.memoryExtractorModel);
+    setMemoryChoice({
+      provider: activeWorkspace.memoryExtractorProvider,
+      model: activeWorkspace.memoryExtractorModel,
+      options: activeWorkspace.memoryExtractorOptions,
+    });
     setMemoryExtractorPrompt(activeWorkspace.memoryExtractorPrompt);
-    setOcrDefaultProvider(activeWorkspace.ocrDefaultProvider);
-    setOcrDefaultModel(activeWorkspace.ocrDefaultModel);
+    setOcrChoice({
+      provider: activeWorkspace.ocrDefaultProvider,
+      model: activeWorkspace.ocrDefaultModel,
+      options: activeWorkspace.ocrOptions,
+    });
     setOcrDefaultPrompt(activeWorkspace.ocrDefaultPrompt);
     setOcrSeparateNotes(activeWorkspace.ocrSeparateNotes);
     setActiveTab('general');
@@ -59,7 +64,7 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
 
   const handleSave = async () => {
     if (!name.trim()) return;
-    if (activeTab === 'memory' && (!memoryExtractorModel.trim() || !memoryExtractorPrompt.trim())) return;
+    if (activeTab === 'memory' && (!memoryChoice.model.trim() || !memoryExtractorPrompt.trim())) return;
     setSaving(true);
     let shouldClose = false;
     try {
@@ -68,15 +73,17 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
         description: description.trim() || undefined,
         iconKey,
         embeddingModel,
-        memoryExtractorProvider,
-        memoryExtractorModel: memoryExtractorModel.trim(),
+        memoryExtractorProvider: memoryChoice.provider,
+        memoryExtractorModel: memoryChoice.model.trim(),
+        memoryExtractorOptions: memoryChoice.options,
         memoryExtractorPrompt: memoryExtractorPrompt.trim(),
       } : activeTab === 'ocr' ? {
         name: name.trim(),
         description: description.trim() || undefined,
         iconKey,
-        ocrDefaultProvider,
-        ocrDefaultModel: ocrDefaultModel.trim(),
+        ocrDefaultProvider: ocrChoice.provider,
+        ocrDefaultModel: ocrChoice.model.trim(),
+        ocrOptions: ocrChoice.options,
         ocrDefaultPrompt: ocrDefaultPrompt.trim(),
         ocrSeparateNotes,
       } : {
@@ -145,7 +152,7 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
         <div className="flex justify-end">
           <DialogConfirmButton
             onClick={() => void handleSave()}
-            disabled={!name.trim() || saving || (activeTab === 'memory' && (!memoryExtractorModel.trim() || !memoryExtractorPrompt.trim()))}
+            disabled={!name.trim() || saving || (activeTab === 'memory' && (!memoryChoice.model.trim() || !memoryExtractorPrompt.trim()))}
           >
             {saving ? t('workspace.saving') : t('common.save')}
           </DialogConfirmButton>
@@ -231,14 +238,9 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
                     )}
                   </div>
                   <MemoryExtractorSettings
-                    provider={memoryExtractorProvider}
-                    model={memoryExtractorModel}
+                    choice={memoryChoice}
                     prompt={memoryExtractorPrompt}
-                    onProviderChange={(provider, model) => {
-                      setMemoryExtractorProvider(provider);
-                      setMemoryExtractorModel(model);
-                    }}
-                    onModelChange={setMemoryExtractorModel}
+                    onChoiceChange={setMemoryChoice}
                     onPromptChange={setMemoryExtractorPrompt}
                   />
                 </div>
@@ -252,14 +254,11 @@ export function WorkspaceSettingsModal({ open, onClose }: Props) {
                   className="space-y-4"
                 >
                   <OcrSettingsSection
-                    provider={ocrDefaultProvider}
-                    model={ocrDefaultModel}
+                    provider={ocrChoice.provider}
+                    model={ocrChoice.model}
+                    options={ocrChoice.options}
                     prompt={ocrDefaultPrompt}
-                    onProviderChange={(provider, model) => {
-                      setOcrDefaultProvider(provider);
-                      setOcrDefaultModel(model);
-                    }}
-                    onModelChange={setOcrDefaultModel}
+                    onChoiceChange={setOcrChoice}
                     onPromptChange={setOcrDefaultPrompt}
                     separateNotes={ocrSeparateNotes}
                     onSeparateNotesChange={setOcrSeparateNotes}

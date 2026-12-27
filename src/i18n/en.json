@@ -393,7 +393,6 @@
     "memoryUnavailableDeepl": "DeepL mode uses neither memory nor examples",
     "modelContextWindowChangedHint": "Context window changed since import — chunk size may no longer be optimal. Consider re-importing the document.",
     "stageModelLabel": "Model",
-    "modelDeprecatedHint": "This model is no longer a recommended choice: it may still work, but the shown price and context window may be out of date.",
     "unlockModelChange": "Unlock model change — chunks already translated keep the previous model",
     "lockModelChange": "Lock the model",
     "ollamaOfflineReload": "Ollama unreachable — reload models",
@@ -405,12 +404,19 @@
       "optional": "Adaptive"
     },
     "temperature": "Temperature",
+    "temperatureAuto": "auto",
+    "temperatureBlock": {
+      "reasoning": "Temperature not used: this model accepts it only with reasoning Off",
+      "model": "Temperature not used: this model does not accept it",
+      "unknownLevels": "Temperature not used: this model reasons, but the list does not say yet at which levels"
+    },
     "reasoningEffort": "Reasoning",
     "reasoningEffortNone": "Off",
     "reasoningEffortLow": "Low",
     "reasoningEffortMedium": "Medium",
     "reasoningEffortHigh": "High",
-    "reasoningEffortXhigh": "Max",
+    "reasoningEffortXhigh": "Very high",
+    "reasoningEffortMax": "Max",
     "modelFit": {
       "preferred": "Good fit for {{target}}",
       "discouraged": "Usually avoid for {{target}}",
@@ -448,6 +454,7 @@
     "promptReset": "Reset to default",
     "refinePrompt": "Refine prompt",
     "refinePromptWithModel": "Refine prompt with {{model}}",
+    "refineModelMissing": "choose the model in Settings → Models → Improve prompts",
     "refining": "Refining...",
     "refined": "Prompt refined",
     "refineFailed": "Refinement failed",
@@ -732,8 +739,6 @@
     "keyDeleteFailed": "Failed to remove {{provider}} key",
     "keySavedFallback": "{{provider}} key saved to local encrypted fallback storage. This is less secure than the OS keychain.",
     "configureKeyToUse": "Add an API key to enable this provider's models in the pipeline.",
-    "showDeprecatedModels": "Show deprecated models too",
-    "deprecatedModelBadge": "deprecated",
     "contextWindowBadge": "{{count}} ctx",
     "panelTitle": "Configuration",
     "eyebrow": "General settings",
@@ -1002,7 +1007,24 @@
       "custom": "Custom provider",
       "apiKey": "API key",
       "list": "Models",
-      "server": "Server"
+      "server": "Server",
+      "sync": "Sync models",
+      "syncHint": "Models available with your key and their closing dates come from OpenAI; prices, context and capabilities from models.dev. Without a connection the last list stays in use.",
+      "syncNeedsKey": "Set up the OpenAI key to sync models",
+      "synced": "Models synced: {{added}} added, {{removed}} removed",
+      "undescribed": "Not yet described by models.dev, so left out: {{models}}",
+      "syncFailed": "Sync failed: the current list stays in use",
+      "syncKeyRejected": "OpenAI does not allow reading the list with this key: the current one stays in use",
+      "lastSync": "Last sync",
+      "neverSynced": "Never: list included in the app",
+      "priceUnknown": "price not available",
+      "promptRefinement": "Improve prompts",
+      "promptRefinementHint": "The model that rewrites prompts with the wand, the same throughout the app.",
+      "enableHint": "Ticked models appear in the program’s choices; the others stay only here and where you already use them.",
+      "enable": "Show {{model}} in choices",
+      "disable": "Remove {{model}} from choices",
+      "lastEnabled": "at least one is needed",
+      "newModels": "New, to be ticked: {{models}}"
     },
     "data": {
       "location": "Folders"
@@ -1307,7 +1329,6 @@
       "imageSettingsFailed": "Could not read the image settings",
       "modelFromWorkspace": "from the workspace",
       "modelFromDocument": "this document only",
-      "refineNeedsKey": "the service key is missing",
       "image": "Image sent",
       "needsExtractedPages": "Automatic reading needs the pages extracted from the PDF: extract them from the work page in the Library.",
       "pageNotExtracted": "This page is not on the computer: extract the PDF pages from the work page."
@@ -2683,13 +2704,13 @@
             "paragraphs": [
               "The command that reads the open page sits at the top of the right column, above the tabs, and is visible from each of them: it has a connected AI model read the text — the same mechanism already used for translation, with the providers and keys you already configured. Next to it you find the service and model that will read the page and the cost of its last reading.",
               "The command stays disabled until the conditions are met: the page must belong to a digitization linked to the document, and you need a provider and a model that can read images, chosen for the document or inherited from the workspace settings. The reason a command is disabled is in its own tooltip.",
-              "Service and model are chosen in the OCR tab; while the document follows the workspace they are off, with the line “from the workspace”. The “customise for this document” command makes them editable for this document only; used again, the document follows the workspace again. The model name above the tabs opens the OCR tab.",
+              "Service, model, reasoning and temperature are chosen in the OCR tab; while the document follows the workspace they are off, with the line “from the workspace”. The “customise for this document” command makes them editable for this document only; used again, the document follows the workspace again. The model name above the tabs opens the OCR tab.",
               "The text that comes back enters the history as a normal revision, marked \"Automatic recognition\": it never overwrites what is there, it stays editable like any other version, and a later manual correction simply creates the next revision.",
               "The prompt that drives the reading belongs to the document: you edit it from any page and it applies to all of its pages, not to other documents. A new document starts from the workspace prompt, chosen in the settings under OCR, also from the library. To reuse it elsewhere, save it to the library from the edit command; reset brings the document back to the workspace prompt. The prompt is the only editorial instruction the model receives: with notes apart from the text, Glossa only adds the format of the notes (see “Page notes”).",
               "To change the prompt use the pencil: the text stays as a draft, even if you switch tab, until you save it with the check (or Ctrl + Enter) or discard it with the X (or Esc). Saving does not create a template. Next to the title you read where the text comes from: default, custom, a template, a modified template, and whether the draft is not saved yet. The book opens the automatic-reading templates: use one, update it with the current text, delete it (with a confirmation in the row) or save the text as a new template.",
               "After the prompt, the “Image sent” section has two dots: optimised (reduced to the size set in Settings, Transcriptions tab, and recompressed) or the copy on your computer as it is, the same as the viewer's; if the copy is missing the optimised one is sent. Name and size are in the tooltip, and the arrow keys choose them too. The starting choice is in Settings; here it applies to the session. With the panel closed the reading command stays visible.",
               "While a page is being read its sheet is veiled and stays read-only, even after you ask to cancel the job, until reading actually stops. Text you are still editing on another page is not replaced when the job finishes; a gold label in the top row names the page being read.",
-              "Reading is queued like a download: you find it in the jobs panel while it runs, and you can pause or cancel it the same way. A passing problem is retried on its own; a wrong key or an empty answer is not, because retrying would give the same answer. An empty answer usually means the model found no text on the page.",
+              "Reading is queued like a download: you find it in the jobs panel while it runs, and you can pause or cancel it the same way. A passing problem is retried on its own; a wrong key or an empty answer is not, because retrying would give the same answer. A reading that takes longer than five minutes with a paid service also stops without restarting, so you are not charged again: start it yourself, perhaps with lower reasoning. An empty answer usually means the model found no text on the page.",
               "If the page has already been read, Glossa asks before reading it again and says how many notes from the previous reading will be replaced. The previous text stays in the History.",
               "Open the bottom panel and choose \"Transcription log\" — it only appears here, inside a transcription document, mirroring the Translation log. Every reading leaves four rows: start, image sent with its real size, weight and origin, the full prompt that was sent, and the outcome with duration, tokens sent (and how many came from the cache), tokens received, estimated cost, the number of the revision created and, with notes apart from the text, how many notes arrived and how many could not be attached. On top there are search, filters by row type and by level, and grouping by page."
             ]
@@ -2713,7 +2734,7 @@
               "The command on each version brings its text back as a new save, without overwriting earlier versions. Changing page changes the history shown, too.",
               "You can consolidate a version and give it an editable name: it appears in the upper section without duplicating the text. Remove the name to return it to ordinary history.",
               "You can delete an older version individually after confirmation, or clear the page's ordinary history. Cleanup keeps consolidated, current, and verified versions. The last two cannot be deleted, and the disabled command says why; deleting a version removes the ability to restore its text.",
-              "The Summary has three sections. Open page: number, the library's page label if any, status, versions split between automatic reading and by hand and, if it was read, how many readings, the time of the last one and the cost. Document: transcribed and verified pages, progress, words and characters. Automatic reading: completed readings and errors, pages read and read again, tokens sent with the share from the cache, tokens received, estimated cost in total and per page, average time and models used."
+              "The Summary has three sections. Open page: number, the library's page label if any, status, versions split between automatic reading and by hand and, if it was read, how many readings, the time of the last one and the cost. Document: transcribed and verified pages, progress, words and characters. Automatic reading: completed readings and errors, pages read and read again, tokens sent with the share from the cache, tokens received, estimated cost in total and per page, average time and models used. The cost is fixed when the reading starts, with the prices of that moment."
             ]
           }
         ]
@@ -2999,6 +3020,15 @@
             ]
           },
           {
+            "title": "Updating the model list",
+            "paragraphs": [
+              "In Settings → Models → OpenAI, the icon next to “Models” syncs the list. OpenAI states which models are available with your key and when they close; prices, context and capabilities come from the public models.dev catalogue, which does not receive the key. Without a connection the last list stays in use.",
+              "Models are listed by generation, newest first, then by price. The tick decides which ones appear in the program’s choices: at first the latest generation and those you already use. Models arriving with a sync are not ticked. Unticking a model in use leaves it chosen where it is.",
+              "An icon marks those due to close, with the date. If a model you use is no longer available, its name stays with a warning until you choose another one.",
+              "The “Improve prompts” tab chooses the model that rewrites prompts with the wand, the same throughout the app."
+            ]
+          },
+          {
             "title": "Custom endpoints",
             "paragraphs": [
               "In Custom, create a profile with a name and base URL. Specify whether it requires a key and test the connection. Select that profile in the stage and enter the model name.",
@@ -3008,7 +3038,8 @@
           {
             "title": "Parameters and unavailable controls",
             "paragraphs": [
-              "Temperature and reasoning depend on the model. A low temperature reduces variation but does not guarantee a correct translation. Some combinations do not allow it to be adjusted.",
+              "With OpenAI you only see the reasoning levels the model accepts, and the one shown is the one sent. Where you have not chosen, it starts from “Low”, from “Off” for formatting and from “Medium” for quality check and coherence. Temperature is used only with reasoning off and by models that accept it: otherwise it is disabled and the tooltip says why.",
+              "The same controls are in stages, quality check, automatic reading, workspace memory and “Improve prompts”. “auto” means temperature is not sent. For Anthropic the reasoning choice is not sent yet.",
               "If a control is disabled, read its tooltip: a key or project requirement may be missing. Resolve that requirement before trying again."
             ]
           }
@@ -3358,7 +3389,7 @@
             "title": "Data directory and file repository",
             "paragraphs": [
               "Settings → Data → Folders separates the data directory, containing projects and catalogue data, from the image repository. The repository can be on an external drive.",
-              "Changing the data directory copies the database and requires a restart to use the new location. Changing the repository does not move existing downloads: choose an empty directory or an existing Glossa repository.",
+              "Changing the data directory copies the database and the updated model and language lists, and requires a restart to use the new location. Changing the repository does not move existing downloads: choose an empty directory or an existing Glossa repository.",
               "Keep the database on a local drive. If you synchronise the repository, configure the service to retain files on your computer; online placeholders are not enough."
             ]
           },
@@ -3484,8 +3515,6 @@
     "noDefaultModel": "None",
     "workInProgress": "operation in progress",
     "promptRequired": "enter prompt text first",
-    "refineModelRequired": "choose a provider and model to refine",
-    "refineKeyRequired": "missing {{provider}} API key",
     "templateFieldsRequired": "enter a name and prompt text",
     "memorySearch": "Search phrases",
     "memoryModelUnavailable": "phrase embedding model unavailable",
@@ -4082,7 +4111,9 @@
   },
   "models": {
     "provider": "Model service",
-    "deprecatedShort": "superseded"
+    "unavailableShort": "unavailable",
+    "unavailableHint": "This model is no longer available: choose another one",
+    "closingHint": "The provider closes this model on {{date}}"
   },
   "systemLog": {
     "tab": "System",

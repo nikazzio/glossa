@@ -532,7 +532,8 @@ pub(crate) fn format_transport_error(
         );
     }
 
-    if error.is_timeout() {
+    // Una connessione mai aperta non è costata nulla: resta un guasto di rete.
+    if error.is_timeout() && !error.is_connect() {
         return format!(
             "{} request timed out during {operation}",
             provider_label(provider)

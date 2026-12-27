@@ -1,5 +1,5 @@
 import type { OperationLogEntry, OperationLogScope } from '../stores/operationLogStore';
-import { MODEL_PRICING } from '../constants';
+import { getListPricing, type ModelPricing } from '../models/catalog';
 
 export interface OperationLogStats {
   totalInput: number;
@@ -122,18 +122,25 @@ export function sentInputTokens(usage: EntryUsage): number {
   return usage.provider === 'anthropic' ? input + (usage.cachedInputTokens ?? 0) : input;
 }
 
+/** Prezzo in vigore adesso: quello personale, altrimenti il listino. Lo sconto
+ *  della cache viene sempre dal listino: è una sua regola, non un prezzo. */
+export function currentPricing(provider: string, model: string, overrides: Pricing): ModelPricing | undefined {
+  if (provider === 'ollama') return { input: 0, output: 0 };
+  const key = `${provider}/${model}`;
+  const list = getListPricing(key);
+  const own = overrides[key];
+  return own ? { ...own, ...(list?.cachedInputRatio !== undefined ? { cachedInputRatio: list.cachedInputRatio } : {}) } : list;
+}
+
+/** Costo di una chiamata ai prezzi di adesso. Stesso conto di `ocr::log::cost_of`. */
 export function costForEntry(usage: EntryUsage, pricingOverrides: Pricing): number | null {
   if (!usage.provider || !usage.model) return null;
-  if (usage.provider === 'ollama') return 0;
-  const key = `${usage.provider}/${usage.model}`;
-  const pricing = pricingOverrides[key] ?? MODEL_PRICING[key];
+  const pricing = currentPricing(usage.provider, usage.model, pricingOverrides);
   if (!pricing) return null;
   const input = usage.inputTokens ?? 0;
   const output = usage.outputTokens ?? 0;
-  // Il rapporto viene sempre dal catalogo, anche con un prezzo personalizzato:
-  // è una regola del listino, non un prezzo. Anthropic esclude dall'input i
-  // token letti dalla cache; gli altri servizi li includono.
-  const ratio = MODEL_PRICING[key]?.cachedInputRatio;
+  // Anthropic esclude dall'input i token letti dalla cache; gli altri servizi li includono.
+  const ratio = pricing.cachedInputRatio;
   const cached = ratio === undefined ? 0 : usage.cachedInputTokens ?? 0;
   const fullPriceInput = usage.provider === 'anthropic' ? input : Math.max(input - cached, 0);
   const inputCost = fullPriceInput * pricing.input + cached * pricing.input * (ratio ?? 0);

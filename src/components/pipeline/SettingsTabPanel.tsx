@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
-import type { PipelineConfig, PipelineMode, PromptTemplate, ModelProvider } from '../../types';
+import type { PipelineConfig, PipelineMode, PromptTemplate } from '../../types';
 import type { SaveTemplateFn } from '../../stores/promptTemplateStore';
 import { DEFAULT_DEEPL_STAGE_OPTIONS, DEFAULT_WORK_BRIEF } from '../../constants';
 import { ChoiceDots, Hint, PanelSection, type ChoiceDotsOption } from '../ui';
@@ -44,10 +44,6 @@ interface SettingsTabPanelProps {
   translationsExist: boolean;
   isProcessing: boolean;
   briefTemplates: PromptTemplate[];
-  canRefineBrief: boolean;
-  briefRefineLabel: string;
-  briefRefineProvider: ModelProvider;
-  briefRefineModel: string;
   saveTemplate: SaveTemplateFn;
 }
 
@@ -59,10 +55,6 @@ export function SettingsTabPanel({
   translationsExist,
   isProcessing,
   briefTemplates,
-  canRefineBrief,
-  briefRefineLabel,
-  briefRefineProvider,
-  briefRefineModel,
   saveTemplate,
 }: SettingsTabPanelProps) {
   const { t } = useTranslation();
@@ -133,8 +125,6 @@ export function SettingsTabPanel({
         onConfirm={(workBrief) => setConfig((prev) => ({ ...prev, workBrief }))}
         defaultValue={DEFAULT_WORK_BRIEF} required
         disabledReason={isProcessing ? t('document.operationsRunning') : undefined}
-        provider={briefRefineProvider} model={briefRefineModel} canRefine={canRefineBrief}
-        refineLabel={briefRefineLabel} refineDisabledReason={t('pipeline.reasonMissingKey', { provider: briefRefineProvider })}
       />
     </div>
   );

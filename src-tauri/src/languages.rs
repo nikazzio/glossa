@@ -15,7 +15,7 @@ use crate::llm::stream::shared_cloud_http_client;
 const ISO_URL: &str = "https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab";
 const GLOTTOLOG_URL: &str =
     "https://raw.githubusercontent.com/glottolog/glottolog-cldf/master/cldf/languages.csv";
-const LANGUAGES_DIR: &str = "languages";
+pub(crate) const LANGUAGES_DIR: &str = "languages";
 const ISO_FILE: &str = "iso639-3.json";
 const VARIETIES_FILE: &str = "glottolog-varieties.json";
 

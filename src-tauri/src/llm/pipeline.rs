@@ -7,9 +7,8 @@ use crate::llm::composition::{ComposedPrompt, PreviewPart};
 use crate::llm::custom_profiles;
 use crate::llm::prompts::{
     build_coherence_prompts, build_judge_prompts, build_stage_prompts, compose_coherence_prompts,
-    compose_judge_prompts, compose_stage_prompts, escape_prompt_markers, minimal_pipeline_config,
-    parse_judge_rating, sanitize_llm_json_output, REFINE_AUDIT_SYSTEM_PROMPT,
-    REFINE_STAGE_SYSTEM_PROMPT,
+    compose_judge_prompts, compose_stage_prompts, escape_prompt_markers, parse_judge_rating,
+    sanitize_llm_json_output, REFINE_AUDIT_SYSTEM_PROMPT, REFINE_STAGE_SYSTEM_PROMPT,
 };
 use crate::llm::provider::{LlmProvider, LlmRequest};
 use crate::llm::providers::{get_provider, with_retry_after};
@@ -510,6 +509,20 @@ pub async fn judge_translation(
     })
 }
 
+/// Options of a call outside the pipeline. Ollama always gets explicit
+/// defaults, so a thinking model does not reason unless asked to.
+fn with_ollama_defaults(options: Option<ProviderRuntimeConfig>) -> ProviderRuntimeConfig {
+    let options = options.unwrap_or_default();
+    ProviderRuntimeConfig {
+        ollama: Some(
+            options
+                .ollama
+                .unwrap_or_else(crate::llm::providers::ollama::default_ollama_config),
+        ),
+        ..options
+    }
+}
+
 #[tauri::command]
 pub async fn refine_prompt(
     app: AppHandle,
@@ -517,6 +530,7 @@ pub async fn refine_prompt(
     provider: String,
     model: String,
     context: String,
+    provider_options: Option<ProviderRuntimeConfig>,
     ollama_base_url: Option<String>,
 ) -> Result<String, String> {
     let prov = get_provider(&provider, ollama_base_url)?;
@@ -532,14 +546,7 @@ pub async fn refine_prompt(
     } else {
         REFINE_STAGE_SYSTEM_PROMPT
     };
-    let refine_config = minimal_pipeline_config(Some(ProviderRuntimeConfig {
-        ollama: Some(crate::llm::providers::ollama::default_ollama_config()),
-        openai: None,
-        deepseek: None,
-        gemini: None,
-        deepl: None,
-        anthropic: None,
-    }));
+    let provider_options = with_ollama_defaults(provider_options);
     let structured = crate::llm::types::StructuredPrompt {
         system: vec![crate::llm::types::PromptBlock {
             text: system_text.to_string(),
@@ -554,7 +561,7 @@ pub async fn refine_prompt(
         api_key: &api_key,
         json_mode: false,
         json_schema_strict: false,
-        provider_options: refine_config.review_provider_options.as_ref(),
+        provider_options: Some(&provider_options),
     };
     prov.call(&client, &req).await.map(|r| r.content)
 }
@@ -565,6 +572,7 @@ pub async fn extract_phrase_memory_pairs(
     app: AppHandle,
     provider: String,
     model: String,
+    provider_options: Option<ProviderRuntimeConfig>,
     prompt: String,
     source_text: String,
     target_text: String,
@@ -576,6 +584,7 @@ pub async fn extract_phrase_memory_pairs(
     prov.preflight(&model).await?;
     let api_key = get_api_key(&app, &provider)?;
     let client = prov.http_client()?;
+    let provider_options = with_ollama_defaults(provider_options);
     let escaped_source = escape_prompt_markers(&source_text);
     let escaped_target = escape_prompt_markers(&target_text);
 
@@ -607,7 +616,7 @@ pub async fn extract_phrase_memory_pairs(
             api_key: &api_key,
             json_mode: true,
             json_schema_strict: false,
-            provider_options: None,
+            provider_options: Some(&provider_options),
         };
 
         // Gli errori del provider (chiave non valida, quota esaurita, richiesta

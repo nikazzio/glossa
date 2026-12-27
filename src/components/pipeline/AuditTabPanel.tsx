@@ -9,7 +9,7 @@ import { PanelSection, SECTION_SETTING_LIST_CLASSNAME, ToggleRow } from '../ui';
 import { PipelinePromptEditor } from './PipelinePromptEditor';
 import { ModelSection } from './ModelSection';
 import { NumberSettingRow } from './NumberSettingRow';
-import { withoutReasoningEffort } from './modelTuning';
+import { withoutReasoningEffort } from '../../models/modelTuning';
 
 const REFINE_LOOP_MIN = 1;
 const REFINE_LOOP_MAX = 3;
@@ -20,8 +20,6 @@ interface AuditTabPanelProps {
   setConfig: Dispatch<SetStateAction<PipelineConfig>>;
   isProcessing: boolean;
   auditTemplates: PromptTemplate[];
-  canRefine: boolean;
-  judgeRefineLabel: string;
   handleJudgeProviderChange: (provider: ModelProvider) => void;
   keyStatuses: ProviderKeyStatusMap;
   isRefreshingOllama: boolean;
@@ -36,8 +34,6 @@ export function AuditTabPanel({
   setConfig,
   isProcessing,
   auditTemplates,
-  canRefine,
-  judgeRefineLabel,
   handleJudgeProviderChange,
   keyStatuses,
   isRefreshingOllama,
@@ -47,7 +43,6 @@ export function AuditTabPanel({
   const { t } = useTranslation();
   const refineLoop = config.judgeRefineLoop ?? false;
   const editDisabledReason = isProcessing ? t('document.operationsRunning') : undefined;
-  const refineDisabledReason = t('pipeline.reasonMissingKey', { provider: config.judgeProvider });
 
   const confirmPrompt = (field: 'judgePrompt' | 'coherencePrompt') => (text: string, template?: PromptTemplate) =>
     setConfig((prev) => ({ ...prev, [field]: text,
@@ -92,6 +87,7 @@ export function AuditTabPanel({
           provider={config.judgeProvider}
           model={config.judgeModel}
           options={config.reviewProviderOptions}
+          task="audit"
           keyStatuses={keyStatuses}
           onProviderChange={handleJudgeProviderChange}
           onModelChange={(judgeModel) =>
@@ -120,9 +116,6 @@ export function AuditTabPanel({
         placeholder={t('pipeline.auditPlaceholder')}
         templates={auditTemplates}
         templateContext="audit"
-        canRefine={canRefine}
-        refineLabel={judgeRefineLabel}
-        refineDisabledReason={refineDisabledReason}
         onConfirm={confirmPrompt('judgePrompt')}
         saveTemplate={saveTemplate}
         model={config.judgeModel}
@@ -139,9 +132,6 @@ export function AuditTabPanel({
         placeholder={t('pipeline.coherencePromptPlaceholder')}
         templates={auditTemplates}
         templateContext="audit"
-        canRefine={canRefine}
-        refineLabel={judgeRefineLabel}
-        refineDisabledReason={refineDisabledReason}
         onConfirm={confirmPrompt('coherencePrompt')}
         saveTemplate={saveTemplate}
         model={config.judgeModel}

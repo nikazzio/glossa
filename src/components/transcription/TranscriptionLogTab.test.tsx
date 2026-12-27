@@ -16,7 +16,7 @@ describe('riga del log della trascrizione', () => {
     expect(facts).toContain('OpenAI gpt-5.6-terra · 32.8 s');
     expect(facts).toContain('transcription.log.sentTokensCached');
     expect(facts).toContain('transcription.log.receivedTokens');
-    expect(facts).toMatch(/≈ \$0\.05$/);
+    expect(facts).toMatch(/≈ \$0\.04$/);
   });
 
   it('senza cache usa la voce dei token inviati semplice', () => {

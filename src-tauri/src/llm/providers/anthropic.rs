@@ -6,7 +6,9 @@ use super::{format_api_error, with_retry_after};
 use crate::llm::provider::{
     LlmProvider, LlmRequest, LlmResponse, StreamFormat, TokenUsage, UsageAccumulator,
 };
-use crate::llm::stream::{build_default_http_client, default_stream_timeouts, StreamTimeouts};
+use crate::llm::stream::{
+    build_default_http_client, default_stream_timeouts, format_transport_error, StreamTimeouts,
+};
 
 /// Whether to attach `cache_control` at all for this request. Opt-in and off by
 /// default: unlike OpenAI/Gemini/DeepSeek (automatic prefix caching, no cost
@@ -236,14 +238,14 @@ impl LlmProvider for AnthropicProvider {
             .json(&body)
             .send()
             .await
-            .map_err(|e| format!("Anthropic request failed: {e}"))?;
+            .map_err(|e| format_transport_error("anthropic", "request", e))?;
 
         let status = resp.status();
         let response_headers = resp.headers().clone();
         let text = resp
             .text()
             .await
-            .map_err(|e| format!("Failed to read response: {e}"))?;
+            .map_err(|e| format_transport_error("anthropic", "response read", e))?;
 
         if !status.is_success() {
             return Err(with_retry_after(
@@ -308,7 +310,7 @@ impl LlmProvider for AnthropicProvider {
             .json(&body)
             .send()
             .await
-            .map_err(|e| format!("Anthropic request failed: {e}"))
+            .map_err(|e| format_transport_error("anthropic", "request", e))
     }
 }
 
@@ -531,7 +533,7 @@ mod tests {
                 media_type: "image/jpeg".to_string(),
             },
         );
-        let options = crate::ocr::handler::ocr_provider_options();
+        let options = crate::ocr::handler::ocr_provider_options(None);
         let req = LlmRequest {
             model: "claude-test",
             structured: &structured,

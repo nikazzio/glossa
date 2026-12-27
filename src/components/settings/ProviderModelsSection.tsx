@@ -1,22 +1,23 @@
-import { Boxes, History, KeyRound } from 'lucide-react';
+import { useState } from 'react';
+import { Boxes, CircleCheck, KeyRound, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { ApiKeyInput } from './ApiKeyInput';
-import { getKnownModelIds, getModelEntry } from '../../models/catalog';
-import { FieldLabel, PanelSection, SECTION_SETTING_LIST_CLASSNAME, ToggleRow } from '../ui';
+import { getEnabledModelIds, getKnownModelIds, getModelEntry } from '../../models/catalog';
+import { syncOpenAiModels } from '../../services/modelCatalogService';
+import { useModelCatalogStore } from '../../stores/modelCatalogStore';
+import { useModelSelectionStore } from '../../stores/modelSelectionStore';
+import { errorMessage, logger } from '../../utils/logger';
+import { FieldLabel, IconButton, PanelSection, SECTION_SETTING_LIST_CLASSNAME, SettingRow } from '../ui';
 import { ModelCapabilityHint } from '../models/ModelCapabilityHint';
-import { useUiStore } from '../../stores/uiStore';
+import { ModelStatusBadge } from '../models/ModelStatusBadge';
 import type { ModelProvider } from '../../types';
 
 function getModelGroupLabel(provider: ModelProvider, modelId: string): string {
   switch (provider) {
     case 'openai':
-      if (modelId.startsWith('gpt-5.6')) return 'GPT-5.6';
-      if (modelId.startsWith('gpt-5.4')) return 'GPT-5.4';
-      if (modelId.startsWith('gpt-5')) return 'GPT-5';
-      if (modelId.startsWith('gpt-4.1')) return 'GPT-4.1';
-      if (modelId.startsWith('gpt-4o') || modelId.startsWith('chatgpt-4o')) return 'GPT-4o';
-      if (modelId.startsWith('gpt-4')) return 'GPT-4';
-      if (modelId.startsWith('gpt-3')) return 'GPT-3.5';
+      // La generazione sta nel nome: una nuova fa gruppo da sola.
+      if (/^gpt-\d/.test(modelId)) return modelId.split('-').slice(0, 2).join('-').replace('gpt', 'GPT');
       if (/^o\d/.test(modelId)) return 'o-series';
       return 'Other';
     case 'anthropic':
@@ -58,27 +59,63 @@ export function ProviderModelsSection({ provider, label, hasKey, onKeyChange }: 
   hasKey: boolean;
   onKeyChange: () => void;
 }) {
-  const { t } = useTranslation();
-  const showDeprecatedModels = useUiStore((s) => s.showDeprecatedModels);
-  const setShowDeprecatedModels = useUiStore((s) => s.setShowDeprecatedModels);
-  const groups = groupModelIds(provider, getKnownModelIds(provider, { includeDeprecated: showDeprecatedModels }));
+  const { t, i18n } = useTranslation();
+  const [syncing, setSyncing] = useState(false);
+  const syncedAt = useModelCatalogStore((state) => state.syncedAt[provider]);
+  // L'iscrizione serve al disegno; quali sono attivi lo dice il catalogo.
+  useModelSelectionStore((state) => state.enabled[provider]);
+  const setEnabled = useModelSelectionStore((state) => state.setEnabled);
+  const enabledIds = getEnabledModelIds(provider);
+  const groups = groupModelIds(provider, getKnownModelIds(provider));
+
+  const toggleModel = (modelId: string) => setEnabled(provider, enabledIds.includes(modelId)
+    ? enabledIds.filter((id) => id !== modelId)
+    : [...enabledIds, modelId]);
+
+  const sync = async () => {
+    setSyncing(true);
+    try {
+      const { added, removed, undescribed } = await syncOpenAiModels();
+      logger.info('models.synced', { provider, added, removed, undescribed });
+      toast.success(t('settings.models.synced', { added: added.length, removed: removed.length }), {
+        description: [
+          added.length > 0 ? t('settings.models.newModels', { models: added.join(', ') }) : '',
+          undescribed.length > 0 ? t('settings.models.undescribed', { models: undescribed.join(', ') }) : '',
+        ].filter(Boolean).join(' · ') || undefined,
+      });
+    } catch (error: unknown) {
+      const message = errorMessage(error);
+      logger.warn('models.sync_failed', { provider, message });
+      toast.error(t(/^openai: HTTP 40[13]$/.test(message) ? 'settings.models.syncKeyRejected' : 'settings.models.syncFailed'));
+    } finally {
+      setSyncing(false);
+    }
+  };
   return (
     <>
       <PanelSection icon={KeyRound} label={t('settings.models.apiKey')} hint={t('settings.securityMessage')}>
         <ApiKeyInput label={label} provider={provider} onKeyChange={onKeyChange} />
         {!hasKey && <p className="text-sm text-editorial-muted">{t('settings.configureKeyToUse')}</p>}
       </PanelSection>
-      <PanelSection icon={Boxes} label={t('settings.models.list')}>
-        <div className={SECTION_SETTING_LIST_CLASSNAME}>
-          <div className="py-2.5">
-            <ToggleRow
-              icon={<History size={13} />}
-              label={t('settings.showDeprecatedModels')}
-              checked={showDeprecatedModels}
-              onChange={() => setShowDeprecatedModels(!showDeprecatedModels)}
-            />
+      <PanelSection icon={Boxes} label={t('settings.models.list')}
+        hint={[t('settings.models.enableHint'), provider === 'openai' ? t('settings.models.syncHint') : ''].filter(Boolean).join(' ')}
+        actions={provider === 'openai' && (
+          <IconButton size="sm" onClick={() => void sync()} disabled={syncing || !hasKey}
+            title={t(hasKey ? 'settings.models.sync' : 'settings.models.syncNeedsKey')}>
+            <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+          </IconButton>
+        )}>
+        {provider === 'openai' && (
+          <div className={SECTION_SETTING_LIST_CLASSNAME}>
+            <SettingRow label={t('settings.models.lastSync')}>
+              <span className="font-display text-sm tabular-nums text-editorial-ink">
+                {syncedAt
+                  ? new Date(syncedAt).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
+                  : t('settings.models.neverSynced')}
+              </span>
+            </SettingRow>
           </div>
-        </div>
+        )}
         {groups.map(({ label, ids }) => (
           <div key={label || '_all'} className="space-y-1.5 pt-2">
             {label && <FieldLabel>{label}</FieldLabel>}
@@ -96,21 +133,24 @@ export function ProviderModelsSection({ provider, label, hasKey, onKeyChange }: 
                     : null,
                   entry?.pricing
                     ? `$${entry.pricing.input}/$${entry.pricing.output}`
-                    : null,
+                    : t('settings.models.priceUnknown'),
                 ].filter(Boolean);
-                const state =
-                  entry?.status === 'preview'
-                    ? 'preview'
-                    : entry?.status === 'deprecated'
-                      ? t('settings.deprecatedModelBadge')
-                      : null;
+                const state = entry?.status === 'preview' ? 'preview' : null;
+                const enabled = enabledIds.includes(modelId);
+                const lastEnabled = enabled && enabledIds.length === 1;
+                const command = t(enabled ? 'settings.models.disable' : 'settings.models.enable', { model: modelId });
                 return (
                   <div
                     key={modelId}
                     className={`py-2.5 transition-opacity ${!hasKey ? 'opacity-40' : ''}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm text-editorial-ink">
+                      <IconButton size="sm" tone={enabled ? 'accent' : 'default'} ariaPressed={enabled}
+                        disabled={lastEnabled} onClick={() => toggleModel(modelId)}
+                        title={lastEnabled ? t('transcription.commandBlocked', { command, reason: t('settings.models.lastEnabled') }) : command}>
+                        <CircleCheck size={14} />
+                      </IconButton>
+                      <span className={`font-mono text-sm ${enabled ? 'text-editorial-ink' : 'text-editorial-muted'}`}>
                         {modelId}
                       </span>
                       <ModelCapabilityHint
@@ -118,6 +158,7 @@ export function ProviderModelsSection({ provider, label, hasKey, onKeyChange }: 
                         model={modelId}
                         iconOnly
                       />
+                      <ModelStatusBadge provider={provider} model={modelId} />
                       {meta.length > 0 && (
                         <span className="font-mono text-xs text-editorial-muted">
                           {meta.join(' · ')}

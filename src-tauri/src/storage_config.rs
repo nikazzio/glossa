@@ -151,6 +151,29 @@ pub async fn choose_data_dir_folder(
 /// deletes it — so a failed migration or a crash before the next successful
 /// launch never loses data; the app simply keeps using the old location
 /// until the override is proven to work.
+/// Gli elenchi scaricati dall'utente seguono il database.
+fn copy_synced_lists(from: &Path, to: &Path) -> Result<(), String> {
+    for name in [
+        crate::model_catalog::MODELS_DIR,
+        crate::languages::LANGUAGES_DIR,
+    ] {
+        let source = from.join(name);
+        if !source.is_dir() {
+            continue;
+        }
+        let target = to.join(name);
+        fs::create_dir_all(&target).map_err(|e| format!("List copy failed: {e}"))?;
+        for entry in fs::read_dir(&source).map_err(|e| format!("List copy failed: {e}"))? {
+            let path = entry.map_err(|e| format!("List copy failed: {e}"))?.path();
+            if let Some(file_name) = path.file_name().filter(|_| path.is_file()) {
+                fs::copy(&path, target.join(file_name))
+                    .map_err(|e| format!("List copy failed: {e}"))?;
+            }
+        }
+    }
+    Ok(())
+}
+
 async fn migrate_data_dir(
     app: &tauri::AppHandle,
     write_coordinator: &tauri::State<'_, crate::db::DbWriteCoordinator>,
@@ -206,6 +229,8 @@ async fn migrate_data_dir(
         return Err(format!("Verification failed: {quick_check}"));
     }
 
+    copy_synced_lists(&current_dir, &new_dir)?;
+
     save_runtime_config(
         app,
         &RuntimeConfig {
@@ -258,6 +283,37 @@ mod tests {
         let default_dir = std::env::temp_dir();
         let result = choose_data_dir(None, &default_dir);
         assert_eq!(result, default_dir);
+    }
+
+    #[test]
+    fn synced_lists_follow_the_data_folder() {
+        let base = std::env::temp_dir().join(format!("glossa_lists_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (from, to) = (base.join("from"), base.join("to"));
+        fs::create_dir_all(from.join("models")).unwrap();
+        fs::create_dir_all(from.join("languages")).unwrap();
+        fs::create_dir_all(&to).unwrap();
+        fs::write(from.join("models/openai.json"), "models").unwrap();
+        fs::write(from.join("languages/iso.json"), "languages").unwrap();
+
+        copy_synced_lists(&from, &to).unwrap();
+
+        let read = |name: &str| fs::read_to_string(to.join(name)).unwrap();
+        assert_eq!(read("models/openai.json"), "models");
+        assert_eq!(read("languages/iso.json"), "languages");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_folder_without_synced_lists_copies_nothing() {
+        let base = std::env::temp_dir().join(format!("glossa_no_lists_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("to")).unwrap();
+
+        copy_synced_lists(&base, &base.join("to")).unwrap();
+
+        assert!(!base.join("to/models").exists());
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]

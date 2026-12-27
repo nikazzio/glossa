@@ -125,7 +125,7 @@ serve un provider e un modello che sappiano leggere le immagini, scelti per
 il documento oppure ereditati dalle impostazioni del workspace. Il motivo di
 un comando disattivato sta sempre nel suo suggerimento.
 
-Servizio e modello si scelgono nella scheda OCR. Finché il documento segue il
+Servizio, modello, ragionamento e temperatura si scelgono nella scheda OCR. Finché il documento segue il
 workspace sono spenti, con la scritta «dal workspace»; il comando **personalizza
 per questo documento** li rende modificabili solo per questo documento, e usato
 di nuovo riporta il documento al workspace. Il nome del modello sopra le schede
@@ -193,7 +193,9 @@ allo stesso modo. Un intoppo passeggero — il servizio che chiede di rallentare
 una connessione caduta per un istante — viene ritentato da solo; una chiave
 sbagliata, un modello inesistente o una risposta vuota no, perché riprovare
 darebbe la stessa risposta. Una risposta vuota di solito vuol dire che sulla
-pagina il modello non ha trovato testo.
+pagina il modello non ha trovato testo. Anche una lettura che supera i cinque
+minuti con un servizio a pagamento si ferma senza ripartire, per non pagarla di
+nuovo: rilanciala tu, magari con un ragionamento più basso.
 
 Apri il pannello in basso e scegli **Log trascrizione** — compare solo qui,
 dentro un documento di trascrizione, speculare al Log traduzione che vedi
@@ -278,8 +280,9 @@ Il **Riepilogo** ha tre sezioni:
   rilette, token inviati con la quota presa dalla cache, token ricevuti, costo
   stimato totale e per pagina letta, tempo medio per lettura e modelli usati.
 
-Il costo è una stima dal listino del catalogo modelli, con lo sconto dei token in
-cache dove il listino è noto.
+Il costo è una stima con lo sconto dei token in cache, dove è noto. Si fissa
+quando avvii la lettura, coi prezzi di quel momento: gli aggiornamenti successivi
+non lo cambiano. Le letture senza un costo salvato usano i prezzi attuali.
 
 ## Limiti attuali
 

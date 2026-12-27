@@ -9,6 +9,7 @@ const renderSection = (props: Partial<Parameters<typeof ModelSection>[0]> = {}) 
       provider="openai"
       model="gpt-4o"
       options={undefined}
+      task="translation"
       keyStatuses={{}}
       onProviderChange={vi.fn()}
       onModelChange={vi.fn()}
@@ -44,5 +45,22 @@ describe('ModelSection', () => {
     renderSection({ provider: 'ollama', model: 'llama3', onRefreshOllama });
     fireEvent.click(screen.getByRole('button', { name: 'pipeline.ollamaOfflineReload' }));
     expect(onRefreshOllama).toHaveBeenCalled();
+  });
+
+  it('does not change the configuration when it opens', () => {
+    const onOptionsChange = vi.fn();
+    renderSection({ provider: 'openai', model: 'gpt-6-luna', onOptionsChange });
+    renderSection({ provider: 'gemini', model: 'gemini-2.5-flash', onOptionsChange });
+    expect(onOptionsChange).not.toHaveBeenCalled();
+  });
+
+  it('switches temperature off while an OpenAI model reasons', () => {
+    renderSection({ model: 'gpt-6-luna', options: { openai: { reasoningEffort: 'low' } } });
+    expect(screen.getByRole('slider', { name: 'pipeline.temperature' })).toBeDisabled();
+  });
+
+  it('enables temperature with reasoning off', () => {
+    renderSection({ model: 'gpt-6-luna', options: { openai: { reasoningEffort: 'none' } } });
+    expect(screen.getByRole('slider', { name: 'pipeline.temperature' })).toBeEnabled();
   });
 });

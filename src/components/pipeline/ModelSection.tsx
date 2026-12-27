@@ -3,29 +3,28 @@ import { Loader2, Lock, LockOpen, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ModelProvider, ProviderRuntimeConfig } from '../../types';
 import {
-  ensureModelInList,
-  getKnownModelIds,
-  getModelStatus,
   getSelectableModelIds,
   LLM_PROVIDER_ORDER,
 } from '../../models/catalog';
 import type { ProviderKeyStatusMap } from '../../hooks/useProviderKeyStatus';
+import type { ModelTask } from '../../models/callOptions';
 import { useConfigStore } from '../../stores/configStore';
 import { useCustomProviderStore } from '../../stores/customProviderStore';
-import { useUiStore } from '../../stores/uiStore';
-import { DeprecatedModelBadge } from '../models/DeprecatedModelBadge';
+import { ModelStatusBadge } from '../models/ModelStatusBadge';
 import { ModelCapabilityHint } from '../models/ModelCapabilityHint';
-import { ReasoningPicker } from '../models/ReasoningPicker';
-import { TemperatureControl } from '../models/TemperatureControl';
+import { modelSelectOptions } from '../models/modelOptions';
+import { ModelTuningRow } from '../models/ModelTuningRow';
+import { UnavailableModelNote } from '../models/UnavailableModelNote';
 import { FIELD_MONO_CLASSNAME, IconButton, Select } from '../ui';
 import { AnthropicCacheConfig } from './AnthropicCacheConfig';
 import { ProviderRuntimeEditor } from './ProviderRuntimeEditor';
-import { getModelTuning, withReasoningEffort, withTemperature } from './modelTuning';
 
 interface ModelSectionProps {
   provider: ModelProvider;
   model: string;
   options: ProviderRuntimeConfig | undefined;
+  /** Il lavoro della chiamata: decide i valori di partenza mostrati. */
+  task: ModelTask;
   keyStatuses: ProviderKeyStatusMap;
   onProviderChange: (provider: ModelProvider) => void;
   onModelChange: (model: string) => void;
@@ -48,13 +47,6 @@ interface ModelSectionProps {
   temperatureIgnored?: boolean;
 }
 
-function modelLabel(provider: ModelProvider, model: string, deprecatedSuffix: string): string {
-  const status = getModelStatus(provider, model);
-  if (status === 'preview') return `${model} (preview)`;
-  if (status === 'deprecated') return `${model} (${deprecatedSuffix})`;
-  return model;
-}
-
 /** La sezione Modello di una chiamata a un modello: fornitore, modello e
  *  lucchetto su una riga, la taratura sotto, le opzioni del fornitore in
  *  fondo. Stessa forma della scheda OCR delle Trascrizioni. */
@@ -62,6 +54,7 @@ export function ModelSection({
   provider,
   model,
   options,
+  task,
   keyStatuses,
   onProviderChange,
   onModelChange,
@@ -82,18 +75,10 @@ export function ModelSection({
   const ollamaModels = useConfigStore((s) => s.ollamaModels);
   const ollamaStatus = useConfigStore((s) => s.ollamaStatus);
   const customProfiles = useCustomProviderStore((s) => s.profiles);
-  const showDeprecatedModels = useUiStore((s) => s.showDeprecatedModels);
   const [unlocked, setUnlocked] = useState(false);
 
   const modelDisabled = disabled || (locked && !unlocked);
-  const canListDeprecated = provider !== 'ollama' && provider !== 'custom';
-  const modelOptions = ensureModelInList(
-    showDeprecatedModels && canListDeprecated
-      ? getKnownModelIds(provider, { includeDeprecated: true })
-      : getSelectableModelIds(provider, ollamaModels),
-    model,
-  );
-  const tuning = getModelTuning(provider, model, options);
+  const modelOptions = modelSelectOptions(provider, getSelectableModelIds(provider, ollamaModels), model, t);
   const ollamaOffline = provider === 'ollama' && ollamaStatus === 'disconnected';
   const keyMissing = keyStatuses as Partial<Record<string, boolean>>;
 
@@ -140,13 +125,10 @@ export function ModelSection({
         disabled={modelDisabled}
         className="flex-1"
         ariaLabel={t('pipeline.stageModelLabel')}
-        options={modelOptions.map((entry) => ({
-          value: entry,
-          label: modelLabel(provider, entry, t('models.deprecatedShort')),
-        }))}
+        options={modelOptions}
       />
       {showCapability && <ModelCapabilityHint provider={provider} model={model} iconOnly />}
-      <DeprecatedModelBadge provider={provider} model={model} />
+      <ModelStatusBadge provider={provider} model={model} />
     </div>
   ) : modelTextField;
 
@@ -187,26 +169,9 @@ export function ModelSection({
           </IconButton>
         )}
       </div>
-      {(tuning.showReasoning || tuning.supportsTemperature) && (
-        <div className="flex items-center gap-3">
-          {tuning.showReasoning && (
-            <ReasoningPicker
-              value={tuning.reasoningEffort}
-              showNone={tuning.reasoningOptional}
-              disabled={modelDisabled}
-              onChange={(effort) => onOptionsChange(withReasoningEffort(provider, options, effort))}
-            />
-          )}
-          {tuning.supportsTemperature && (
-            <TemperatureControl
-              value={tuning.temperature}
-              max={tuning.temperatureMax}
-              disabled={modelDisabled || tuning.temperatureBlockedByReasoning}
-              onChange={(temperature) => onOptionsChange(withTemperature(provider, options, temperature))}
-            />
-          )}
-        </div>
-      )}
+      <UnavailableModelNote provider={provider} model={model} />
+      <ModelTuningRow provider={provider} model={model} options={options} task={task}
+        disabled={modelDisabled} onChange={onOptionsChange} />
       <ProviderRuntimeEditor
         provider={provider}
         value={options}

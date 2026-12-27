@@ -308,7 +308,7 @@ describe('costForEntry with cached input', () => {
       provider: 'openai', model: 'gpt-5.6-terra',
       inputTokens: 4441, cachedInputTokens: 1930, outputTokens: 2738,
     }, {});
-    const expected = ((4441 - 1930) * 2.5 + 1930 * 2.5 * 0.1 + 2738 * 15) / 1_000_000;
+    const expected = ((4441 - 1930) * 2 + 1930 * 2 * 0.1 + 2738 * 12) / 1_000_000;
     expect(cost).toBeCloseTo(expected, 10);
   });
 

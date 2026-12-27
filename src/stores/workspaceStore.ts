@@ -24,8 +24,8 @@ type WorkspaceStore = {
   updateActiveWorkspace: (updates: Partial<Pick<Workspace,
     'name' | 'description' | 'embeddingModel' |
     'iconKey' |
-    'memoryExtractorProvider' | 'memoryExtractorModel' | 'memoryExtractorPrompt' |
-    'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrDefaultPrompt' | 'ocrSeparateNotes' |
+    'memoryExtractorProvider' | 'memoryExtractorModel' | 'memoryExtractorPrompt' | 'memoryExtractorOptions' |
+    'ocrDefaultProvider' | 'ocrDefaultModel' | 'ocrDefaultPrompt' | 'ocrOptions' | 'ocrSeparateNotes' |
     'memorySearchAllWorkspaces'
   >>) => Promise<void>;
   /** Eliminare un workspace richiede di dire cosa farne del contenuto (#213). */

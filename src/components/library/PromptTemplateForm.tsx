@@ -7,8 +7,9 @@ import { toast } from 'sonner';
 import type { PromptTemplate, PromptTemplateContext, PromptTemplateWorkflow } from '../../types';
 import { useConfigStore } from '../../stores/configStore';
 import { getSelectableModelIds, LLM_PROVIDER_ORDER } from '../../models/catalog';
-import { canRefineWithProvider, useProviderKeyStatus } from '../../hooks/useProviderKeyStatus';
-import { llmService } from '../../services/llmService';
+import { usePromptRefinement } from '../../hooks/usePromptRefinement';
+import { modelSelectOptions } from '../models/modelOptions';
+import { UnavailableModelNote } from '../models/UnavailableModelNote';
 import { FieldLabel, IconButton, SectionLabel, Select } from '../ui';
 import { FIELD_CLASSNAME, FIELD_MONO_CLASSNAME } from '../ui/fieldStyles';
 
@@ -26,7 +27,7 @@ export function PromptTemplateForm({ template, busy, onSave, onCancel, onRefinin
 }) {
   const { t } = useTranslation();
   const ollamaModels = useConfigStore((state) => state.ollamaModels);
-  const { statuses } = useProviderKeyStatus();
+  const refinement = usePromptRefinement();
   const [name, setName] = useState(template?.name ?? '');
   const [context, setContext] = useState<PromptTemplateContext>(template?.context ?? 'stage');
   const [workflow, setWorkflow] = useState<PromptTemplateWorkflow>(template?.workflow ?? 'translation');
@@ -41,17 +42,15 @@ export function PromptTemplateForm({ template, busy, onSave, onCancel, onRefinin
   const models = validProvider ? getSelectableModelIds(validProvider, ollamaModels) : [];
   const disabled = busy || refining;
   const refineReason = refining ? t('library.workInProgress')
-    : !prompt.trim() ? t('library.promptRequired')
-      : !validProvider || !model.trim() ? t('library.refineModelRequired')
-        : !canRefineWithProvider(provider, statuses) ? t('library.refineKeyRequired', { provider }) : '';
+    : !prompt.trim() ? t('library.promptRequired') : '';
   const saveReason = !name.trim() || !prompt.trim() ? t('library.templateFieldsRequired') : '';
   const contextHints = { stage: 'library.templateStageHint', audit: 'library.templateAuditHint', brief: 'pipeline.workBriefHint', system: 'library.templateSystemHint', memory: 'library.templateMemoryHint', ocr: 'library.templateOcrHint' };
 
   const handleRefine = async () => {
-    if (disabled || refineReason || !validProvider) return;
+    if (disabled || refineReason || refinement.blockedReason) return;
     setRefining(true);
     try {
-      setPrompt(await llmService.refinePrompt(prompt, validProvider, model, context));
+      setPrompt(await refinement.refine(prompt, context));
       toast.success(t('pipeline.refined'));
     } catch (error: unknown) {
       reportUiError(t('pipeline.refineFailed'), error);
@@ -84,8 +83,9 @@ export function PromptTemplateForm({ template, busy, onSave, onCancel, onRefinin
         <div className="min-w-0 space-y-1.5">
           <FieldLabel block hint={t('library.templateDefaultModelHint')}>{t('library.templateDefaultModel')}</FieldLabel>
           {models.length > 0 ? <Select value={model} onChange={setModel} size="md" className="w-full" ariaLabel={t('library.templateDefaultModel')}
-            options={[{ value: '', label: t('library.noDefaultModel') }, ...[...new Set([...(model ? [model] : []), ...models])].map((value) => ({ value, label: value }))]} />
+            options={[{ value: '', label: t('library.noDefaultModel') }, ...(validProvider ? modelSelectOptions(validProvider, models, model, t) : [])]} />
             : <input value={model} onChange={(event) => setModel(event.target.value)} aria-label={t('library.templateDefaultModel')} className={FIELD_CLASSNAME} />}
+          {validProvider && <UnavailableModelNote provider={validProvider} model={model} />}
         </div>
       </div>
       <div className="space-y-1.5">
@@ -93,8 +93,8 @@ export function PromptTemplateForm({ template, busy, onSave, onCancel, onRefinin
         <textarea id="template-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={16} className={`${FIELD_MONO_CLASSNAME} resize-y`} />
       </div>
       <div className="flex justify-end gap-1">
-        <IconButton onClick={() => void handleRefine()} disabled={disabled || !!refineReason}
-          title={`${t('pipeline.refinePromptWithModel', { model: `${provider} ${model}`.trim() })}${refineReason ? ` — ${refineReason}` : ''}`}>
+        <IconButton onClick={() => void handleRefine()} disabled={disabled || !!refineReason || refinement.blockedReason !== null}
+          title={`${refinement.title}${refineReason ? ` — ${refineReason}` : ''}`}>
           {refining ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
         </IconButton>
         <IconButton onClick={onCancel} disabled={disabled} title={t('common.cancel')}><X size={14} /></IconButton>

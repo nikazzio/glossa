@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { useWorkspaceStore } from '../stores/workspaceStore';
+import type { ProviderRuntimeConfig } from '../types';
+import type { ModelPricing } from '../models/entry';
 import type { CacheRequest } from './cacheService';
 
 const JOB_EVENT = 'jobs:updated';
@@ -17,6 +19,7 @@ export type JobStatus =
 
 export type JobErrorKind =
   | 'transport'
+  | 'timedOut'
   | 'rateLimited'
   | 'throttled'
   | 'refused'
@@ -161,6 +164,10 @@ export interface OcrPageJobInput {
   prompt: string;
   provider: string;
   model: string;
+  /** Parametri fissati alla messa in coda, come prompt e modello. */
+  providerOptions: ProviderRuntimeConfig | null;
+  /** Prezzi in vigore alla messa in coda: il costo della lettura non cambia più. */
+  pricing: ModelPricing | null;
   ollamaBaseUrl: string | null;
   imageEdge: number;
   /** Copie della pagina già sul computer da inviare così come sono, in ordine

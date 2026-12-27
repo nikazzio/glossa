@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import type { PipelineConfig, PromptPart, SystemTextInfo } from '../../types';
 import { confirm } from '../../stores/confirmStore';
 import { usePromptTemplateStore } from '../../stores/promptTemplateStore';
-import { canRefineWithProvider, formatProviderModelLabel, useProviderKeyStatus } from '../../hooks/useProviderKeyStatus';
 import { IconButton } from '../ui';
 import { PipelinePromptEditor } from './PipelinePromptEditor';
 import { PromptMessage } from './PromptCard';
@@ -45,10 +44,6 @@ export function SystemTextCard({ part, textId, info, title, hint, kind, commands
   const [unlocked, setUnlocked] = useState(false);
   const templates = usePromptTemplateStore((s) => s.templates).filter((tmpl) => tmpl.context === 'system');
   const saveTemplate = usePromptTemplateStore((s) => s.saveTemplate);
-  const { statuses } = useProviderKeyStatus();
-  const refineStage = config.stages.find((stage) => stage.enabled && stage.provider !== 'deepl');
-  const provider = refineStage?.provider ?? config.judgeProvider;
-  const model = refineStage?.model ?? config.judgeModel;
 
   const value = config.promptComposition?.texts?.[textId] ?? info.defaultText;
   const shared = SHARED_TEXTS[textId];
@@ -91,11 +86,6 @@ export function SystemTextCard({ part, textId, info, title, hint, kind, commands
       required
       requiredPlaceholders={info.required}
       disabledReason={disabledReason}
-      provider={provider}
-      model={model}
-      canRefine={canRefineWithProvider(provider, statuses)}
-      refineLabel={formatProviderModelLabel(provider, model)}
-      refineDisabledReason={t('pipeline.reasonMissingKey', { provider })}
       extraActions={<>{commands}{lockButton}<CommandRule /></>}
     />
   );

@@ -24,7 +24,7 @@ export async function withRetry<T>(
     } catch (err: unknown) {
       const message = errorMessage(err);
 
-      if (isConfigError(message) || isParseError(message) || message.includes(STREAM_CANCELLED_ERROR)) throw err;
+      if (isConfigError(message) || isRejectedRequest(message) || isParseError(message) || message.includes(STREAM_CANCELLED_ERROR)) throw err;
       if (attempt === maxRetries) throw err;
       if (isTimeoutError(message) && timeoutRetried) throw err;
       if (isTimeoutError(message)) timeoutRetried = true;
@@ -69,6 +69,11 @@ function isConfigError(message: string): boolean {
     'invalid api key',
   ];
   return /\b(401|403)\b/.test(message) || configPatterns.some((p) => message.toLowerCase().includes(p.toLowerCase()));
+}
+
+/** Richiesta non valida o modello inesistente: rifarla darebbe la stessa risposta. */
+function isRejectedRequest(message: string): boolean {
+  return /API error \((400|404|413)\b/.test(message);
 }
 
 function isParseError(message: string): boolean {
@@ -133,6 +138,7 @@ export function classifyError(message: string): ErrorCategory {
 /** Get a user-friendly error message */
 export function friendlyError(message: string): string {
   if (/ollama/i.test(message)) return message;
+  if (/API error \(404\b/.test(message)) return 'Model not available. Choose another model and try again.';
   const cat = classifyError(message);
   switch (cat) {
     case 'config':
@@ -149,7 +155,7 @@ export function friendlyError(message: string): string {
       return 'The AI returned an unexpected response format.';
     case 'api': {
       // Extract status code if present, strip raw response body
-      const statusMatch = message.match(/\((\d{3})\)/);
+      const statusMatch = message.match(/\((\d{3})\b[^)]*\)/);
       return statusMatch
         ? `API error (HTTP ${statusMatch[1]}). Please try again.`
         : 'API error. Please try again.';

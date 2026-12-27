@@ -70,6 +70,7 @@ export async function listTranscriptionCatalog(): Promise<TranscriptionCatalogEn
       ocr_provider: row.ocr_provider,
       ocr_model: row.ocr_model,
       ocr_prompt: row.ocr_prompt,
+      ocr_options: row.ocr_options,
     },
     work: row.source_id ? works.get(row.source_id) ?? null : null,
     pagesWithText: Number(row.pages_with_text),

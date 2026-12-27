@@ -17,7 +17,8 @@ screens to remain open.
 | Network cache | Reusable search responses and images | Temporary storage with a configurable limit |
 
 View and change locations under **Settings → Data → Folders**. Changing the data
-directory copies the database, checks the copy and records the new location
+directory copies the database and the updated model and language lists, checks
+the database copy and records the new location
 for the next restart; the original is not deleted automatically. Changing
 the file repository selects an empty directory or reconnects an existing
 Glossa repository without transferring files from the previous location.

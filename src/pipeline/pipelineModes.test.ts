@@ -78,7 +78,7 @@ describe('buildStagesForMode', () => {
       const stages = buildStagesForMode('editorial', existing);
       expect(byRole(stages, 'translation').model).toBe('gemini-2.5-flash');
       expect(byRole(stages, 'refine').model).toBe('claude-opus-4-7');
-      expect(byRole(stages, 'format').model).toBe('gpt-5.4-nano'); // no existing match → default
+      expect(byRole(stages, 'format').model).toBe('gpt-6-luna'); // no existing match → default
     });
 
     it('falls back to template defaults for stages without a matching existing role', () => {
