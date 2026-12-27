@@ -6,7 +6,7 @@ interface TemperatureControlProps {
   value: number | undefined;
   max: number;
   disabled?: boolean;
-  block?: 'reasoning' | 'model';
+  block?: 'reasoning' | 'model' | 'unknownLevels';
   onChange: (value: number) => void;
 }
 

@@ -78,6 +78,10 @@ Aprire una schermata MUST NOT modificare la configurazione.
 - **WHEN** un modello OpenAI ragiona
 - **THEN** la temperatura è spenta con la spiegazione e non viene inviata
 
+#### Scenario: Livelli non ancora dichiarati
+- **WHEN** un modello OpenAI ragiona ma l'elenco non ne dichiara i livelli
+- **THEN** la temperatura è spenta con la spiegazione e non viene inviata
+
 #### Scenario: Apertura senza modifiche
 - **WHEN** l'utente apre una fase e la richiude
 - **THEN** la pipeline salvata è identica a prima

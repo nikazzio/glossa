@@ -28,7 +28,7 @@ export interface ModelTuning {
   temperatureMax: number;
   /** Perché la temperatura è spenta: il modello non la accetta mai, oppure non
    *  la accetta mentre ragiona. */
-  temperatureBlock?: 'reasoning' | 'model';
+  temperatureBlock?: 'reasoning' | 'model' | 'unknownLevels';
   /** `undefined` = non inviata. */
   temperature: number | undefined;
 }

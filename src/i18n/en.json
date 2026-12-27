@@ -407,7 +407,8 @@
     "temperatureAuto": "auto",
     "temperatureBlock": {
       "reasoning": "Temperature not used: this model accepts it only with reasoning Off",
-      "model": "Temperature not used: this model does not accept it"
+      "model": "Temperature not used: this model does not accept it",
+      "unknownLevels": "Temperature not used: this model reasons, but the list does not say yet at which levels"
     },
     "reasoningEffort": "Reasoning",
     "reasoningEffortNone": "Off",
@@ -2709,7 +2710,7 @@
               "To change the prompt use the pencil: the text stays as a draft, even if you switch tab, until you save it with the check (or Ctrl + Enter) or discard it with the X (or Esc). Saving does not create a template. Next to the title you read where the text comes from: default, custom, a template, a modified template, and whether the draft is not saved yet. The book opens the automatic-reading templates: use one, update it with the current text, delete it (with a confirmation in the row) or save the text as a new template.",
               "After the prompt, the “Image sent” section has two dots: optimised (reduced to the size set in Settings, Transcriptions tab, and recompressed) or the copy on your computer as it is, the same as the viewer's; if the copy is missing the optimised one is sent. Name and size are in the tooltip, and the arrow keys choose them too. The starting choice is in Settings; here it applies to the session. With the panel closed the reading command stays visible.",
               "While a page is being read its sheet is veiled and stays read-only, even after you ask to cancel the job, until reading actually stops. Text you are still editing on another page is not replaced when the job finishes; a gold label in the top row names the page being read.",
-              "Reading is queued like a download: you find it in the jobs panel while it runs, and you can pause or cancel it the same way. A passing problem is retried on its own; a wrong key or an empty answer is not, because retrying would give the same answer. An empty answer usually means the model found no text on the page.",
+              "Reading is queued like a download: you find it in the jobs panel while it runs, and you can pause or cancel it the same way. A passing problem is retried on its own; a wrong key or an empty answer is not, because retrying would give the same answer. A reading that takes longer than five minutes with a paid service also stops without restarting, so you are not charged again: start it yourself, perhaps with lower reasoning. An empty answer usually means the model found no text on the page.",
               "If the page has already been read, Glossa asks before reading it again and says how many notes from the previous reading will be replaced. The previous text stays in the History.",
               "Open the bottom panel and choose \"Transcription log\" — it only appears here, inside a transcription document, mirroring the Translation log. Every reading leaves four rows: start, image sent with its real size, weight and origin, the full prompt that was sent, and the outcome with duration, tokens sent (and how many came from the cache), tokens received, estimated cost, the number of the revision created and, with notes apart from the text, how many notes arrived and how many could not be attached. On top there are search, filters by row type and by level, and grouping by page."
             ]
@@ -3388,7 +3389,7 @@
             "title": "Data directory and file repository",
             "paragraphs": [
               "Settings → Data → Folders separates the data directory, containing projects and catalogue data, from the image repository. The repository can be on an external drive.",
-              "Changing the data directory copies the database and requires a restart to use the new location. Changing the repository does not move existing downloads: choose an empty directory or an existing Glossa repository.",
+              "Changing the data directory copies the database and the updated model and language lists, and requires a restart to use the new location. Changing the repository does not move existing downloads: choose an empty directory or an existing Glossa repository.",
               "Keep the database on a local drive. If you synchronise the repository, configure the service to retain files on your computer; online placeholders are not enough."
             ]
           },

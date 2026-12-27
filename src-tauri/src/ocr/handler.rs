@@ -86,8 +86,13 @@ pub struct OcrJobHandler(pub tauri::AppHandle);
 /// una connessione caduta per due secondi.
 fn classify_provider_error(message: &str) -> ErrorKind {
     let Some(status) = http_status_in(message) else {
+        // Ollama scrive «timed out during» senza «request»: gira in locale e
+        // non costa, quindi si ritenta.
+        if message.contains("request timed out during") {
+            return ErrorKind::TimedOut;
+        }
         // Nessun codice di stato: la richiesta non è mai arrivata a
-        // destinazione (DNS, connessione rifiutata, timeout del client).
+        // destinazione (DNS, connessione rifiutata).
         return ErrorKind::Transport;
     };
     match status {
@@ -676,6 +681,21 @@ mod tests {
             classify_provider_error("error sending request for url (...): connection refused"),
             ErrorKind::Transport
         );
+    }
+
+    #[test]
+    fn a_paid_reading_that_times_out_is_not_repeated() {
+        let kind = classify_provider_error("OpenAI request timed out during request");
+        assert_eq!(kind, ErrorKind::TimedOut);
+        assert!(!kind.is_retryable());
+    }
+
+    #[test]
+    fn a_local_reading_that_times_out_is_retried() {
+        assert!(classify_provider_error(
+            "Ollama timed out during chat request. The model may be too large"
+        )
+        .is_retryable());
     }
 
     #[test]

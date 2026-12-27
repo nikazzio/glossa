@@ -19,6 +19,7 @@ export type JobStatus =
 
 export type JobErrorKind =
   | 'transport'
+  | 'timedOut'
   | 'rateLimited'
   | 'throttled'
   | 'refused'

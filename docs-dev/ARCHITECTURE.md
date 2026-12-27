@@ -401,7 +401,8 @@ attraversano la webview: i dialoghi nativi vengono aperti dal backend.
 
 ## Avvio e database
 
-1. `storage_config` risolve la cartella dati e il database.
+1. `storage_config` risolve la cartella dati e il database. Cambiando cartella
+   copia anche gli elenchi sincronizzati (`models/`, `languages/`).
 2. SQLx applica le migrazioni prima della creazione dell'interfaccia.
 3. `DbWriteCoordinator` serializza le scritture runtime che passano da moduli
    diversi.
@@ -605,7 +606,8 @@ OpenAI: da modello, lavoro (`ModelTask`) e scelta salvata ricava livello di
 ragionamento e temperatura, uguali per interfaccia (`getModelTuning`) e
 richiesta (`resolveCallOptions`, applicata nei servizi al momento dell'invio).
 Il livello parte sempre esplicito, `none` compreso; la temperatura solo con
-`none` o con modelli che non ragionano. OpenAI passa sempre dalla Responses API.
+`none` o con modelli che non ragionano, mai con un modello che ragiona ma di cui
+l'elenco non dichiara i livelli. OpenAI passa sempre dalla Responses API.
 Un modello fuori catalogo non dichiara parametri. Gli altri provider usano le
 regole di `models/modelTuning.ts`; per Anthropic il ragionamento non viene
 inviato. Le opzioni stanno in JSON nel formato `ProviderRuntimeConfig`: fasi e
@@ -990,7 +992,9 @@ finché il gestore non raggiunge il confine cooperativo e si ferma.
 normalizzano i loro guasti nella forma `«<provider> API error (<status>):
 <motivo>»`, da cui si ricava l'`ErrorKind` giusto — 429 `RateLimited`, 404
 `NotFound`, 408 e 5xx `Transport`, 400/401/403 `Format`; nessun
-codice di stato (connessione mai arrivata a destinazione) è `Transport`.
+codice di stato (connessione mai arrivata a destinazione) è `Transport`. Fa
+eccezione il tempo scaduto di un servizio a pagamento, `TimedOut`: la richiesta
+può essere già stata addebitata e la ripete solo l'utente.
 Conta perché il motore lavori **ritenta solo** `Transport`/`RateLimited`/
 `Throttled`: marcare tutto come `Format`, come nella prima stesura, significa
 non ritentare mai, nemmeno dopo un limite di richieste al minuto o una

@@ -193,7 +193,9 @@ allo stesso modo. Un intoppo passeggero — il servizio che chiede di rallentare
 una connessione caduta per un istante — viene ritentato da solo; una chiave
 sbagliata, un modello inesistente o una risposta vuota no, perché riprovare
 darebbe la stessa risposta. Una risposta vuota di solito vuol dire che sulla
-pagina il modello non ha trovato testo.
+pagina il modello non ha trovato testo. Anche una lettura che supera i cinque
+minuti con un servizio a pagamento si ferma senza ripartire, per non pagarla di
+nuovo: rilanciala tu, magari con un ragionamento più basso.
 
 Apri il pannello in basso e scegli **Log trascrizione** — compare solo qui,
 dentro un documento di trascrizione, speculare al Log traduzione che vedi

@@ -407,7 +407,8 @@
     "temperatureAuto": "auto",
     "temperatureBlock": {
       "reasoning": "Temperatura non usata: questo modello la accetta solo con il ragionamento su Off",
-      "model": "Temperatura non usata: questo modello non la accetta"
+      "model": "Temperatura non usata: questo modello non la accetta",
+      "unknownLevels": "Temperatura non usata: questo modello ragiona, ma l'elenco non dice ancora con quali livelli"
     },
     "reasoningEffort": "Ragionamento",
     "reasoningEffortNone": "Off",
@@ -2709,7 +2710,7 @@
               "Per cambiare il prompt usa la matita: il testo resta in bozza, anche se cambi scheda, finché non lo salvi con la spunta (o Ctrl + Invio) o lo scarti con la X (o Esc). Salvare non crea un template. Accanto al titolo leggi da dove viene il testo: predefinito, personalizzato, un template, un template modificato, e se la bozza non è ancora salvata. Il libro apre i template della lettura automatica: usane uno, aggiornalo con il testo attuale, eliminalo (con conferma nella riga) o salva il testo come nuovo template.",
               "Dopo il prompt, la sezione «Immagine inviata» ha due pallini: ottimizzata (ridotta alla misura delle Impostazioni, scheda Trascrizioni, e ricompressa) o copia sul computer così com'è, la stessa del visore; se la copia manca parte l'ottimizzata. Nome e misura sono nel suggerimento, e si scelgono anche con le frecce della tastiera. La scelta di partenza sta nelle Impostazioni, qui vale per la sessione. Con il pannello chiuso il comando di lettura resta visibile.",
               "Mentre una pagina viene letta il suo foglio si vela e resta in sola lettura, anche dopo che chiedi di annullare il lavoro, finché la lettura si ferma davvero. Il testo che stai ancora modificando su un'altra pagina non viene rimpiazzato quando il lavoro finisce; nella riga in alto una scritta color oro dice quale pagina è in lettura.",
-              "La lettura parte in coda, come uno scaricamento: la trovi nel pannello lavori mentre procede, e puoi metterla in pausa o annullarla allo stesso modo. Un intoppo passeggero viene ritentato da solo; una chiave sbagliata o una risposta vuota no, perché riprovare darebbe la stessa risposta. Una risposta vuota di solito vuol dire che il modello non ha trovato testo sulla pagina.",
+              "La lettura parte in coda, come uno scaricamento: la trovi nel pannello lavori mentre procede, e puoi metterla in pausa o annullarla allo stesso modo. Un intoppo passeggero viene ritentato da solo; una chiave sbagliata o una risposta vuota no, perché riprovare darebbe la stessa risposta. Anche una lettura che supera i cinque minuti con un servizio a pagamento si ferma senza ripartire, per non pagarla di nuovo: rilanciala tu, magari con un ragionamento più basso. Una risposta vuota di solito vuol dire che il modello non ha trovato testo sulla pagina.",
               "Se la pagina è già stata letta, prima di rileggerla Glossa chiede conferma e dice quante note della lettura precedente verranno sostituite. Il testo precedente resta nello Storico.",
               "Apri il pannello in basso e scegli \"Log trascrizione\" — compare solo qui, dentro un documento di trascrizione, speculare al Log traduzione. Ogni lettura lascia quattro righe: avvio, immagine inviata con misura reale, peso e provenienza, prompt inviato per intero, esito con durata, token inviati (e quanti dalla cache), token ricevuti, costo stimato, numero della revisione creata e, con le note separate, quante note sono arrivate e quante non si sono agganciate. In testa ci sono ricerca, filtri per tipo di riga e per livello, e il raggruppamento per pagina."
             ]
@@ -3388,7 +3389,7 @@
             "title": "Cartella dati e deposito",
             "paragraphs": [
               "Impostazioni → Dati → Cartelle distingue la cartella dati, con progetti e catalogo, dal deposito delle immagini. Il deposito può essere su un disco esterno.",
-              "Cambiare la cartella dati copia il database e richiede il riavvio per usare la nuova posizione. Cambiare deposito non sposta i download esistenti: scegli una cartella vuota o un deposito Glossa già presente.",
+              "Cambiare la cartella dati copia il database e gli elenchi aggiornati di modelli e lingue, e richiede il riavvio per usare la nuova posizione. Cambiare deposito non sposta i download esistenti: scegli una cartella vuota o un deposito Glossa già presente.",
               "Mantieni il database su disco locale. Se sincronizzi il deposito, imposta il servizio perché conservi i file anche sul computer: i soli segnaposto online non bastano."
             ]
           },

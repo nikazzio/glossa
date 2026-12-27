@@ -189,7 +189,9 @@ jobs panel while it runs, with the option to pause or cancel it the same
 way. A passing problem — the service asking you to slow down, a connection
 dropping for a moment — is retried on its own; a wrong key, a missing model or
 an empty answer is not, because retrying would give the same answer. An empty
-answer usually means the model found no text on the page.
+answer usually means the model found no text on the page. A reading that takes
+longer than five minutes with a paid service also stops without restarting, so
+you are not charged again: start it yourself, perhaps with lower reasoning.
 
 Open the bottom panel and choose **Transcription log** — it only shows up
 here, inside a transcription document, mirroring the Translation log you see

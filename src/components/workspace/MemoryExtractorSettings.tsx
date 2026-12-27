@@ -2,6 +2,7 @@ import { Cpu } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_MEMORY_EXTRACTOR_PROMPT } from '../../constants';
 import { getDefaultModelId } from '../../models/catalog';
+import { withoutReasoningEffort } from '../../models/modelTuning';
 import { useConfigStore } from '../../stores/configStore';
 import type { ModelChoiceValue, ModelProvider, PromptTemplate } from '../../types';
 import { ModelChoice } from '../models/ModelChoice';
@@ -25,7 +26,13 @@ export function MemoryExtractorSettings({ choice, prompt, onChoiceChange, onProm
       onChoiceChange({ provider, model: template.defaultModel ?? getDefaultModelId(provider, ollamaModels) });
       return;
     }
-    if (template.defaultModel) onChoiceChange({ ...choice, model: template.defaultModel });
+    if (template.defaultModel) {
+      onChoiceChange({
+        ...choice,
+        model: template.defaultModel,
+        options: choice.options && withoutReasoningEffort(choice.provider, choice.options),
+      });
+    }
   };
 
   return (

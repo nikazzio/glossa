@@ -1207,6 +1207,52 @@ async fn call_openai_compatible_maps_unauthorized_to_friendly_error() {
 }
 
 #[tokio::test]
+async fn call_openai_compatible_says_when_the_answer_takes_too_long() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/chat/completions"))
+        .respond_with(ResponseTemplate::new(200).set_delay(std::time::Duration::from_secs(5)))
+        .mount(&server)
+        .await;
+
+    use crate::llm::provider::LlmRequest;
+    use crate::llm::types::{PromptBlock, StructuredPrompt};
+    let prov = crate::llm::providers::openai::OpenAiCompatibleProvider::new_with_base_url(
+        "openai",
+        "OpenAI",
+        &server.uri().to_string(),
+        "gpt-4.1-mini",
+        false,
+    );
+    let client = Client::builder()
+        .timeout(std::time::Duration::from_millis(100))
+        .build()
+        .expect("client");
+    let structured = StructuredPrompt {
+        system: vec![PromptBlock {
+            text: "system".into(),
+            cacheable: false,
+        }],
+        user: "user".into(),
+        images: Vec::new(),
+    };
+    let req = LlmRequest {
+        model: "test-model",
+        structured: &structured,
+        api_key: "bad-key",
+        json_mode: false,
+        json_schema_strict: false,
+        provider_options: None,
+    };
+    let result = prov.call(&client, &req).await;
+    let err = result.unwrap_err();
+    assert!(
+        err.contains("OpenAI request timed out during"),
+        "got: {err}"
+    );
+}
+
+#[tokio::test]
 async fn call_openai_compatible_maps_rate_limit_to_friendly_error() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))

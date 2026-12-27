@@ -12,7 +12,9 @@ use super::{format_api_error, with_retry_after};
 use crate::llm::provider::{
     LlmProvider, LlmRequest, LlmResponse, StreamFormat, TokenUsage, UsageAccumulator,
 };
-use crate::llm::stream::{build_default_http_client, default_stream_timeouts, StreamTimeouts};
+use crate::llm::stream::{
+    build_default_http_client, default_stream_timeouts, format_transport_error, StreamTimeouts,
+};
 use crate::llm::types::GeminiCacheConfig;
 
 pub struct GeminiProvider;
@@ -140,14 +142,14 @@ impl LlmProvider for GeminiProvider {
             .json(&body)
             .send()
             .await
-            .map_err(|e| format!("Gemini request failed: {e}"))?;
+            .map_err(|e| format_transport_error("gemini", "request", e))?;
 
         let status = resp.status();
         let response_headers = resp.headers().clone();
         let text = resp
             .text()
             .await
-            .map_err(|e| format!("Failed to read response: {e}"))?;
+            .map_err(|e| format_transport_error("gemini", "response read", e))?;
 
         if !status.is_success() {
             if text.to_ascii_lowercase().contains("cachedcontent")
@@ -225,7 +227,7 @@ impl LlmProvider for GeminiProvider {
             .json(&body)
             .send()
             .await
-            .map_err(|e| format!("Gemini request failed: {e}"))
+            .map_err(|e| format_transport_error("gemini", "request", e))
     }
 }
 

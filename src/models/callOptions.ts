@@ -23,7 +23,7 @@ export interface OpenAiCallTuning {
   /** `undefined` quando il modello o il livello non accettano la temperatura. */
   temperature: number | undefined;
   /** Perché la temperatura non si può usare; assente quando si può. */
-  temperatureBlock?: 'reasoning' | 'model';
+  temperatureBlock?: 'reasoning' | 'model' | 'unknownLevels';
 }
 
 /**
@@ -41,6 +41,9 @@ export function resolveOpenAiTuning(
   const wanted = options?.openai?.reasoningEffort ?? DEFAULT_EFFORT[task];
   const effort = efforts.includes(wanted) ? wanted : efforts[0];
   if (!entry?.supportsTemperature) return { efforts, effort, temperature: undefined, temperatureBlock: 'model' };
+  if (efforts.length === 0 && entry.reasoning !== 'non_reasoning') {
+    return { efforts, effort, temperature: undefined, temperatureBlock: 'unknownLevels' };
+  }
   if (effort !== undefined && effort !== 'none') {
     return { efforts, effort, temperature: undefined, temperatureBlock: 'reasoning' };
   }

@@ -2,7 +2,9 @@ use super::{format_api_error, provider_label_from_url, with_retry_after};
 use crate::llm::provider::{
     LlmProvider, LlmRequest, LlmResponse, StreamFormat, TokenUsage, UsageAccumulator,
 };
-use crate::llm::stream::{build_default_http_client, default_stream_timeouts, StreamTimeouts};
+use crate::llm::stream::{
+    build_default_http_client, default_stream_timeouts, format_transport_error, StreamTimeouts,
+};
 use crate::llm::types::OpenAiCacheConfig;
 use async_trait::async_trait;
 use reqwest::Client;
@@ -352,14 +354,14 @@ impl OpenAiCompatibleProvider {
             .json(&body)
             .send()
             .await
-            .map_err(|e| format!("API request failed: {e}"))?;
+            .map_err(|e| format_transport_error(self.id, "request", e))?;
 
         let status = resp.status();
         let response_headers = resp.headers().clone();
         let text = resp
             .text()
             .await
-            .map_err(|e| format!("Failed to read response: {e}"))?;
+            .map_err(|e| format_transport_error(self.id, "response read", e))?;
 
         if !status.is_success() {
             return Err(with_retry_after(
@@ -429,7 +431,7 @@ impl OpenAiCompatibleProvider {
             .json(&body)
             .send()
             .await
-            .map_err(|e| format!("API request failed: {e}"))
+            .map_err(|e| format_transport_error(self.id, "request", e))
     }
 }
 
@@ -581,14 +583,14 @@ impl LlmProvider for OpenAiCompatibleProvider {
         let resp = request
             .send()
             .await
-            .map_err(|e| format!("API request failed: {e}"))?;
+            .map_err(|e| format_transport_error(self.id, "request", e))?;
 
         let status = resp.status();
         let response_headers = resp.headers().clone();
         let text = resp
             .text()
             .await
-            .map_err(|e| format!("Failed to read response: {e}"))?;
+            .map_err(|e| format_transport_error(self.id, "response read", e))?;
 
         if !status.is_success() {
             return Err(with_retry_after(
@@ -654,7 +656,7 @@ impl LlmProvider for OpenAiCompatibleProvider {
         request
             .send()
             .await
-            .map_err(|e| format!("API request failed: {e}"))
+            .map_err(|e| format_transport_error(self.id, "request", e))
     }
 }
 

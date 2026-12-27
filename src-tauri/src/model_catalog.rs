@@ -15,7 +15,7 @@ use crate::llm::stream::shared_cloud_http_client;
 
 const OPENAI_MODELS_URL: &str = "https://api.openai.com/v1/models";
 const MODELS_DEV_URL: &str = "https://models.dev/api.json";
-const MODELS_DIR: &str = "models";
+pub(crate) const MODELS_DIR: &str = "models";
 /// Provider con una sincronizzazione; è anche il nome del file salvato.
 const SYNCED_PROVIDERS: [&str; 1] = ["openai"];
 
