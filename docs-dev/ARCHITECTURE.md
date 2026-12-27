@@ -577,16 +577,19 @@ Il controllo pre-avvio con problemi apre direttamente Modelli.
 
 **Catalogo dei modelli.** `modelCatalogStore` tiene le voci in uso e le funzioni
 sincrone di `models/catalog.ts` lo leggono. Parte dall'elenco incluso
-(`models/bundled.ts`; OpenAI in `models/data/openai.json`, stesso formato
+(`models/bundled.ts`, un file per servizio in `models/data/`, stesso formato
 dell'elenco sincronizzato) e `main.tsx`, prima del primo disegno, lo sostituisce
-con quello salvato in `<dati>/models/openai.json`, se è più recente. «Sincronizza modelli»
-(`modelCatalogService.syncOpenAiModels`): Rust (`model_catalog.rs`) legge la
-chiave e scarica in parallelo `GET /v1/models` e `https://models.dev/api.json`,
-di cui restituisce solo la sezione OpenAI; la chiave va solo a OpenAI.
+con quello salvato in `<dati>/models/<servizio>.json`, se è più recente. «Sincronizza modelli»
+(`modelCatalogService.syncModels`): Rust (`model_catalog.rs`, tabella
+`MODEL_SOURCES`) legge la chiave e scarica in parallelo l'elenco del servizio e
+`https://models.dev/api.json`, di cui restituisce solo la sezione di quel
+servizio; la chiave va solo lì, sempre in un'intestazione.
 TypeScript valida e unisce (`models/sync.ts`), Rust salva con file temporaneo.
 Se un passo fallisce non cambia nulla. Un modello è selezionabile se compare in
 entrambe le fonti e non è una variante specialistica, una copia datata o un
-alias. Un
+alias. Per Gemini e DeepSeek un nome `deprecated` in models.dev è escluso: il
+servizio lo accetta ma risponde con un altro modello. La data di chiusura viene
+da OpenAI e, per i soli modelli `deprecated`, da Anthropic. Un
 modello sparito, o arrivato alla data di chiusura, è non disponibile (`isEntryUnavailable`): non si propone, ma nome e prezzo
 servono a configurazioni e storico. `isModelUnavailable` decide l'avviso
 (`UnavailableModelNote`) in ogni scelta; `modelSelectOptions` tiene sempre in
@@ -601,16 +604,34 @@ meno caro fra questi, proposto cambiando servizio. Al primo avvio
 database. Una sincronizzazione non attiva nulla. Ollama resta fuori: vale
 l'elenco dei modelli installati.
 
-**Parametri di una chiamata.** `models/callOptions.ts` è la sola fonte per
-OpenAI: da modello, lavoro (`ModelTask`) e scelta salvata ricava livello di
+**Parametri di una chiamata.** `models/callOptions.ts` è la sola fonte
+per i quattro servizi con catalogo: da modello, lavoro (`ModelTask`) e scelta salvata ricava livello di
 ragionamento e temperatura, uguali per interfaccia (`getModelTuning`) e
 richiesta (`resolveCallOptions`, applicata nei servizi al momento dell'invio).
 Il livello parte sempre esplicito, `none` compreso; la temperatura solo con
 `none` o con modelli che non ragionano, mai con un modello che ragiona ma di cui
 l'elenco non dichiara i livelli. OpenAI passa sempre dalla Responses API.
-Un modello fuori catalogo non dichiara parametri. Gli altri provider usano le
-regole di `models/modelTuning.ts`; per Anthropic il ragionamento non viene
-inviato. Le opzioni stanno in JSON nel formato `ProviderRuntimeConfig`: fasi e
+Un modello fuori catalogo non dichiara parametri.
+
+Il backend traduce il livello nel formato del servizio:
+
+| Servizio | `none` | Altri livelli |
+|---|---|---|
+| Anthropic | `thinking: disabled` | `thinking: adaptive` con `output_config.effort`; Claude 4.5 `enabled` con budget |
+| Gemini 2.5 | `thinkingBudget: 0` | `thinkingBudget` |
+| Gemini 3 e successivi | non ammesso | `thinkingLevel` |
+| DeepSeek | `reasoning_effort: none` | `reasoning_effort` |
+
+Gemini accetta la temperatura anche mentre ragiona, ma dalla 3.5 non si invia:
+Google chiede di toglierla. Anthropic e DeepSeek ricevono come `max_tokens` il
+massimo del modello (`outputLimit`), ragionamento compreso; senza dato vale il
+calcolo sulla lunghezza del testo (Anthropic) o il valore del servizio
+(DeepSeek). I token in uscita di Gemini si ricavano dal totale, che comprende il
+ragionamento. `format_transport_error` toglie l'indirizzo dagli errori di rete.
+Le richieste ad Anthropic, Gemini e DeepSeek sono verificate solo con test, mai
+con una chiave reale.
+
+Le opzioni stanno in JSON nel formato `ProviderRuntimeConfig`: fasi e
 giudizio nella pipeline; `workspaces.memory_extractor_options` e
 `workspaces.ocr_options`, `transcription_documents.ocr_options` (migrazione
 `0004`, `NULL` = valori di partenza). «Migliora prompt» usa

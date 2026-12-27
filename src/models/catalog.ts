@@ -7,7 +7,7 @@ import type {
 import { useModelCatalogStore } from '../stores/modelCatalogStore';
 import { useModelSelectionStore } from '../stores/modelSelectionStore';
 import { byGeneration, byPrice } from './order';
-import type { ModelEntry, ModelPricing, ModelUseCase } from './entry';
+import { isSyncedProvider, type ModelEntry, type ModelPricing, type ModelUseCase } from './entry';
 
 export type { ModelEntry, ModelPricing, ModelUseCase } from './entry';
 export type ModelUseCaseFit = 'preferred' | 'discouraged' | 'neutral';
@@ -103,7 +103,7 @@ export function getModelStatus(provider: ModelProvider, modelId: string): ModelS
 export function isModelUnavailable(provider: ModelProvider, modelId: string): boolean {
   if (!modelId) return false;
   const entry = getModelEntry(provider, modelId);
-  return entry ? isEntryUnavailable(entry) : provider === 'openai';
+  return entry ? isEntryUnavailable(entry) : isSyncedProvider(provider);
 }
 
 function getModelReasoning(provider: ModelProvider, modelId: string): ModelReasoningClass | undefined {

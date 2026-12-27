@@ -412,6 +412,7 @@
     },
     "reasoningEffort": "Ragionamento",
     "reasoningEffortNone": "Off",
+    "reasoningEffortMinimal": "Minimo",
     "reasoningEffortLow": "Basso",
     "reasoningEffortMedium": "Medio",
     "reasoningEffortHigh": "Alto",
@@ -1009,12 +1010,14 @@
       "list": "Modelli",
       "server": "Server",
       "sync": "Sincronizza modelli",
-      "syncHint": "I modelli disponibili con la tua chiave e le date di chiusura vengono da OpenAI; prezzi, contesto e capacità da models.dev. Senza rete resta l’ultimo elenco.",
-      "syncNeedsKey": "Configura la chiave di OpenAI per sincronizzare i modelli",
+      "syncHint": "I modelli disponibili con la tua chiave e le date di chiusura vengono da {{provider}}; prezzi, contesto e capacità da models.dev. Senza rete resta l’ultimo elenco.",
+      "syncHintNoDates": "I modelli disponibili con la tua chiave vengono da {{provider}}, che non dichiara le date di chiusura; prezzi, contesto e capacità da models.dev. Senza rete resta l’ultimo elenco.",
+      "untested": "Questo servizio non è ancora stato provato con una chiave reale: se qualcosa non va, segnalalo su GitHub.",
+      "syncNeedsKey": "Configura la chiave di {{provider}} per sincronizzare i modelli",
       "synced": "Modelli sincronizzati: {{added}} aggiunti, {{removed}} tolti",
       "undescribed": "Non ancora descritti da models.dev, quindi esclusi: {{models}}",
       "syncFailed": "Sincronizzazione non riuscita: resta l’elenco in uso",
-      "syncKeyRejected": "OpenAI non permette di leggere l’elenco con questa chiave: resta quello in uso",
+      "syncKeyRejected": "{{provider}} non permette di leggere l’elenco con questa chiave: resta quello in uso",
       "lastSync": "Ultima sincronizzazione",
       "neverSynced": "Mai: elenco incluso nell’app",
       "priceUnknown": "prezzo non disponibile",
@@ -3022,10 +3025,11 @@
           {
             "title": "Aggiornare l’elenco dei modelli",
             "paragraphs": [
-              "In Impostazioni → Modelli → OpenAI l’icona accanto a «Modelli» sincronizza l’elenco. OpenAI dice quali modelli sono disponibili con la tua chiave e quando chiudono; prezzi, contesto e capacità vengono dal catalogo pubblico models.dev, che non riceve la chiave. Senza rete resta l’ultimo elenco.",
+              "In Impostazioni → Modelli, nella linguetta di ogni servizio, l’icona accanto a «Modelli» sincronizza l’elenco. Il servizio dice quali modelli sono disponibili con la tua chiave; le date di chiusura le dichiarano solo OpenAI e Anthropic. Prezzi, contesto e capacità vengono dal catalogo pubblico models.dev, che non riceve la chiave. Senza rete resta l’ultimo elenco.",
               "I modelli sono in ordine di generazione, dalla più recente, e poi di prezzo. La spunta decide quali compaiono nelle scelte del programma: all’inizio l’ultima generazione e quelli che usi già. I modelli arrivati con una sincronizzazione sono senza spunta. Togliendo la spunta a un modello in uso, resta scelto dov’è.",
               "Un’icona segnala quelli in chiusura, con la data. Se un modello che usi non è più disponibile, il suo nome resta con un avviso finché non ne scegli un altro.",
-              "La linguetta «Migliora prompt» sceglie il modello che riscrive i prompt con la bacchetta, lo stesso in tutta l’app."
+              "La linguetta «Migliora prompt» sceglie il modello che riscrive i prompt con la bacchetta, lo stesso in tutta l’app.",
+              "Anthropic, Gemini e DeepSeek non sono ancora stati provati con una chiave reale. Se li usi e qualcosa non va, segnalalo su GitHub con servizio, modello ed errore, senza la chiave."
             ]
           },
           {
@@ -3038,8 +3042,8 @@
           {
             "title": "Parametri e disponibilità dei comandi",
             "paragraphs": [
-              "Con OpenAI vedi solo i livelli di ragionamento ammessi dal modello, e parte quello mostrato. Dove non hai scelto, si parte da «Basso», da «Off» per la formattazione e da «Medio» per controllo qualità e coerenza. La temperatura si usa solo a ragionamento spento e coi modelli che la accettano: altrimenti è spenta e il suggerimento dice perché.",
-              "Gli stessi controlli stanno nelle fasi, nel controllo qualità, nella lettura automatica, nella memoria del workspace e in «Migliora prompt». «auto» indica che la temperatura non viene inviata. Per Anthropic la scelta del ragionamento non viene ancora inviata.",
+              "Vedi solo i livelli di ragionamento ammessi dal modello, e parte quello mostrato. Dove non hai scelto, si parte da «Basso», da «Off» per la formattazione e da «Medio» per controllo qualità e coerenza; se il modello non ha quel livello vale il suo più basso. Dove il modello non usa la temperatura, il controllo è spento e il suggerimento dice perché.",
+              "Gli stessi controlli stanno nelle fasi, nel controllo qualità, nella lettura automatica, nella memoria del workspace e in «Migliora prompt». «auto» indica che la temperatura non viene inviata.",
               "Se un comando è disabilitato, leggine il suggerimento: può mancare una chiave o un requisito del progetto. Correggi quel requisito prima di riprovare."
             ]
           }

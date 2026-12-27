@@ -115,6 +115,7 @@ fn build_anthropic_body(req: &LlmRequest<'_>, stream: bool) -> Value {
             }
         });
     }
+    apply_thinking(req, &mut body);
     if let Some(temperature) = temperature_override(req) {
         body["temperature"] = json!(temperature);
     }
@@ -122,9 +123,50 @@ fn build_anthropic_body(req: &LlmRequest<'_>, stream: bool) -> Value {
     body
 }
 
+fn reasoning_effort<'a>(req: &'a LlmRequest<'_>) -> Option<&'a str> {
+    req.provider_options
+        .as_ref()?
+        .anthropic
+        .as_ref()?
+        .reasoning_effort
+        .as_deref()
+}
+
+/// Claude 4.5 rejects adaptive thinking and takes a token budget instead.
+fn thinking_budget(model: &str, effort: &str) -> Option<usize> {
+    if !model.contains("-4-5") {
+        return None;
+    }
+    Some(match effort {
+        "low" => 1_024,
+        "medium" => 8_192,
+        _ => 16_384,
+    })
+}
+
+/// Sends the level shown to the user. Without one the service decides.
+fn apply_thinking(req: &LlmRequest<'_>, body: &mut Value) {
+    let Some(effort) = reasoning_effort(req) else {
+        return;
+    };
+    if effort == "none" {
+        body["thinking"] = json!({ "type": "disabled" });
+    } else if let Some(budget) = thinking_budget(req.model, effort) {
+        body["thinking"] = json!({ "type": "enabled", "budget_tokens": budget });
+        // The budget must stay below the limit and leave room for the answer.
+        body["max_tokens"] = json!(max_output_tokens(req).max(budget + 8_192));
+    } else {
+        body["thinking"] = json!({ "type": "adaptive" });
+        body["output_config"]["effort"] = json!(effort);
+    }
+}
+
 /// Temperature override for this request, clamped to Anthropic's valid 0.0-1.0
-/// range. `None` when unset, letting Anthropic use its own default (1.0).
+/// range. `None` when unset or while the model reasons, which rejects it.
 fn temperature_override(req: &LlmRequest<'_>) -> Option<f32> {
+    if reasoning_effort(req).is_some_and(|effort| effort != "none") {
+        return None;
+    }
     req.provider_options
         .as_ref()?
         .anthropic
@@ -138,6 +180,14 @@ fn max_output_tokens(req: &LlmRequest<'_>) -> usize {
     const MAX_OUTPUT_TOKENS: usize = 8_192;
     const OUTPUT_OVERHEAD_TOKENS: usize = 1_024;
 
+    let declared = req
+        .provider_options
+        .as_ref()
+        .and_then(|options| options.anthropic.as_ref())
+        .and_then(|config| config.max_output_tokens);
+    if let Some(limit) = declared {
+        return limit;
+    }
     let source_estimate = req.structured.user.chars().count().div_ceil(3);
     (source_estimate + OUTPUT_OVERHEAD_TOKENS).clamp(MIN_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS)
 }
@@ -371,8 +421,55 @@ mod tests {
                 temperature: Some(t),
                 enable_caching: None,
                 extended_cache_ttl: None,
+                reasoning_effort: None,
+                max_output_tokens: None,
             }),
         )
+    }
+
+    fn request_reasoning(model: &'static str, effort: &str) -> LlmRequest<'static> {
+        let mut req = request_with_system_and_anthropic_config(
+            Vec::new(),
+            "hi".to_string(),
+            Some(AnthropicConfig {
+                temperature: Some(0.3),
+                enable_caching: None,
+                extended_cache_ttl: None,
+                reasoning_effort: Some(effort.to_string()),
+                max_output_tokens: Some(64_000),
+            }),
+        );
+        req.model = model;
+        req
+    }
+
+    #[test]
+    fn recent_models_receive_the_chosen_effort_beside_the_output_schema() {
+        let mut req = request_reasoning("claude-opus-5-6", "medium");
+        req.json_schema_strict = true;
+        let body = build_anthropic_body(&req, false);
+        assert_eq!(body["thinking"], serde_json::json!({ "type": "adaptive" }));
+        assert_eq!(body["output_config"]["effort"], "medium");
+        assert_eq!(body["output_config"]["format"]["type"], "json_schema");
+        assert_eq!(body["max_tokens"], 64_000);
+        assert!(body.get("temperature").is_none());
+    }
+
+    #[test]
+    fn claude_4_5_receives_a_budget_and_no_effort() {
+        let body = build_anthropic_body(&request_reasoning("claude-haiku-4-5", "low"), false);
+        assert_eq!(
+            body["thinking"],
+            serde_json::json!({ "type": "enabled", "budget_tokens": 1_024 })
+        );
+        assert!(body.get("output_config").is_none());
+    }
+
+    #[test]
+    fn reasoning_off_is_explicit_and_allows_a_temperature() {
+        let body = build_anthropic_body(&request_reasoning("claude-sonnet-4-6", "none"), false);
+        assert_eq!(body["thinking"], serde_json::json!({ "type": "disabled" }));
+        assert_eq!(body["temperature"], serde_json::json!(0.3_f32));
     }
 
     fn request_with_system_and_anthropic_config(
@@ -481,6 +578,8 @@ mod tests {
                 temperature: None,
                 enable_caching: Some(false),
                 extended_cache_ttl: Some(true),
+                reasoning_effort: None,
+                max_output_tokens: None,
             }),
         );
         let system = build_anthropic_system(&req, false);
@@ -496,6 +595,8 @@ mod tests {
                 temperature: None,
                 enable_caching: Some(true),
                 extended_cache_ttl: None,
+                reasoning_effort: None,
+                max_output_tokens: None,
             }),
         );
         let system = build_anthropic_system(&req, false);
@@ -514,6 +615,8 @@ mod tests {
                 temperature: None,
                 enable_caching: Some(true),
                 extended_cache_ttl: Some(true),
+                reasoning_effort: None,
+                max_output_tokens: None,
             }),
         );
         let system = build_anthropic_system(&req, false);
@@ -563,6 +666,8 @@ mod tests {
                 temperature: None,
                 enable_caching: Some(true),
                 extended_cache_ttl: None,
+                reasoning_effort: None,
+                max_output_tokens: None,
             }),
         );
         let system = build_anthropic_system(&req, false);

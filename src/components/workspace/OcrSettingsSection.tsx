@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { PromptPanel } from '../prompt/PromptPanel';
 import { DEFAULT_OCR_PROMPT } from '../../constants';
 import { getDefaultModelId } from '../../models/catalog';
-import { withoutReasoningEffort } from '../../models/modelTuning';
 import { ModelChoice } from '../models/ModelChoice';
 import { useConfigStore } from '../../stores/configStore';
 import type { ModelChoiceValue, ModelProvider, PromptTemplate } from '../../types';
@@ -59,7 +58,7 @@ export function OcrSettingsSection({
       return;
     }
     if (template.defaultModel && provider) {
-      onChoiceChange({ provider, model: template.defaultModel, options: options && withoutReasoningEffort(provider, options) });
+      onChoiceChange({ provider, model: template.defaultModel, options });
     }
   };
 

@@ -39,7 +39,7 @@ pub fn deepseek() -> OpenAiCompatibleProvider {
         id: "deepseek",
         display_name: "DeepSeek",
         base_url: "https://api.deepseek.com".to_string(),
-        test_model: "deepseek-v4-flash",
+        test_model: "deepseek-flash",
         use_responses_api: false,
     }
 }
@@ -207,8 +207,8 @@ impl OpenAiCompatibleProvider {
         self.openai_cache_config(req)
             .and_then(|cfg| cfg.reasoning_effort.as_deref())
             .filter(|effort| match *effort {
-                "low" | "medium" | "high" | "xhigh" => true,
-                "none" | "max" => self.id == "openai",
+                "none" | "low" | "high" | "max" => true,
+                "medium" | "xhigh" => self.id == "openai",
                 _ => false,
             })
     }
@@ -248,6 +248,19 @@ impl OpenAiCompatibleProvider {
             .and_then(|cfg| cfg.temperature)
         {
             body["temperature"] = serde_json::json!(temperature.clamp(0.0, 2.0));
+        }
+    }
+
+    /// Without a limit DeepSeek stops at 8K tokens when it does not reason.
+    fn apply_output_limit(&self, req: &LlmRequest<'_>, body: &mut Value) {
+        if self.id != "deepseek" {
+            return;
+        }
+        if let Some(limit) = self
+            .openai_cache_config(req)
+            .and_then(|cfg| cfg.max_output_tokens)
+        {
+            body["max_tokens"] = serde_json::json!(limit);
         }
     }
 
@@ -573,6 +586,7 @@ impl LlmProvider for OpenAiCompatibleProvider {
         }
         self.apply_cache_fields(req, &mut body);
         self.apply_reasoning_effort(req, &mut body);
+        self.apply_output_limit(req, &mut body);
         self.apply_temperature(req, &mut body);
 
         let mut request = client.post(&url).json(&body);
@@ -646,6 +660,7 @@ impl LlmProvider for OpenAiCompatibleProvider {
         }
         self.apply_cache_fields(req, &mut body);
         self.apply_reasoning_effort(req, &mut body);
+        self.apply_output_limit(req, &mut body);
         self.apply_temperature(req, &mut body);
 
         let mut request = client.post(&url).json(&body);
@@ -699,6 +714,7 @@ mod temperature_tests {
                 prompt_cache_retention: None,
                 reasoning_effort: reasoning_effort.map(str::to_string),
                 temperature,
+                max_output_tokens: None,
             }),
             deepseek: None,
             gemini: None,
@@ -733,6 +749,35 @@ mod temperature_tests {
             let mut body = serde_json::json!({});
             prov.apply_reasoning_effort(&req, &mut body);
             assert_eq!(body["reasoning"]["effort"], effort);
+        }
+    }
+
+    #[test]
+    fn deepseek_receives_its_own_levels_and_the_answer_limit() {
+        let prov = deepseek();
+        let config = |effort: &str| -> &'static ProviderRuntimeConfig {
+            Box::leak(Box::new(ProviderRuntimeConfig {
+                ollama: None,
+                openai: None,
+                deepseek: Some(OpenAiCacheConfig {
+                    prompt_cache_key: None,
+                    prompt_cache_retention: None,
+                    reasoning_effort: Some(effort.to_string()),
+                    max_output_tokens: Some(393_216),
+                    temperature: None,
+                }),
+                gemini: None,
+                deepl: None,
+                anthropic: None,
+            }))
+        };
+        for effort in ["none", "low", "high", "max"] {
+            let req = request_with(Some(config(effort)));
+            let mut body = serde_json::json!({});
+            prov.apply_reasoning_effort(&req, &mut body);
+            prov.apply_output_limit(&req, &mut body);
+            assert_eq!(body["reasoning_effort"], effort);
+            assert_eq!(body["max_tokens"], 393_216);
         }
     }
 

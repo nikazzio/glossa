@@ -11,7 +11,6 @@ import { PanelSection } from '../ui';
 import { PipelinePromptEditor } from './PipelinePromptEditor';
 import { DeeplStageConfig } from './DeeplStageConfig';
 import { ModelSection } from './ModelSection';
-import { withoutReasoningEffort } from '../../models/modelTuning';
 
 const STAGE_ROLE_ICON: Record<StageRole, LucideIcon> = {
   translation: Languages,
@@ -88,9 +87,7 @@ export function StageCard({
             task={role}
             keyStatuses={keyStatuses}
             onProviderChange={handleProviderChange}
-            onModelChange={(model) =>
-              onUpdate({ model, providerOptions: withoutReasoningEffort(stage.provider, stage.providerOptions) })
-            }
+            onModelChange={(model) => onUpdate({ model })}
             onOptionsChange={(providerOptions) => onUpdate({ providerOptions })}
             locked={translationsExist}
             disabled={isProcessing}

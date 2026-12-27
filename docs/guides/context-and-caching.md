@@ -39,7 +39,7 @@ contesto condiviso ne ridurrebbe la riusabilità.
 | --- | --- |
 | OpenAI | Costruisce una chiave dal provider, modello e prefisso; inoltra una retention esplicita `in_memory` o `24h` quando configurata |
 | Anthropic | Aggiunge `cache_control` ai blocchi idonei solo se la cache è abilitata; può richiedere TTL di un’ora |
-| Gemini | Può creare e riutilizzare contenuti in cache per prefissi idonei |
+| Gemini | Può creare e riutilizzare contenuti in cache per prefissi idonei; con Gemini 4 vale solo la cache automatica del servizio |
 | DeepSeek | Legge i conteggi di token di cache riportati dalla risposta |
 | Ollama | Non fornisce le stesse metriche di cache fatturata dei provider remoti |
 
@@ -79,7 +79,7 @@ del chunk per controllare i messaggi e la console per ispezionare le
 richieste eseguite.
 
 Il costo stimato addebita i token letti dalla cache al loro prezzo ridotto, dove
-il listino è noto: modelli OpenAI, Anthropic e DeepSeek. Per Gemini la stima non applica sconti. Per Anthropic il
+il listino è noto: modelli OpenAI, Anthropic, Gemini e DeepSeek. Per Anthropic il
 sovrapprezzo della scrittura in cache non entra nella stima, perché quei token
 non vengono registrati: il costo reale di una chiamata che scrive la cache è un
 po' più alto.

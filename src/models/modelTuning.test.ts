@@ -1,23 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { getModelTuning, withoutReasoningEffort, withReasoningEffort, withTemperature } from './modelTuning';
+import { getModelTuning, withReasoningEffort, withTemperature } from './modelTuning';
 
 describe('modelTuning', () => {
-  it('maps Gemini thinking budgets to reasoning levels and back', () => {
-    expect(withReasoningEffort('gemini', undefined, 'low')).toEqual({ gemini: { thinkingBudget: 1024 } });
-    expect(withReasoningEffort('gemini', undefined, 'high')).toEqual({ gemini: { thinkingBudget: -1 } });
-    expect(getModelTuning('gemini', 'any-model', { gemini: { thinkingBudget: 8192 } }, 'translation').reasoningEffort).toBe('medium');
-    expect(getModelTuning('gemini', 'any-model', { gemini: { thinkingBudget: -1 } }, 'translation').reasoningEffort).toBe('high');
-  });
-
   it('stores the reasoning level for OpenAI without touching other options', () => {
     const next = withReasoningEffort('openai', { openai: { temperature: 0.4 } }, 'high');
     expect(next).toEqual({ openai: { temperature: 0.4, reasoningEffort: 'high' } });
   });
 
-  it('clears the reasoning level when the model changes', () => {
-    expect(withoutReasoningEffort('deepseek', { deepseek: { reasoningEffort: 'low' } })).toEqual({
-      deepseek: { reasoningEffort: undefined },
-    });
+  it('shows only the levels a model accepts', () => {
+    expect(getModelTuning('gemini', 'gemini-4-neon', undefined, 'translation').efforts).toEqual(['low', 'medium', 'high', 'xhigh']);
+    expect(getModelTuning('deepseek', 'deepseek-flash', undefined, 'translation').efforts).toEqual(['none', 'low', 'high', 'max']);
+    expect(getModelTuning('anthropic', 'claude-haiku-4-5-20251001', undefined, 'translation').efforts).toEqual(['none', 'low', 'medium', 'high']);
+    expect(getModelTuning('anthropic', 'claude-opus-5-6', undefined, 'translation').efforts).not.toContain('none');
   });
 
   it('writes temperature under the provider and caps Anthropic at 1', () => {

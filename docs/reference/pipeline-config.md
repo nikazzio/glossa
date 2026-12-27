@@ -136,15 +136,17 @@ disponibili dipendono dal modello. Aprire una fase non cambia i suoi parametri.
   accuratezza o ripetibilità. Gli intervalli gestiti sono 0–1 per Anthropic
   e 0–2 per Gemini, OpenAI e DeepSeek.
   «auto» indica che non viene inviata e decide il servizio.
-- **Ragionamento con OpenAI:** compaiono solo i livelli ammessi dal modello e
-  parte quello mostrato. «Off» c’è solo dove il ragionamento si può spegnere.
-  Un livello che il modello non ammette diventa il più basso ammesso.
-- **Temperatura con OpenAI:** si usa solo a ragionamento spento, e solo con i
-  modelli che la accettano; altrimenti è spenta, non viene inviata e il
-  suggerimento dice perché. Dove si può usare parte da 0.
-- **Ragionamento con DeepSeek:** quando è attivo la temperatura non viene
-  inviata.
-- **Limite con Anthropic:** la scelta del ragionamento non viene inviata.
+- **Ragionamento:** compaiono solo i livelli ammessi dal modello e parte quello
+  mostrato. «Off» c’è solo dove il ragionamento si può spegnere; «Minimo» è il
+  più basso di alcuni modelli Gemini. Un livello che il modello non ammette
+  diventa il più basso ammesso: con DeepSeek, che non ha «Medio», il controllo
+  qualità parte da «Off».
+- **Temperatura e modello:** dove il modello non la usa è spenta, non viene
+  inviata e il suggerimento dice perché. OpenAI, Anthropic e DeepSeek la usano
+  solo a ragionamento spento; Claude dalla 4.7 e Gemini dalla 3.5 mai. Dove si può
+  usare parte da 0 con OpenAI e da «auto» con gli altri servizi.
+- **Servizi da provare:** Anthropic, Gemini e DeepSeek non sono ancora stati
+  provati con una chiave reale; vedi [Servizi di traduzione](./provider-support#servizi-da-provare).
 - **Ollama:** espone opzioni di contesto, generazione e ragionamento in base
   al modello. Le opzioni avanzate devono essere un oggetto JSON valido,
   per esempio `{ "num_ctx": 8192 }`.
@@ -154,7 +156,7 @@ disponibili dipendono dal modello. Aprire una fase non cambia i suoi parametri.
 Un oggetto JSON non valido non sostituisce la configurazione precedente.
 Il significato delle opzioni del servizio va verificato per il modello utilizzato.
 
-Con OpenAI, dove non hai scelto, il ragionamento parte da questi livelli:
+Dove non hai scelto, il ragionamento parte da questi livelli:
 
 | Lavoro | Livello iniziale |
 | --- | --- |

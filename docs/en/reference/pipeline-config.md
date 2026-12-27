@@ -129,14 +129,17 @@ depend on the model. Opening a stage does not change its parameters.
   or repeatability. Supported ranges are 0–1 for Anthropic and 0–2 for Gemini,
   OpenAI and DeepSeek.
   “auto” means it is not sent and the service decides.
-- **Reasoning with OpenAI:** only the levels the model accepts are shown, and
-  the one shown is the one sent. “Off” appears only where reasoning can be
-  switched off. A level the model does not accept becomes the lowest accepted.
-- **Temperature with OpenAI:** it is used only with reasoning off, and only by
-  models that accept it; otherwise it is disabled, not sent, and the tooltip
-  says why. Where it can be used it starts from 0.
-- **Reasoning with DeepSeek:** when active, temperature is not sent.
-- **Anthropic limit:** the reasoning choice is not sent.
+- **Reasoning:** only the levels the model accepts are shown, and the one shown
+  is the one sent. “Off” appears only where reasoning can be switched off;
+  “Minimal” is the lowest level of some Gemini models. A level the model does not
+  accept becomes the lowest accepted: with DeepSeek, which has no “Medium”, the
+  quality check starts from “Off”.
+- **Temperature and model:** where the model does not use it, it is disabled, not
+  sent, and the tooltip says why. OpenAI, Anthropic and DeepSeek use it only with
+  reasoning off; Claude from 4.7 and Gemini from 3.5 never do. Where it can be
+  used it starts from 0 with OpenAI and from “auto” with the other services.
+- **Services to be tested:** Anthropic, Gemini and DeepSeek have not been tested
+  with a real key yet; see [Translation providers](./provider-support#services-to-be-tested).
 - **Ollama:** provides context, generation and reasoning options according
   to the model. Advanced options must be a valid JSON object, such as
   `{ "num_ctx": 8192 }`.
@@ -146,7 +149,7 @@ depend on the model. Opening a stage does not change its parameters.
 Invalid JSON does not replace the previous configuration. Check the meaning
 of service-specific options for the model you use.
 
-With OpenAI, where you have not chosen, reasoning starts from these levels:
+Where you have not chosen, reasoning starts from these levels:
 
 | Task | Starting level |
 | --- | --- |

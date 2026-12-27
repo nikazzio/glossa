@@ -8,7 +8,6 @@ import {
   LLM_PROVIDER_ORDER,
   providerSupportsVision,
 } from '../../models/catalog';
-import { withoutReasoningEffort } from '../../models/modelTuning';
 import { useConfigStore } from '../../stores/configStore';
 import type { ModelChoiceValue, ModelProvider } from '../../types';
 import { FIELD_MONO_CLASSNAME, Select } from '../ui';
@@ -57,7 +56,7 @@ export function ModelChoice({ provider, model, options, task, label, visionOnly 
   const changeProvider = (next: ModelProvider) =>
     onChange({ provider: next, model: getDefaultModelId(next, ollamaModels, { visionOnly }), options: undefined });
   const changeModel = (next: string) => {
-    if (provider) onChange({ provider, model: next, options: options && withoutReasoningEffort(provider, options) });
+    if (provider) onChange({ provider, model: next, options });
   };
 
   return (

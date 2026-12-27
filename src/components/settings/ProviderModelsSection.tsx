@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ApiKeyInput } from './ApiKeyInput';
 import { getEnabledModelIds, getKnownModelIds, getModelEntry } from '../../models/catalog';
-import { syncOpenAiModels } from '../../services/modelCatalogService';
+import { syncModels } from '../../services/modelCatalogService';
+import { isSyncedProvider } from '../../models/entry';
 import { useModelCatalogStore } from '../../stores/modelCatalogStore';
 import { useModelSelectionStore } from '../../stores/modelSelectionStore';
 import { errorMessage, logger } from '../../utils/logger';
@@ -12,6 +13,11 @@ import { FieldLabel, IconButton, PanelSection, SECTION_SETTING_LIST_CLASSNAME, S
 import { ModelCapabilityHint } from '../models/ModelCapabilityHint';
 import { ModelStatusBadge } from '../models/ModelStatusBadge';
 import type { ModelProvider } from '../../types';
+
+/** Gli altri servizi non dichiarano le date di chiusura. */
+const DATED_PROVIDERS: ReadonlySet<ModelProvider> = new Set(['openai', 'anthropic']);
+/** Gemini risponde 400 a una chiave sbagliata. */
+const KEY_REJECTED = /^(\w+: HTTP 40[13]|gemini: HTTP 400)$/;
 
 function getModelGroupLabel(provider: ModelProvider, modelId: string): string {
   switch (provider) {
@@ -29,11 +35,7 @@ function getModelGroupLabel(provider: ModelProvider, modelId: string): string {
       if (modelId.includes('fable') || modelId.includes('mythos')) return 'Claude Fable';
       return 'Other';
     case 'gemini':
-      if (modelId.startsWith('gemini-3.1')) return 'Gemini 3.1';
-      if (modelId.startsWith('gemini-3')) return 'Gemini 3';
-      if (modelId.startsWith('gemini-2.5')) return 'Gemini 2.5';
-      if (modelId.startsWith('gemini-2.0')) return 'Gemini 2.0';
-      return 'Gemini';
+      return `Gemini ${modelId.match(/^gemini-(\d+(?:\.\d+)?)/)?.[1] ?? ''}`.trim();
     case 'deepseek':
       if (modelId.startsWith('deepseek-v4')) return 'DeepSeek V4';
       return 'DeepSeek';
@@ -72,10 +74,18 @@ export function ProviderModelsSection({ provider, label, hasKey, onKeyChange }: 
     ? enabledIds.filter((id) => id !== modelId)
     : [...enabledIds, modelId]);
 
+  const synced = isSyncedProvider(provider);
+  const hint = [
+    t('settings.models.enableHint'),
+    synced ? t(DATED_PROVIDERS.has(provider) ? 'settings.models.syncHint' : 'settings.models.syncHintNoDates', { provider: label }) : '',
+    synced && provider !== 'openai' ? t('settings.models.untested') : '',
+  ].filter(Boolean).join(' ');
+
   const sync = async () => {
+    if (!synced) return;
     setSyncing(true);
     try {
-      const { added, removed, undescribed } = await syncOpenAiModels();
+      const { added, removed, undescribed } = await syncModels(provider);
       logger.info('models.synced', { provider, added, removed, undescribed });
       toast.success(t('settings.models.synced', { added: added.length, removed: removed.length }), {
         description: [
@@ -86,7 +96,9 @@ export function ProviderModelsSection({ provider, label, hasKey, onKeyChange }: 
     } catch (error: unknown) {
       const message = errorMessage(error);
       logger.warn('models.sync_failed', { provider, message });
-      toast.error(t(/^openai: HTTP 40[13]$/.test(message) ? 'settings.models.syncKeyRejected' : 'settings.models.syncFailed'));
+      toast.error(KEY_REJECTED.test(message)
+        ? t('settings.models.syncKeyRejected', { provider: label })
+        : t('settings.models.syncFailed'));
     } finally {
       setSyncing(false);
     }
@@ -98,14 +110,14 @@ export function ProviderModelsSection({ provider, label, hasKey, onKeyChange }: 
         {!hasKey && <p className="text-sm text-editorial-muted">{t('settings.configureKeyToUse')}</p>}
       </PanelSection>
       <PanelSection icon={Boxes} label={t('settings.models.list')}
-        hint={[t('settings.models.enableHint'), provider === 'openai' ? t('settings.models.syncHint') : ''].filter(Boolean).join(' ')}
-        actions={provider === 'openai' && (
+        hint={hint}
+        actions={synced && (
           <IconButton size="sm" onClick={() => void sync()} disabled={syncing || !hasKey}
-            title={t(hasKey ? 'settings.models.sync' : 'settings.models.syncNeedsKey')}>
+            title={hasKey ? t('settings.models.sync') : t('settings.models.syncNeedsKey', { provider: label })}>
             <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
           </IconButton>
         )}>
-        {provider === 'openai' && (
+        {synced && (
           <div className={SECTION_SETTING_LIST_CLASSNAME}>
             <SettingRow label={t('settings.models.lastSync')}>
               <span className="font-display text-sm tabular-nums text-editorial-ink">

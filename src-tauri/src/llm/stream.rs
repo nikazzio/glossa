@@ -540,9 +540,11 @@ pub(crate) fn format_transport_error(
         );
     }
 
+    // L'indirizzo può contenere dati della richiesta: non serve a chi legge.
     format!(
-        "{} request failed during {operation}: {error}",
-        provider_label(provider)
+        "{} request failed during {operation}: {}",
+        provider_label(provider),
+        error.without_url()
     )
 }
 

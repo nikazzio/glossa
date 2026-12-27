@@ -31,10 +31,10 @@ server configured on another computer receives requests at that address.
 
 ## Model list
 
-OpenAI models are updated with **Sync models**, the icon next to “Models” in the
-OpenAI tab. It needs the key. OpenAI states which models are available with that
-key and their closing dates; prices, context and capabilities come from
-[models.dev](https://models.dev), a public catalogue maintained by its
+OpenAI, Anthropic, Gemini and DeepSeek models are updated with **Sync models**,
+the icon next to “Models” in the service’s tab. It needs the key. The service
+states which models are available with that key; prices, context and capabilities
+come from [models.dev](https://models.dev), a public catalogue maintained by its
 community, which receives neither the key nor your data. The list stays on your
 computer and works offline until the next sync. If either source does not
 answer, the current list stays in use.
@@ -47,14 +47,25 @@ answer, the current list stays in use.
 - Changing service proposes the cheapest active model.
 - Models that do not output only text, single-purpose variants and dated copies
   of the same model are left out.
-- A model due to close shows an icon with the date.
+- A model due to close shows an icon with the date. OpenAI and Anthropic state
+  it; Gemini and DeepSeek do not.
+- With Gemini and DeepSeek, a superseded name now answered by another model
+  counts as no longer available.
 - A model that is no longer available leaves the lists. Where it was in use its
   name stays, with a warning: you choose the replacement.
 - A price the source does not state is shown as not available and the cost is
   not estimated.
 
-Order and ticks also apply to Gemini, Anthropic and DeepSeek, whose list is the
-one included in the app. Ollama models are the installed ones and all appear.
+Ollama models are the installed ones and all appear.
+
+### Services to be tested
+
+Anthropic, Gemini and DeepSeek follow the official documentation but have been
+checked only with simulated answers: **they have not been tested with a real key
+yet**. Syncing, reasoning, temperature and long answers may not work. If you have
+a key and want to help, try a chunk or a page and describe the result in a
+[GitHub issue](https://github.com/nikazzio/glossa/issues), with the service, the
+model and the error text. Never include the key.
 
 ## Custom endpoints
 

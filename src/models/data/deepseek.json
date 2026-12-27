@@ -1,0 +1,8 @@
+{
+  "syncedAt": "2026-12-27T00:00:00.000Z",
+  "models": [
+    {"id":"deepseek-flash","provider":"deepseek","status":"stable","reasoning":"optional","reasoningEfforts":["none","low","high","max"],"supportsTemperature":true,"contextWindow":1048576,"outputLimit":393216,"pricing":{"input":0.15,"output":0.6,"cachedInputRatio":0.02},"description":"December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building","supportsVision":true},
+    {"id":"deepseek-v4-pro","provider":"deepseek","status":"stable","reasoning":"optional","reasoningEfforts":["none","low","high","max"],"supportsTemperature":true,"contextWindow":1048576,"outputLimit":393216,"pricing":{"input":0.66,"output":1.98,"cachedInputRatio":0.0333},"description":"DeepSeek V4 Pro snapshot with million-token context and support for thinking and non-thinking modes","supportsVision":false},
+    {"id":"deepseek-v4-flash","provider":"deepseek","status":"unavailable","reasoning":"optional","contextWindow":1000000,"pricing":{"input":0.14,"output":0.28,"cachedInputRatio":0.02},"description":"Extremely cost-effective with optional reasoning effort"}
+  ]
+}

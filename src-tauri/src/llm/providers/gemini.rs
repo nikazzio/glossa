@@ -17,6 +17,9 @@ use crate::llm::stream::{
 };
 use crate::llm::types::GeminiCacheConfig;
 
+/// La chiave sta nell'intestazione: nell'indirizzo finirebbe in errori e log.
+pub(crate) const API_KEY_HEADER: &str = "x-goog-api-key";
+
 pub struct GeminiProvider;
 
 struct GeminiCacheEntry {
@@ -84,16 +87,14 @@ impl LlmProvider for GeminiProvider {
 
     fn extract_streaming_token(&self, data: &str) -> Option<String> {
         let json: Value = serde_json::from_str(data).ok()?;
-        json["candidates"][0]["content"]["parts"][0]["text"]
-            .as_str()
-            .map(String::from)
+        response_text(&json)
     }
 
     fn update_streaming_usage(&self, data: &str, state: &mut UsageAccumulator) {
         if let Ok(json) = serde_json::from_str::<Value>(data) {
             if let (Some(i), Some(o)) = (
                 json["usageMetadata"]["promptTokenCount"].as_u64(),
-                json["usageMetadata"]["candidatesTokenCount"].as_u64(),
+                output_tokens(&json["usageMetadata"]),
             ) {
                 state.latest_input = Some(i as u32);
                 state.latest_output = Some(o as u32);
@@ -117,8 +118,8 @@ impl LlmProvider for GeminiProvider {
 
     async fn call(&self, client: &Client, req: &LlmRequest<'_>) -> Result<LlmResponse, String> {
         let url = format!(
-            "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent?key={}",
-            req.model, req.api_key
+            "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
+            req.model
         );
 
         let mut gen_config = generation_config(req);
@@ -139,6 +140,7 @@ impl LlmProvider for GeminiProvider {
 
         let resp = client
             .post(&url)
+            .header(API_KEY_HEADER, req.api_key)
             .json(&body)
             .send()
             .await
@@ -170,14 +172,12 @@ impl LlmProvider for GeminiProvider {
             return Err("Gemini response was truncated at the output token limit".to_string());
         }
 
-        let content = json["candidates"][0]["content"]["parts"][0]["text"]
-            .as_str()
-            .map(String::from)
-            .ok_or_else(|| "No text in Gemini response".to_string())?;
+        let content =
+            response_text(&json).ok_or_else(|| "No text in Gemini response".to_string())?;
 
         let usage = match (
             json["usageMetadata"]["promptTokenCount"].as_u64(),
-            json["usageMetadata"]["candidatesTokenCount"].as_u64(),
+            output_tokens(&json["usageMetadata"]),
         ) {
             (Some(i), Some(o)) => {
                 let cached_input = json["usageMetadata"]["cachedContentTokenCount"]
@@ -202,8 +202,8 @@ impl LlmProvider for GeminiProvider {
         req: &LlmRequest<'_>,
     ) -> Result<reqwest::Response, String> {
         let url = format!(
-            "https://generativelanguage.googleapis.com/v1beta/models/{}:streamGenerateContent?alt=sse&key={}",
-            req.model, req.api_key
+            "https://generativelanguage.googleapis.com/v1beta/models/{}:streamGenerateContent?alt=sse",
+            req.model
         );
 
         let mut gen_config = generation_config(req);
@@ -224,6 +224,7 @@ impl LlmProvider for GeminiProvider {
 
         client
             .post(&url)
+            .header(API_KEY_HEADER, req.api_key)
             .json(&body)
             .send()
             .await
@@ -255,14 +256,53 @@ fn generation_config(req: &LlmRequest<'_>) -> Value {
 }
 
 fn apply_thinking_config(req: &LlmRequest<'_>, gen_config: &mut Value) {
-    if let Some(budget) = gemini_cache_config(req).and_then(|cfg| cfg.thinking_budget) {
+    let Some(effort) = gemini_cache_config(req).and_then(|cfg| cfg.reasoning_effort.as_deref())
+    else {
+        return;
+    };
+    if req.model.starts_with("gemini-2.5") {
+        let budget = match effort {
+            "none" => 0,
+            "low" => 1_024,
+            "medium" => 8_192,
+            // -1: the model decides how much to reason.
+            _ => -1,
+        };
         gen_config["thinkingConfig"] = json!({ "thinkingBudget": budget });
+    } else if effort != "none" {
+        gen_config["thinkingConfig"] = json!({ "thinkingLevel": effort.to_uppercase() });
     }
 }
 
-/// Attaches `temperature` to `generationConfig`. Unlike OpenAI/DeepSeek reasoning
-/// models, Gemini's API accepts temperature alongside thinkingConfig without
-/// conflict, so this is applied unconditionally when set.
+/// The answer without the parts marked as reasoning.
+fn response_text(json: &Value) -> Option<String> {
+    let text: String = json["candidates"][0]["content"]["parts"]
+        .as_array()?
+        .iter()
+        .filter(|part| part["thought"].as_bool() != Some(true))
+        .filter_map(|part| part["text"].as_str())
+        .collect();
+    (!text.is_empty()).then_some(text)
+}
+
+/// Output tokens, reasoning included: it is billed as output, and only the
+/// total is certain to contain it.
+fn output_tokens(usage: &Value) -> Option<u64> {
+    let answer = usage["candidatesTokenCount"].as_u64();
+    let from_total = usage["totalTokenCount"]
+        .as_u64()
+        .zip(usage["promptTokenCount"].as_u64())
+        .map(|(total, prompt)| total.saturating_sub(prompt));
+    answer.max(from_total)
+}
+
+/// Gemini 4 offers only the automatic cache.
+fn supports_explicit_cache(model: &str) -> bool {
+    model.starts_with("gemini-2.5") || model.starts_with("gemini-3")
+}
+
+/// Attaches `temperature` to `generationConfig`. Gemini accepts it while
+/// reasoning; the frontend omits it for the models that ignore it.
 fn apply_temperature_config(req: &LlmRequest<'_>, gen_config: &mut Value) {
     if let Some(temperature) = gemini_cache_config(req).and_then(|cfg| cfg.temperature) {
         gen_config["temperature"] = json!(temperature.clamp(0.0, 2.0));
@@ -307,7 +347,7 @@ async fn ensure_gemini_cached_content(
     client: &Client,
     req: &LlmRequest<'_>,
 ) -> Result<Option<String>, String> {
-    if !gemini_explicit_caching_enabled(req) {
+    if !gemini_explicit_caching_enabled(req) || !supports_explicit_cache(req.model) {
         return Ok(None);
     }
 
@@ -337,20 +377,18 @@ async fn ensure_gemini_cached_content(
     });
 
     let resp = client
-        .post(format!(
-            "https://generativelanguage.googleapis.com/v1beta/cachedContents?key={}",
-            req.api_key
-        ))
+        .post("https://generativelanguage.googleapis.com/v1beta/cachedContents")
+        .header(API_KEY_HEADER, req.api_key)
         .json(&body)
         .send()
         .await
-        .map_err(|e| format!("Gemini cache creation failed: {e}"))?;
+        .map_err(|e| format_transport_error("gemini", "cache creation", e))?;
 
     let status = resp.status();
     let text = resp
         .text()
         .await
-        .map_err(|e| format!("Failed to read Gemini cache response: {e}"))?;
+        .map_err(|e| format_transport_error("gemini", "cache response read", e))?;
 
     if !status.is_success() {
         log::warn!(
@@ -457,7 +495,7 @@ mod temperature_tests {
         let req = request_with(Some(GeminiCacheConfig {
             explicit_caching: None,
             cache_ttl_seconds: None,
-            thinking_budget: None,
+            reasoning_effort: None,
             temperature: Some(0.4),
         }));
         let mut gen_config = serde_json::json!({});
@@ -466,13 +504,14 @@ mod temperature_tests {
     }
 
     #[test]
-    fn coexists_with_thinking_budget() {
-        let req = request_with(Some(GeminiCacheConfig {
+    fn gemini_2_5_receives_a_budget_beside_the_temperature() {
+        let mut req = request_with(Some(GeminiCacheConfig {
             explicit_caching: None,
             cache_ttl_seconds: None,
-            thinking_budget: Some(8192),
+            reasoning_effort: Some("medium".into()),
             temperature: Some(0.2),
         }));
+        req.model = "gemini-2.5-flash";
         let mut gen_config = serde_json::json!({});
         apply_thinking_config(&req, &mut gen_config);
         apply_temperature_config(&req, &mut gen_config);
@@ -481,6 +520,50 @@ mod temperature_tests {
             serde_json::json!(8192)
         );
         assert_eq!(gen_config["temperature"], serde_json::json!(0.2_f32));
+    }
+
+    #[test]
+    fn later_models_receive_a_level_and_never_a_budget() {
+        let mut req = request_with(Some(GeminiCacheConfig {
+            explicit_caching: None,
+            cache_ttl_seconds: None,
+            reasoning_effort: Some("minimal".into()),
+            temperature: None,
+        }));
+        req.model = "gemini-helium";
+        let mut gen_config = serde_json::json!({});
+        apply_thinking_config(&req, &mut gen_config);
+        assert_eq!(
+            gen_config["thinkingConfig"],
+            serde_json::json!({ "thinkingLevel": "MINIMAL" })
+        );
+    }
+
+    #[test]
+    fn the_answer_joins_its_parts_and_skips_the_reasoning() {
+        let json = serde_json::json!({ "candidates": [{ "content": { "parts": [
+            { "text": "thinking", "thought": true }, { "text": "Ciao " }, { "text": "mondo" }
+        ] } }] });
+        assert_eq!(response_text(&json).as_deref(), Some("Ciao mondo"));
+    }
+
+    #[test]
+    fn reasoning_tokens_count_as_output() {
+        let usage = serde_json::json!({
+            "promptTokenCount": 100, "candidatesTokenCount": 20, "totalTokenCount": 170
+        });
+        assert_eq!(output_tokens(&usage), Some(70));
+        assert_eq!(
+            output_tokens(&serde_json::json!({ "candidatesTokenCount": 20 })),
+            Some(20)
+        );
+    }
+
+    #[test]
+    fn gemini_4_never_asks_for_an_explicit_cache() {
+        assert!(!supports_explicit_cache("gemini-4-neon"));
+        assert!(!supports_explicit_cache("gemini-helium"));
+        assert!(supports_explicit_cache("gemini-3.6-flash"));
     }
 
     #[test]
