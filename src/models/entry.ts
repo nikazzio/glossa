@@ -27,6 +27,8 @@ export interface ModelEntry {
   /** La temperatura è ammessa, almeno a ragionamento spento. */
   supportsTemperature?: boolean;
   contextWindow: number; // tokens
+  /** Massimo di token in uscita, ragionamento compreso. */
+  outputLimit?: number;
   /** Assente = prezzo non dichiarato dalla fonte. */
   pricing?: ModelPricing;
   /** Data di chiusura dichiarata dal provider (AAAA-MM-GG). */
@@ -37,6 +39,14 @@ export interface ModelEntry {
   /** Whether the model accepts an image in the request at all (#220). A model
    *  without this flag never shows up in the OCR picker. */
   supportsVision?: boolean;
+}
+
+/** I servizi con un elenco sincronizzabile. */
+export const SYNCED_PROVIDERS = ['openai', 'anthropic', 'gemini', 'deepseek'] as const;
+export type SyncedProvider = (typeof SYNCED_PROVIDERS)[number];
+
+export function isSyncedProvider(provider: ModelProvider): provider is SyncedProvider {
+  return (SYNCED_PROVIDERS as readonly ModelProvider[]).includes(provider);
 }
 
 /** Elenco di un provider, nel formato incluso nell'app e in quello salvato. */

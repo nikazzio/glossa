@@ -18,10 +18,6 @@ le traduzioni e le raccolte usati per lavorare devono restare recuperabili.
 
 ## Percorso fino alla 2.0.0
 
-**Lavoro in corso, con precedenza sui passi:** elenco dei modelli aggiornabile
-dalle Impostazioni, con ragionamento e temperatura decidibili in ogni chiamata a
-un modello. OpenAI è disponibile; restano Anthropic, Gemini e DeepSeek.
-
 1. **Completare la Trascrizione.** L’importazione di PDF locali, con manifesto
    IIIF facoltativo, e l’estrazione delle pagine sono disponibili (#509).
    La Biblioteca permette di confrontare e unire due opere conservando le
@@ -126,9 +122,12 @@ aggiunta e non filtro dei cataloghi remoti.
 
 ## Rimandati e manutenzione
 
+- Anthropic, Gemini e DeepSeek: provare con una chiave reale sincronizzazione,
+  ragionamento, temperatura, risposte lunghe, OCR e costi. La documentazione
+  pubblica invita chi ha una chiave a farlo.
 - #469: traduzione nella coda persistente. Rimandati anche sblocco dei prompt
   con chunk già tradotti e ulteriori rifiniture UI/UX delle traduzioni.
-- #408: monitorare le eccezioni rkyv e SQLite (`libsqlite3-sys` bloccata da
+- #408: monitorare le eccezioni rkyv, zbus e SQLite (`libsqlite3-sys` bloccata da
   `tauri-plugin-sql`/`sqlx` 0.8); riesaminarle a ogni aggiornamento upstream.
   Motivazioni e criteri di rimozione in ARCHITECTURE; nessun monitor automatico configurato.
 - Aggiornamenti di librerie rimandati, per rischio:

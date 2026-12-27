@@ -109,6 +109,9 @@ pub struct OpenAiCacheConfig {
     pub prompt_cache_key: Option<String>,
     pub prompt_cache_retention: Option<String>,
     pub reasoning_effort: Option<String>,
+    /// Answer limit, reasoning included. Only DeepSeek receives it.
+    #[serde(default)]
+    pub max_output_tokens: Option<u32>,
     /// 0.0-2.0. Only applied when reasoning is effectively off — GPT-5.x and
     /// DeepSeek-v4 both reject/ignore temperature while actively reasoning.
     pub temperature: Option<f32>,
@@ -119,8 +122,9 @@ pub struct OpenAiCacheConfig {
 pub struct GeminiCacheConfig {
     pub explicit_caching: Option<bool>,
     pub cache_ttl_seconds: Option<u32>,
-    pub thinking_budget: Option<i32>,
-    /// 0.0-2.0. Coexists with thinkingBudget without conflict on Gemini's API.
+    #[serde(default)]
+    pub reasoning_effort: Option<String>,
+    /// 0.0-2.0. The frontend omits it for the models that ignore it.
     pub temperature: Option<f32>,
 }
 
@@ -138,6 +142,11 @@ pub struct AnthropicConfig {
     /// cache TTL instead of the 5-minute default (2x write cost instead of
     /// 1.25x), for mixed pipelines with slow non-Anthropic stages in between.
     pub extended_cache_ttl: Option<bool>,
+    #[serde(default)]
+    pub reasoning_effort: Option<String>,
+    /// Answer limit, reasoning included: the largest the model declares.
+    #[serde(default)]
+    pub max_output_tokens: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

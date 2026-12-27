@@ -1,5 +1,5 @@
 import type { ModelProvider, ModelReasoningClass, ReasoningEffortLevel } from '../types';
-import type { ModelEntry, ModelPricing, ProviderModelCatalog } from './entry';
+import type { ModelEntry, ModelPricing, ProviderModelCatalog, SyncedProvider } from './entry';
 
 /** Le due fonti di una sincronizzazione, come arrivano dal backend. */
 export interface ModelSources {
@@ -15,7 +15,7 @@ export interface ModelCatalogUpdate {
   undescribed: string[];
 }
 
-const EFFORT_LEVELS: readonly ReasoningEffortLevel[] = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+const EFFORT_LEVELS: readonly ReasoningEffortLevel[] = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 /** Famiglie di modelli generali; il resto dell'elenco OpenAI è audio, immagini, misure… */
 const OPENAI_GENERAL_MODEL = /^(gpt-\d|o\d)/;
@@ -24,6 +24,12 @@ const OPENAI_SPECIALISED_MODEL = /-(audio|chat-latest|codex|cyber|deep-research|
 /** Copie datate e alias: lo stesso modello comparirebbe due volte. */
 const DATED_COPY = /-(\d{4}-\d{2}-\d{2}|\d{4})$/;
 const OPENAI_ALIASES: ReadonlySet<string> = new Set(['gpt-5.6']);
+/** Alias, versioni numerate e varianti non testuali dell'elenco di Gemini. */
+const GEMINI_SPECIALISED_MODEL = /-(audio|computer-use|customtools|embedding|image|latest|live|robotics|translate|tts|\d{3})\b/;
+/** Dalla 3.5 Google chiede di non inviare la temperatura, che models.dev dichiara ancora ammessa. */
+const GEMINI_WITH_TEMPERATURE = /^gemini-(2\.5|3|3\.1)-/;
+/** Livelli offerti dove il modello dichiara solo un budget di ragionamento. */
+const BUDGET_EFFORTS: readonly ReasoningEffortLevel[] = ['low', 'medium', 'high'];
 
 type JsonObject = Record<string, unknown>;
 
@@ -67,11 +73,13 @@ function readPricing(cost: unknown): ModelPricing | undefined {
   };
 }
 
-function readEfforts(options: unknown): ReasoningEffortLevel[] {
-  const declared = (Array.isArray(options) ? options : [])
-    .filter((option) => isObject(option) && option.type === 'effort')
-    .flatMap((option) => strings((option as JsonObject).values));
-  return EFFORT_LEVELS.filter((level) => declared.includes(level));
+function readEfforts(provider: SyncedProvider, options: unknown): ReasoningEffortLevel[] {
+  const declared = (Array.isArray(options) ? options : []).filter(isObject);
+  const levels = declared.filter((option) => option.type === 'effort').flatMap((option) => strings(option.values));
+  if (provider === 'openai') return EFFORT_LEVELS.filter((level) => level !== 'minimal' && levels.includes(level));
+  const declares = (type: string) => declared.some((option) => option.type === type);
+  const usable = levels.length === 0 && declares('budget_tokens') ? BUDGET_EFFORTS : levels;
+  return EFFORT_LEVELS.filter((level) => usable.includes(level) || (level === 'none' && declares('toggle')));
 }
 
 function reasoningClass(reasons: boolean, efforts: ReasoningEffortLevel[]): ModelReasoningClass {
@@ -80,13 +88,15 @@ function reasoningClass(reasons: boolean, efforts: ReasoningEffortLevel[]): Mode
 }
 
 /** Una voce di models.dev, o `null` se manca ciò che serve per usare il modello. */
-function describeModel(provider: ModelProvider, id: string, detail: unknown, shutdownDate: string | undefined): ModelEntry | null {
+function describeModel(provider: SyncedProvider, id: string, detail: unknown, shutdownDate: string | undefined): ModelEntry | null {
   if (!isObject(detail) || detail.type !== undefined) return null;
   const modalities = isObject(detail.modalities) ? detail.modalities : {};
   const contextWindow = positiveNumber(isObject(detail.limit) ? detail.limit.context : undefined);
   const outputs = strings(modalities.output);
+  // OpenAI non riceve un limite: il servizio usa già il massimo.
+  const outputLimit = provider !== 'openai' && isObject(detail.limit) ? positiveNumber(detail.limit.output) : undefined;
   if (!contextWindow || typeof detail.reasoning !== 'boolean' || outputs.length !== 1 || outputs[0] !== 'text') return null;
-  const efforts = detail.reasoning ? readEfforts(detail.reasoning_options) : [];
+  const efforts = detail.reasoning ? readEfforts(provider, detail.reasoning_options) : [];
   const pricing = readPricing(detail.cost);
   return {
     id,
@@ -94,8 +104,9 @@ function describeModel(provider: ModelProvider, id: string, detail: unknown, shu
     status: detail.status === 'alpha' || detail.status === 'beta' ? 'preview' : 'stable',
     reasoning: reasoningClass(detail.reasoning, efforts),
     reasoningEfforts: efforts,
-    supportsTemperature: detail.temperature === true,
+    supportsTemperature: detail.temperature === true && (provider !== 'gemini' || GEMINI_WITH_TEMPERATURE.test(id)),
     contextWindow,
+    ...(outputLimit ? { outputLimit } : {}),
     ...(pricing ? { pricing } : {}),
     ...(shutdownDate ? { shutdownDate } : {}),
     description: typeof detail.description === 'string' ? detail.description : '',
@@ -105,14 +116,46 @@ function describeModel(provider: ModelProvider, id: string, detail: unknown, shu
 
 function keepOffered(entry: ModelEntry | undefined, shutdownDate: string | undefined): ModelEntry | null {
   if (!entry) return null;
+  // Gemini e DeepSeek accettano ancora i nomi superati, a cui risponde un altro modello.
+  if (entry.status === 'unavailable' && (entry.provider === 'gemini' || entry.provider === 'deepseek')) return null;
   return { ...entry, status: entry.status === 'unavailable' ? 'stable' : entry.status, shutdownDate };
 }
 
+interface OfferedModel {
+  id: string;
+  shutdownDate?: string;
+}
+
+/** Gli id di un elenco del servizio, con l'eventuale data di chiusura. */
+function readOffered(provider: SyncedProvider, item: JsonObject): OfferedModel[] {
+  if (provider === 'gemini') {
+    const id = typeof item.name === 'string' ? item.name.replace(/^models\//, '') : '';
+    return strings(item.supportedGenerationMethods).includes('generateContent') ? [{ id }] : [];
+  }
+  if (typeof item.id !== 'string') return [];
+  if (provider === 'anthropic') {
+    if (item.lifecycle === 'retired') return [];
+    // Su un modello attivo la data dice solo «non prima di».
+    return [{ id: item.id, shutdownDate: item.lifecycle === 'deprecated' ? isoDate(item.retires_at) : undefined }];
+  }
+  return [{ id: item.id, shutdownDate: provider === 'openai' ? isoDate(item.shutdown_date) : undefined }];
+}
+
+function isUsable(provider: SyncedProvider, id: string, offeredIds: ReadonlySet<string>, details: JsonObject): boolean {
+  if (provider === 'openai') return isGeneralModel(id);
+  if (provider === 'anthropic') return !/-\d{8}$/.test(id) || !offeredIds.has(id.replace(/-\d{8}$/, ''));
+  if (provider === 'gemini' && (!id.startsWith('gemini-') || GEMINI_SPECIALISED_MODEL.test(id))) return false;
+  // Un nome superato è ancora accettato, ma risponde un altro modello.
+  const detail = details[id];
+  return !(isObject(detail) && detail.status === 'deprecated');
+}
+
 /**
- * Unisce la disponibilità dichiarata da OpenAI ai dati di models.dev. I modelli
+ * Unisce la disponibilità dichiarata dal servizio ai dati di models.dev. I modelli
  * spariti restano come non disponibili: configurazioni e storico li citano.
  */
-export function buildOpenAiCatalogUpdate(
+export function buildCatalogUpdate(
+  provider: SyncedProvider,
   sources: ModelSources,
   current: ModelEntry[],
   syncedAt: string,
@@ -122,16 +165,16 @@ export function buildOpenAiCatalogUpdate(
   }
   const details = sources.details;
   const today = syncedAt.slice(0, 10);
-  const offered = sources.available
-    .filter(isObject)
-    .flatMap((item) => typeof item.id === 'string' ? [{ id: item.id, shutdownDate: isoDate(item.shutdown_date) }] : [])
-    .filter(({ id, shutdownDate }) => isGeneralModel(id) && (!shutdownDate || shutdownDate > today));
+  const listed = sources.available.filter(isObject).flatMap((item) => readOffered(provider, item));
+  const listedIds = new Set(listed.map(({ id }) => id));
+  const offered = listed.filter(({ id, shutdownDate }) =>
+    isUsable(provider, id, listedIds, details) && (!shutdownDate || shutdownDate > today));
   // Un modello già noto e ancora offerto resta com'era se models.dev non lo
-  // descrive più: la disponibilità la decide OpenAI.
+  // descrive più: la disponibilità la decide il servizio.
   const known = new Map(current.map((entry) => [entry.id, entry]));
   const described = offered.map(({ id, shutdownDate }) => ({
     id,
-    entry: describeModel('openai', id, details[id], shutdownDate) ?? keepOffered(known.get(id), shutdownDate),
+    entry: describeModel(provider, id, details[id], shutdownDate) ?? keepOffered(known.get(id), shutdownDate),
   }));
   const models = described.flatMap(({ entry }) => entry ? [entry] : []);
   if (models.length === 0) throw new Error('No usable model in the sources');

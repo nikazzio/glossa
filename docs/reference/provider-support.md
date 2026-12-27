@@ -33,13 +33,14 @@ riceve le richieste a quell’indirizzo.
 
 ## Elenco dei modelli
 
-I modelli OpenAI si aggiornano con **Sincronizza modelli**, l’icona accanto a
-«Modelli» nella linguetta OpenAI. Serve la chiave. OpenAI dichiara quali modelli
-sono disponibili con quella chiave e le date di chiusura; prezzi, contesto e
-capacità vengono da [models.dev](https://models.dev), un catalogo pubblico
-mantenuto dalla comunità, che non riceve la chiave né i tuoi dati. L’elenco
-resta sul computer e vale anche senza rete, fino alla sincronizzazione
-successiva. Se una delle due fonti non risponde resta l’elenco in uso.
+I modelli di OpenAI, Anthropic, Gemini e DeepSeek si aggiornano con **Sincronizza
+modelli**, l’icona accanto a «Modelli» nella linguetta del servizio. Serve la
+chiave. Il servizio dichiara quali modelli sono disponibili con quella chiave;
+prezzi, contesto e capacità vengono da [models.dev](https://models.dev), un
+catalogo pubblico mantenuto dalla comunità, che non riceve la chiave né i tuoi
+dati. L’elenco resta sul computer e vale anche senza rete, fino alla
+sincronizzazione successiva. Se una delle due fonti non risponde resta l’elenco
+in uso.
 
 - I modelli sono in ordine di generazione, dalla più recente, e poi dal meno caro.
 - La **spunta** accanto a ogni modello decide se compare nelle scelte del
@@ -50,14 +51,26 @@ successiva. Se una delle due fonti non risponde resta l’elenco in uso.
 - Cambiando servizio viene proposto il meno caro fra quelli attivi.
 - Restano fuori i modelli che non producono solo testo, le varianti per un solo
   mestiere e le copie datate dello stesso modello.
-- Un modello in chiusura mostra un’icona con la data.
+- Un modello in chiusura mostra un’icona con la data. La dichiarano OpenAI e
+  Anthropic; Gemini e DeepSeek no.
+- Con Gemini e DeepSeek un nome superato, a cui risponde ormai un altro modello,
+  conta come non più disponibile.
 - Un modello non più disponibile esce dagli elenchi. Dove era in uso rimane il
   suo nome con un avviso: il sostituto lo scegli tu.
 - Un prezzo che la fonte non dichiara compare come non disponibile e il costo
   non viene stimato.
 
-Ordine e spunte valgono anche per Gemini, Anthropic e DeepSeek, il cui elenco è
-quello incluso nell’app. I modelli Ollama sono quelli installati e compaiono tutti.
+I modelli Ollama sono quelli installati e compaiono tutti.
+
+### Servizi da provare
+
+Anthropic, Gemini e DeepSeek seguono la documentazione ufficiale, ma sono stati
+controllati solo con risposte simulate: **non sono ancora stati provati con una
+chiave reale**. Sincronizzazione, ragionamento, temperatura e risposte lunghe
+potrebbero non funzionare. Se hai una chiave e vuoi aiutare, prova un chunk o una
+pagina e racconta l’esito in una
+[segnalazione su GitHub](https://github.com/nikazzio/glossa/issues), indicando
+servizio, modello e testo dell’errore. Non includere mai la chiave.
 
 ## Endpoint personalizzati
 

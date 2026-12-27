@@ -412,7 +412,7 @@ export type DocumentFormat = 'plain' | 'markdown';
 export type DocumentRenderProfile = 'plain-text' | 'markdown';
 export type ExperimentalImportMode = 'docx-markdown';
 export type OllamaThinkLevel = boolean | 'low' | 'medium' | 'high';
-export type ReasoningEffortLevel = 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export type ReasoningEffortLevel = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export type StageRole = 'translation' | 'refine' | 'format' | 'deepl-translation';
 export type PipelineMode = 'standard' | 'editorial' | 'deepl-hybrid';
 export type PipelineRunStatus = 'idle' | 'running' | 'completed' | 'interrupted';
@@ -460,13 +460,15 @@ export interface DeepSeekConfig {
   reasoningEffort?: ReasoningEffortLevel;
   /** 0.0-2.0. Ignored (no-op, no error) while DeepSeek-v4 thinking mode is active. */
   temperature?: number;
+  /** Aggiunto all'invio: il massimo del modello, ragionamento compreso. */
+  maxOutputTokens?: number;
 }
 
 export interface GeminiCacheConfig {
   explicitCaching?: boolean;
   cacheTtlSeconds?: number;
-  thinkingBudget?: number | null; // 0 = disabled, null = provider default
-  /** 0.0-2.0. Coexists with thinkingBudget without conflict on Gemini's API. */
+  reasoningEffort?: ReasoningEffortLevel;
+  /** 0.0-2.0. Solo Gemini 2.5, 3 e 3.1: dalla 3.5 Google chiede di non inviarla. */
   temperature?: number;
 }
 
@@ -498,6 +500,9 @@ export interface AnthropicConfig {
   /** Only meaningful when enableCaching is true: use the 1-hour TTL instead of
    * the 5-minute default (2x write cost instead of 1.25x). */
   extendedCacheTtl?: boolean;
+  reasoningEffort?: ReasoningEffortLevel;
+  /** Aggiunto all'invio: il massimo del modello, ragionamento compreso. */
+  maxOutputTokens?: number;
 }
 
 export interface ProviderRuntimeConfig {

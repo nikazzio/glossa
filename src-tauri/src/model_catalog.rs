@@ -11,13 +11,49 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
+use crate::llm::providers::gemini::API_KEY_HEADER;
 use crate::llm::stream::shared_cloud_http_client;
 
-const OPENAI_MODELS_URL: &str = "https://api.openai.com/v1/models";
 const MODELS_DEV_URL: &str = "https://models.dev/api.json";
 pub(crate) const MODELS_DIR: &str = "models";
-/// Provider con una sincronizzazione; è anche il nome del file salvato.
-const SYNCED_PROVIDERS: [&str; 1] = ["openai"];
+
+/// Un servizio con una sincronizzazione.
+struct ModelSource {
+    /// Id del provider; è anche il nome del file salvato.
+    provider: &'static str,
+    url: &'static str,
+    /// Campo della risposta che contiene l'elenco.
+    list_field: &'static str,
+    /// Nome del servizio in models.dev.
+    details_field: &'static str,
+}
+
+const MODEL_SOURCES: [ModelSource; 4] = [
+    ModelSource {
+        provider: "openai",
+        url: "https://api.openai.com/v1/models",
+        list_field: "data",
+        details_field: "openai",
+    },
+    ModelSource {
+        provider: "anthropic",
+        url: "https://api.anthropic.com/v1/models?limit=1000",
+        list_field: "data",
+        details_field: "anthropic",
+    },
+    ModelSource {
+        provider: "gemini",
+        url: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+        list_field: "models",
+        details_field: "google",
+    },
+    ModelSource {
+        provider: "deepseek",
+        url: "https://api.deepseek.com/models",
+        list_field: "data",
+        details_field: "deepseek",
+    },
+];
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,11 +64,24 @@ pub struct ModelSources {
     details: Value,
 }
 
-fn ensure_synced(provider: &str) -> Result<(), String> {
-    if SYNCED_PROVIDERS.contains(&provider) {
-        Ok(())
-    } else {
-        Err(format!("Model sync is not available for {provider}"))
+fn model_source(provider: &str) -> Result<&'static ModelSource, String> {
+    MODEL_SOURCES
+        .iter()
+        .find(|source| source.provider == provider)
+        .ok_or_else(|| format!("Model sync is not available for {provider}"))
+}
+
+fn authenticate(
+    request: reqwest::RequestBuilder,
+    provider: &str,
+    api_key: &str,
+) -> reqwest::RequestBuilder {
+    match provider {
+        "anthropic" => request
+            .header("x-api-key", api_key)
+            .header("anthropic-version", "2023-06-01"),
+        "gemini" => request.header(API_KEY_HEADER, api_key),
+        _ => request.bearer_auth(api_key),
     }
 }
 
@@ -53,24 +102,28 @@ async fn fetch_json(request: reqwest::RequestBuilder, source: &str) -> Result<Va
 
 async fn fetch_sources(
     client: &reqwest::Client,
-    provider: &str,
+    source: &ModelSource,
     api_key: &str,
     available_url: &str,
     details_url: &str,
 ) -> Result<ModelSources, String> {
+    let provider = source.provider;
     let (mut available, mut details) = tokio::try_join!(
-        fetch_json(client.get(available_url).bearer_auth(api_key), provider),
+        fetch_json(
+            authenticate(client.get(available_url), provider, api_key),
+            provider
+        ),
         fetch_json(client.get(details_url), "models.dev"),
     )?;
     // Dell'intero catalogo pubblico (oltre 7 MB) al frontend serve un provider.
     let details = details
-        .get_mut(provider)
+        .get_mut(source.details_field)
         .and_then(|entry| entry.get_mut("models"))
         .filter(|models| models.is_object())
         .map(Value::take)
         .ok_or_else(|| format!("models.dev: no models for {provider}"))?;
     let available = available
-        .get_mut("data")
+        .get_mut(source.list_field)
         .filter(|data| data.is_array())
         .map(Value::take)
         .ok_or_else(|| format!("{provider}: unexpected model list"))?;
@@ -82,17 +135,10 @@ pub async fn model_catalog_fetch_sources(
     app: tauri::AppHandle,
     provider: String,
 ) -> Result<ModelSources, String> {
-    ensure_synced(&provider)?;
+    let source = model_source(&provider)?;
     let api_key = crate::keystore::get_api_key(&app, &provider)?;
     let client = shared_cloud_http_client()?;
-    fetch_sources(
-        &client,
-        &provider,
-        &api_key,
-        OPENAI_MODELS_URL,
-        MODELS_DEV_URL,
-    )
-    .await
+    fetch_sources(&client, source, &api_key, source.url, MODELS_DEV_URL).await
 }
 
 fn catalog_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -100,8 +146,9 @@ fn catalog_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 }
 
 fn read_catalogs(dir: &Path) -> Result<BTreeMap<String, String>, String> {
-    SYNCED_PROVIDERS
+    MODEL_SOURCES
         .iter()
+        .map(|source| source.provider)
         .map(|provider| (provider, dir.join(format!("{provider}.json"))))
         .filter(|(_, path)| path.exists())
         .map(|(provider, path)| {
@@ -114,7 +161,7 @@ fn read_catalogs(dir: &Path) -> Result<BTreeMap<String, String>, String> {
 
 /// Il file passa da una copia temporanea: un'interruzione lascia l'elenco precedente intero.
 fn write_catalog(dir: &Path, provider: &str, text: &str) -> Result<(), String> {
-    ensure_synced(provider)?;
+    model_source(provider)?;
     serde_json::from_str::<Map<String, Value>>(text)
         .map_err(|error| format!("Invalid model catalog: {error}"))?;
     fs::create_dir_all(dir).map_err(|error| error.to_string())?;
@@ -170,7 +217,7 @@ mod tests {
     async fn fetch_from(server: &MockServer) -> Result<ModelSources, String> {
         fetch_sources(
             &reqwest::Client::new(),
-            "openai",
+            model_source("openai")?,
             "secret",
             &format!("{}/models", server.uri()),
             &format!("{}/details", server.uri()),
@@ -204,6 +251,47 @@ mod tests {
             .find(|request| request.url.path() == "/details")
             .expect("details request");
         assert!(!public.headers.contains_key("authorization"));
+    }
+
+    #[tokio::test]
+    async fn each_service_receives_its_key_only_in_its_own_header() -> Result<(), String> {
+        for (provider, name, list_field) in [
+            ("anthropic", "x-api-key", "data"),
+            ("gemini", "x-goog-api-key", "models"),
+        ] {
+            let source = model_source(provider)?;
+            let server = MockServer::start().await;
+            Mock::given(method("GET"))
+                .and(path("/models"))
+                .and(header(name, "secret"))
+                .respond_with(
+                    ResponseTemplate::new(200).set_body_json(json!({ list_field: [{ "x": 1 }] })),
+                )
+                .mount(&server)
+                .await;
+            Mock::given(method("GET"))
+                .and(path("/details"))
+                .respond_with(
+                    ResponseTemplate::new(200)
+                        .set_body_json(json!({ source.details_field: { "models": { "m": {} } } })),
+                )
+                .mount(&server)
+                .await;
+            let sources = fetch_sources(
+                &reqwest::Client::new(),
+                source,
+                "secret",
+                &format!("{}/models", server.uri()),
+                &format!("{}/details", server.uri()),
+            )
+            .await?;
+            assert_eq!(sources.available, json!([{ "x": 1 }]));
+            let requests = server.received_requests().await.expect("requests");
+            assert!(requests
+                .iter()
+                .all(|request| !request.url.as_str().contains("secret")));
+        }
+        Ok(())
     }
 
     #[tokio::test]

@@ -38,7 +38,7 @@ the amount that can be reused.
 | --- | --- |
 | OpenAI | Derives a key from the provider, model and prefix; forwards explicit `in_memory` or `24h` retention when configured |
 | Anthropic | Adds `cache_control` to eligible blocks only when caching is enabled; can request a one-hour TTL |
-| Gemini | Can create and reuse cached content for eligible prefixes |
+| Gemini | Can create and reuse cached content for eligible prefixes; Gemini 4 only has the service’s automatic cache |
 | DeepSeek | Reads cache token counts reported in the response |
 | Ollama | Does not provide the same billed-cache metrics as remote providers |
 
@@ -77,7 +77,7 @@ reuse. Use the chunk preview to inspect messages and the console to review
 requests that have been executed.
 
 The estimated cost bills tokens read from the cache at their reduced price where
-the price list is known: OpenAI, Anthropic and DeepSeek models. For Gemini the estimate applies no discount.
+the price list is known: OpenAI, Anthropic, Gemini and DeepSeek models.
 For Anthropic the cache-write surcharge is not part of the estimate, because
 those tokens are not recorded: the real cost of a call that writes the cache is
 slightly higher.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { invoke } from '@tauri-apps/api/core';
 import { getKnownModelIds } from '../models/catalog';
 import { useModelCatalogStore } from '../stores/modelCatalogStore';
-import { loadSavedModelCatalog, syncOpenAiModels } from './modelCatalogService';
+import { loadSavedModelCatalogs, syncModels } from './modelCatalogService';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 
@@ -31,23 +31,23 @@ describe('modelCatalogService', () => {
 
   it('uses the synced list immediately and after a restart', async () => {
     answer({ model_catalog_fetch_sources: sources });
-    await syncOpenAiModels();
+    await syncModels('openai');
     expect(getKnownModelIds('openai')).toEqual(['gpt-7']);
 
     const saved = vi.mocked(invoke).mock.calls.find(([command]) => command === 'model_catalog_save');
     const { catalog } = saved?.[1] as { catalog: string };
     useModelCatalogStore.setState(initial, true);
     answer({ model_catalog_read_saved: { openai: catalog } });
-    await loadSavedModelCatalog();
+    await loadSavedModelCatalogs();
     expect(getKnownModelIds('openai')).toEqual(['gpt-7']);
   });
 
   it('keeps the current list when a source or the save fails', async () => {
     const before = getKnownModelIds('openai');
     answer({ model_catalog_fetch_sources: new Error('models.dev: HTTP 500') });
-    await expect(syncOpenAiModels()).rejects.toThrow();
+    await expect(syncModels('openai')).rejects.toThrow();
     answer({ model_catalog_fetch_sources: sources, model_catalog_save: new Error('disk full') });
-    await expect(syncOpenAiModels()).rejects.toThrow();
+    await expect(syncModels('openai')).rejects.toThrow();
     expect(getKnownModelIds('openai')).toEqual(before);
   });
 
@@ -57,14 +57,25 @@ describe('modelCatalogService', () => {
       id: 'gpt-old', provider: 'openai', status: 'stable', reasoning: 'non_reasoning', contextWindow: 1000, description: '',
     }] };
     answer({ model_catalog_read_saved: { openai: JSON.stringify(old) } });
-    await loadSavedModelCatalog();
+    await loadSavedModelCatalogs();
     expect(getKnownModelIds('openai')).toEqual(before);
   });
 
   it('keeps the bundled list when the saved one is unreadable', async () => {
     const before = getKnownModelIds('openai');
     answer({ model_catalog_read_saved: { openai: '{"models":[]}' } });
-    await loadSavedModelCatalog();
+    await loadSavedModelCatalogs();
     expect(getKnownModelIds('openai')).toEqual(before);
+  });
+
+  it('replaces only the synced service and survives an unreadable file of another one', async () => {
+    const openai = getKnownModelIds('openai');
+    const catalog = { syncedAt: '2027-01-01T00:00:00.000Z', models: [{
+      id: 'deepseek-x', provider: 'deepseek', status: 'stable', reasoning: 'non_reasoning', contextWindow: 1000, description: '',
+    }] };
+    answer({ model_catalog_read_saved: { openai: 'not json', deepseek: JSON.stringify(catalog) } });
+    await loadSavedModelCatalogs();
+    expect(getKnownModelIds('deepseek')).toEqual(['deepseek-x']);
+    expect(getKnownModelIds('openai')).toEqual(openai);
   });
 });

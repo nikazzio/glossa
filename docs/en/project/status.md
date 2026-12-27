@@ -29,6 +29,7 @@ your installed version with the
 | PDFs in the Library | PDFs offered by the library can be downloaded and viewed. Files over 256 MB open in the system viewer |
 | Individual pages | Saving the current page is supported; advanced management and multiple-page selection are incomplete |
 | Search | Capabilities vary by source; metadata filtering is local and coverage depends on the queried services |
+| Anthropic, Gemini and DeepSeek | Not tested with a real key yet: [how to help](../reference/provider-support#services-to-be-tested) |
 | Workspace transfer | Backups replace application data rather than exporting and importing one workspace |
 | Export Studio and Analysis | Advanced workflows remain in development |
 

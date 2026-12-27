@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, Zap, BrainCircuit, Gauge, Wand2 } from 'lucide-react';
+import { Ban, Minus, Zap, BrainCircuit, Gauge, Wand2 } from 'lucide-react';
 import { ChoiceDots } from '../ui';
 import type { ReasoningEffortLevel } from '../../types';
 
 const EFFORT_I18N_KEY: Record<ReasoningEffortLevel, string> = {
   none: 'pipeline.reasoningEffortNone',
+  minimal: 'pipeline.reasoningEffortMinimal',
   low: 'pipeline.reasoningEffortLow',
   medium: 'pipeline.reasoningEffortMedium',
   high: 'pipeline.reasoningEffortHigh',
@@ -15,6 +16,7 @@ const EFFORT_I18N_KEY: Record<ReasoningEffortLevel, string> = {
 
 const EFFORT_CONTENT: Record<ReasoningEffortLevel, ReactNode> = {
   none: <Ban size={11} />,
+  minimal: <Minus size={11} />,
   low: 'L',
   medium: 'M',
   high: <Zap size={11} />,

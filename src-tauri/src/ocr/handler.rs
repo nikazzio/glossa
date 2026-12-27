@@ -579,7 +579,7 @@ pub(crate) fn ocr_provider_options(
         gemini: Some(GeminiCacheConfig {
             explicit_caching: Some(false),
             cache_ttl_seconds: None,
-            thinking_budget: gemini.and_then(|config| config.thinking_budget),
+            reasoning_effort: gemini.and_then(|config| config.reasoning_effort.clone()),
             temperature: gemini.and_then(|config| config.temperature),
         }),
         deepl: None,
@@ -587,6 +587,8 @@ pub(crate) fn ocr_provider_options(
             temperature: anthropic.and_then(|config| config.temperature),
             enable_caching: Some(true),
             extended_cache_ttl: Some(true),
+            reasoning_effort: anthropic.and_then(|config| config.reasoning_effort.clone()),
+            max_output_tokens: anthropic.and_then(|config| config.max_output_tokens),
         }),
     }
 }
@@ -617,7 +619,7 @@ mod tests {
         let gemini = options.gemini.expect("gemini options");
         assert_eq!(gemini.explicit_caching, Some(false));
         assert_eq!(gemini.cache_ttl_seconds, None);
-        assert_eq!(gemini.thinking_budget, None);
+        assert_eq!(gemini.reasoning_effort, None);
         assert_eq!(gemini.temperature, None);
         assert!(options.ollama.is_none());
     }
@@ -626,7 +628,8 @@ mod tests {
     fn chosen_parameters_reach_the_call_without_changing_the_cache_rules() {
         let chosen: ProviderRuntimeConfig = serde_json::from_value(serde_json::json!({
             "openai": { "reasoningEffort": "low" },
-            "gemini": { "thinkingBudget": 1024, "explicitCaching": true }
+            "gemini": { "reasoningEffort": "low", "explicitCaching": true },
+            "anthropic": { "reasoningEffort": "high", "maxOutputTokens": 64000 }
         }))
         .expect("options");
         let options = ocr_provider_options(Some(&chosen));
@@ -635,7 +638,10 @@ mod tests {
             Some("low".to_string())
         );
         let gemini = options.gemini.expect("gemini options");
-        assert_eq!(gemini.thinking_budget, Some(1024));
+        assert_eq!(gemini.reasoning_effort.as_deref(), Some("low"));
+        let anthropic = options.anthropic.expect("anthropic options");
+        assert_eq!(anthropic.reasoning_effort.as_deref(), Some("high"));
+        assert_eq!(anthropic.max_output_tokens, Some(64_000));
         assert_eq!(gemini.explicit_caching, Some(false));
     }
 

@@ -9,7 +9,6 @@ import { PanelSection, SECTION_SETTING_LIST_CLASSNAME, ToggleRow } from '../ui';
 import { PipelinePromptEditor } from './PipelinePromptEditor';
 import { ModelSection } from './ModelSection';
 import { NumberSettingRow } from './NumberSettingRow';
-import { withoutReasoningEffort } from '../../models/modelTuning';
 
 const REFINE_LOOP_MIN = 1;
 const REFINE_LOOP_MAX = 3;
@@ -94,7 +93,6 @@ export function AuditTabPanel({
             setConfig((prev) => ({
               ...prev,
               judgeModel,
-              reviewProviderOptions: withoutReasoningEffort(prev.judgeProvider, prev.reviewProviderOptions),
             }))
           }
           onOptionsChange={(reviewProviderOptions) => setConfig((prev) => ({ ...prev, reviewProviderOptions }))}

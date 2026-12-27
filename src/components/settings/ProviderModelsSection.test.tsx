@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
-import { syncOpenAiModels } from '../../services/modelCatalogService';
+import { syncModels } from '../../services/modelCatalogService';
 import { useModelSelectionStore } from '../../stores/modelSelectionStore';
 import { ProviderModelsSection } from './ProviderModelsSection';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'it' } }) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('../../services/modelCatalogService', () => ({ syncOpenAiModels: vi.fn() }));
+vi.mock('../../services/modelCatalogService', () => ({ syncModels: vi.fn() }));
 vi.mock('./ApiKeyInput', () => ({ ApiKeyInput: () => null }));
 
 function renderSection(provider: 'openai' | 'gemini', hasKey = true) {
@@ -18,7 +18,7 @@ describe('ProviderModelsSection', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('syncs the OpenAI models and reports the changes', async () => {
-    vi.mocked(syncOpenAiModels).mockResolvedValue({
+    vi.mocked(syncModels).mockResolvedValue({
       catalog: { syncedAt: '', models: [] }, added: ['gpt-7'], removed: [], undescribed: [],
     });
     renderSection('openai');
@@ -27,7 +27,7 @@ describe('ProviderModelsSection', () => {
   });
 
   it('explains when OpenAI rejects the key', async () => {
-    vi.mocked(syncOpenAiModels).mockRejectedValue(new Error('openai: HTTP 401'));
+    vi.mocked(syncModels).mockRejectedValue(new Error('openai: HTTP 401'));
     renderSection('openai');
     fireEvent.click(screen.getByRole('button', { name: 'settings.models.sync' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('settings.models.syncKeyRejected'));
@@ -38,9 +38,12 @@ describe('ProviderModelsSection', () => {
     expect(screen.getByRole('button', { name: 'settings.models.syncNeedsKey' })).toBeDisabled();
   });
 
-  it('offers the command only where a sync exists', () => {
+  it('syncs the service on screen and recognises how Gemini rejects a key', async () => {
+    vi.mocked(syncModels).mockRejectedValue(new Error('gemini: HTTP 400'));
     renderSection('gemini');
-    expect(screen.queryByRole('button', { name: 'settings.models.sync' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'settings.models.sync' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('settings.models.syncKeyRejected'));
+    expect(syncModels).toHaveBeenCalledWith('gemini');
   });
 
   it('unticks a model and keeps the last one ticked', () => {

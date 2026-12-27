@@ -317,7 +317,7 @@ describe('costForEntry with cached input', () => {
       provider: 'anthropic', model: 'claude-sonnet-5',
       inputTokens: 2500, cachedInputTokens: 2000, outputTokens: 100,
     }, {});
-    const expected = (2500 * 3 + 2000 * 3 * 0.1 + 100 * 15) / 1_000_000;
+    const expected = (2500 * 2 + 2000 * 2 * 0.1 + 100 * 10) / 1_000_000;
     expect(cost).toBeCloseTo(expected, 10);
   });
 

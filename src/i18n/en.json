@@ -412,6 +412,7 @@
     },
     "reasoningEffort": "Reasoning",
     "reasoningEffortNone": "Off",
+    "reasoningEffortMinimal": "Minimal",
     "reasoningEffortLow": "Low",
     "reasoningEffortMedium": "Medium",
     "reasoningEffortHigh": "High",
@@ -1009,12 +1010,14 @@
       "list": "Models",
       "server": "Server",
       "sync": "Sync models",
-      "syncHint": "Models available with your key and their closing dates come from OpenAI; prices, context and capabilities from models.dev. Without a connection the last list stays in use.",
-      "syncNeedsKey": "Set up the OpenAI key to sync models",
+      "syncHint": "Models available with your key and their closing dates come from {{provider}}; prices, context and capabilities from models.dev. Without a connection the last list stays in use.",
+      "syncHintNoDates": "Models available with your key come from {{provider}}, which does not declare closing dates; prices, context and capabilities from models.dev. Without a connection the last list stays in use.",
+      "untested": "This service has not been tested with a real key yet: if something goes wrong, report it on GitHub.",
+      "syncNeedsKey": "Set up the {{provider}} key to sync models",
       "synced": "Models synced: {{added}} added, {{removed}} removed",
       "undescribed": "Not yet described by models.dev, so left out: {{models}}",
       "syncFailed": "Sync failed: the current list stays in use",
-      "syncKeyRejected": "OpenAI does not allow reading the list with this key: the current one stays in use",
+      "syncKeyRejected": "{{provider}} does not allow reading the list with this key: the current one stays in use",
       "lastSync": "Last sync",
       "neverSynced": "Never: list included in the app",
       "priceUnknown": "price not available",
@@ -3022,10 +3025,11 @@
           {
             "title": "Updating the model list",
             "paragraphs": [
-              "In Settings → Models → OpenAI, the icon next to “Models” syncs the list. OpenAI states which models are available with your key and when they close; prices, context and capabilities come from the public models.dev catalogue, which does not receive the key. Without a connection the last list stays in use.",
+              "In Settings → Models, in each service’s tab, the icon next to “Models” syncs the list. The service states which models are available with your key; only OpenAI and Anthropic state closing dates. Prices, context and capabilities come from the public models.dev catalogue, which does not receive the key. Without a connection the last list stays in use.",
               "Models are listed by generation, newest first, then by price. The tick decides which ones appear in the program’s choices: at first the latest generation and those you already use. Models arriving with a sync are not ticked. Unticking a model in use leaves it chosen where it is.",
               "An icon marks those due to close, with the date. If a model you use is no longer available, its name stays with a warning until you choose another one.",
-              "The “Improve prompts” tab chooses the model that rewrites prompts with the wand, the same throughout the app."
+              "The “Improve prompts” tab chooses the model that rewrites prompts with the wand, the same throughout the app.",
+              "Anthropic, Gemini and DeepSeek have not been tested with a real key yet. If you use them and something goes wrong, report it on GitHub with the service, model and error, without the key."
             ]
           },
           {
@@ -3038,8 +3042,8 @@
           {
             "title": "Parameters and unavailable controls",
             "paragraphs": [
-              "With OpenAI you only see the reasoning levels the model accepts, and the one shown is the one sent. Where you have not chosen, it starts from “Low”, from “Off” for formatting and from “Medium” for quality check and coherence. Temperature is used only with reasoning off and by models that accept it: otherwise it is disabled and the tooltip says why.",
-              "The same controls are in stages, quality check, automatic reading, workspace memory and “Improve prompts”. “auto” means temperature is not sent. For Anthropic the reasoning choice is not sent yet.",
+              "You only see the reasoning levels the model accepts, and the one shown is the one sent. Where you have not chosen, it starts from “Low”, from “Off” for formatting and from “Medium” for quality check and coherence; if the model lacks that level, its lowest applies. Where the model does not use temperature, the control is disabled and the tooltip says why.",
+              "The same controls are in stages, quality check, automatic reading, workspace memory and “Improve prompts”. “auto” means temperature is not sent.",
               "If a control is disabled, read its tooltip: a key or project requirement may be missing. Resolve that requirement before trying again."
             ]
           }

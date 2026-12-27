@@ -1536,3 +1536,15 @@ fn ocr_prompt_with_separate_notes_puts_the_format_block_before_the_document_prom
     )));
     assert_eq!(prompt.images.len(), 1);
 }
+
+#[tokio::test]
+async fn a_failed_connection_never_shows_the_address() {
+    let error = Client::new()
+        .get("http://127.0.0.1:1/models?key=secret")
+        .send()
+        .await
+        .expect_err("nothing listens there");
+    let message = crate::llm::stream::format_transport_error("gemini", "request", error);
+    assert!(message.starts_with("Gemini request failed during request"));
+    assert!(!message.contains("secret"), "got: {message}");
+}

@@ -29,6 +29,7 @@ su `main`; confronta la versione installata con le
 | PDF nella Biblioteca | Il PDF offerto dalla biblioteca si può scaricare e aprire. Oltre 256 MB si apre nel lettore di sistema |
 | Singole pagine | Salvataggio della pagina aperta disponibile; gestione avanzata e selezione multipla incomplete |
 | Ricerca | Capacità diverse per fonte; filtri locali sui metadati e copertura dipendente dai servizi interrogati |
+| Anthropic, Gemini e DeepSeek | Non ancora provati con una chiave reale: [come aiutare](../reference/provider-support#servizi-da-provare) |
 | Trasferimento di un workspace | Il backup sostituisce i dati dell’applicazione; non esporta e importa un singolo workspace |
 | Export Studio e Analisi | Percorsi avanzati ancora in sviluppo |
 
